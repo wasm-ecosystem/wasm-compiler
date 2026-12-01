@@ -96,23 +96,22 @@ a9 83 57 f8  ldur  x9, [x29, #-0x88]
 c0 00 80 52  mov  w0, #6
 a7 ff ff 17  b  8
 2a 01 40 b9  ldr  w10, [x9]
-5f 01 1f 6b  cmp  w10, wzr
-61 00 00 54  b.ne  0x184
+6a 00 00 35  cbnz  w10, 0x180
 c0 01 80 52  mov  w0, #0xe
-a2 ff ff 17  b  8
+a3 ff ff 17  b  8
 a9 03 57 f8  ldur  x9, [x29, #-0x90]
 29 01 0a 8b  add  x9, x9, x10
 20 01 3f d6  blr  x9
 fe 03 40 f9  ldr  x30, [sp]
 ff 43 00 91  add  sp, sp, #0x10
 c0 03 5f d6  ret  
-7c 00 00 00  Size of the function body: 124
+78 00 00 00  Size of the function body: 120
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 43 02 d1  sub  sp, sp, #0x90
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x1b4
+6b 00 00 34  cbz  w11, 0x1b0
 e0 03 0b 2a  mov  w0, w11
-f4 ff ff 17  b  0x180
+f4 ff ff 17  b  0x17c
 f3 8b 00 b9  str  w19, [sp, #0x88]
 ff c3 01 91  add  sp, sp, #0x70
 fe 07 00 f9  str  x30, [sp, #8]
@@ -127,28 +126,27 @@ a5 00 80 52  mov  w5, #5
 a6 00 80 52  mov  w6, #5
 20 00 80 52  mov  w0, #1
 1f 08 00 71  cmp  w0, #2
-02 fb ff 54  b.hs  0x14c
+22 fb ff 54  b.hs  0x14c
 a9 83 57 f8  ldur  x9, [x29, #-0x88]
 29 0d 00 8b  add  x9, x9, x0, lsl #3
 2a 05 40 b9  ldr  w10, [x9, #4]
 5f 05 00 71  cmp  w10, #1
-41 fb ff 54  b.ne  0x168
+61 fb ff 54  b.ne  0x168
 2a 01 40 b9  ldr  w10, [x9]
-5f 01 1f 6b  cmp  w10, wzr
-80 fb ff 54  b.eq  0x17c
+aa fb ff 34  cbz  w10, 0x178
 a9 03 57 f8  ldur  x9, [x29, #-0x90]
 29 01 0a 8b  add  x9, x9, x10
 20 01 3f d6  blr  x9
 fe 07 40 f9  ldr  x30, [sp, #8]
 ff 83 00 91  add  sp, sp, #0x20
 c0 03 5f d6  ret  
-88 00 00 00  Size of the function body: 136
+84 00 00 00  Size of the function body: 132
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 43 02 d1  sub  sp, sp, #0x90
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x240
+6b 00 00 34  cbz  w11, 0x238
 e0 03 0b 2a  mov  w0, w11
-d1 ff ff 17  b  0x180
+d2 ff ff 17  b  0x17c
 ff c3 01 91  add  sp, sp, #0x70
 fe 0b 00 f9  str  x30, [sp, #0x10]
 bb 00 80 52  mov  w27, #5
@@ -163,11 +161,11 @@ a4 00 80 52  mov  w4, #5
 a5 00 80 52  mov  w5, #5
 a6 00 80 52  mov  w6, #5
 a7 00 80 52  mov  w7, #5
-c1 ff ff 17  b  0x17c
+c2 ff ff 17  b  0x178
 a9 83 5f 38  ldurb  w9, [x29, #-8]
-69 00 00 34  cbz  w9, 0x28c
+69 00 00 34  cbz  w9, 0x284
 e0 03 09 2a  mov  w0, w9
-be ff ff 17  b  0x180
+bf ff ff 17  b  0x17c
 fe 0b 40 f9  ldr  x30, [sp, #0x10]
 ff 83 00 91  add  sp, sp, #0x20
 c0 03 5f d6  ret  
@@ -223,10 +221,10 @@ e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x348
+21 01 00 54  b.ne  0x340
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-69 01 00 10  adr  x9, 0x35c
+69 01 00 10  adr  x9, 0x354
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
@@ -234,12 +232,12 @@ e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
 60 01 40 b9  ldr  w0, [x11]
 a1 03 5b f8  ldur  x1, [x29, #-0x50]
-8b ff ff 17  b  0x17c
+8c ff ff 17  b  0x178
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x370
+61 00 00 54  b.ne  0x368
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -283,10 +281,10 @@ e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x444
+21 01 00 54  b.ne  0x43c
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-e9 02 00 10  adr  x9, 0x488
+e9 02 00 10  adr  x9, 0x480
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
@@ -305,13 +303,13 @@ ff 43 00 d1  sub  sp, sp, #0x10
 e9 03 00 b9  str  w9, [sp]
 a9 03 5b f8  ldur  x9, [x29, #-0x50]
 e9 07 00 f9  str  x9, [sp, #8]
-41 ff ff 17  b  0x17c
+42 ff ff 17  b  0x178
 ea 1b 40 f9  ldr  x10, [sp, #0x30]
 40 01 00 b9  str  w0, [x10]
 ff 43 00 91  add  sp, sp, #0x10
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x49c
+61 00 00 54  b.ne  0x494
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -356,10 +354,10 @@ e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x584
+21 01 00 54  b.ne  0x57c
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-49 01 00 10  adr  x9, 0x594
+49 01 00 10  adr  x9, 0x58c
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
@@ -367,11 +365,11 @@ e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
 73 01 40 b9  ldr  w19, [x11]
 68 09 40 b9  ldr  w8, [x11, #8]
-db fe ff 97  bl  0xf8
+dd fe ff 97  bl  0xf8
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x5a8
+61 00 00 54  b.ne  0x5a0
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -415,22 +413,22 @@ e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x67c
+21 01 00 54  b.ne  0x674
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-49 01 00 10  adr  x9, 0x68c
+49 01 00 10  adr  x9, 0x684
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
 73 01 40 b9  ldr  w19, [x11]
-a8 fe ff 97  bl  0x120
+aa fe ff 97  bl  0x120
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x6a0
+61 00 00 54  b.ne  0x698
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -474,22 +472,22 @@ e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x784
+21 01 00 54  b.ne  0x77c
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-49 01 00 10  adr  x9, 0x794
+49 01 00 10  adr  x9, 0x78c
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
 73 01 40 b9  ldr  w19, [x11]
-86 fe ff 97  bl  0x1a0
+87 fe ff 97  bl  0x19c
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x7a8
+61 00 00 54  b.ne  0x7a0
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -533,22 +531,22 @@ e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x898
+21 01 00 54  b.ne  0x890
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-49 01 00 10  adr  x9, 0x8a8
+49 01 00 10  adr  x9, 0x8a0
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
 73 01 40 b9  ldr  w19, [x11]
-64 fe ff 97  bl  0x22c
+64 fe ff 97  bl  0x224
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x8bc
+61 00 00 54  b.ne  0x8b4
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -581,9 +579,9 @@ WebAssembly Link Status of Imported Functions
 02 00 00 00  Total number of imported functions: 2
 
 WebAssembly Table
-00 00 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 940): 0
+00 00 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 938): 0
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-00 00 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 948): 0
+00 00 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 940): 0
 01 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 1
 02 00 00 00  Number of table entries: 2
 ff ff ff ff  Wrapper function offset in binary module: 4294967295
@@ -592,8 +590,8 @@ ff ff ff ff  Wrapper function offset in binary module: 4294967295
 
 More Info
 00 00 00 00  Size of link data: 0
-40 09 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 24): 2368
+38 09 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 24): 2360
 00 00 00 00  Stacktrace records 0, debugMode: 0
 03 00 00 00  Version of this binary module: 3
-70 09 00 00  Module binary size (excl. this value): 2416
+68 09 00 00  Module binary size (excl. this value): 2408
 

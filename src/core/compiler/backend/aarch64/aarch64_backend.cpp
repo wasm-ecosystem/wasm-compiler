@@ -2076,8 +2076,7 @@ void Backend::emitIndirectWasmTargetAddress(uint32_t const sigIndex) {
   as_.INSTR(LDR_wT_deref_xN_imm12zxls2_t).setT(callScrRegs[1]).setN(callScrRegs[0]).setImm12zxls2(SafeUInt<14U>::fromConst<0U>())();
 
   // Check if the offset is zero which means the function is not linked
-  as_.INSTR(CMP_wN_wM).setN(callScrRegs[1]).setM(REG::ZR)();
-  as_.cTRAP(TrapCode::CALLED_FUNCTION_NOT_LINKED, CC::EQ);
+  as_.cTRAPIfRegIsZero(TrapCode::CALLED_FUNCTION_NOT_LINKED, callScrRegs[1], false);
 
   // Otherwise calculate the absolute address
   as_.INSTR(LDUR_xT_deref_xN_unscSImm9_t)
@@ -4488,8 +4487,7 @@ StackElement Backend::emitInstrsDivRem(StackElement *const arg0Ptr, StackElement
     // ACTIVE_DIV_CHECK must be enabled in arm64 as sdiv/udiv will not trap with div 0.
     // On arm64, div by 0 will always return 0 unless actively trapped.
     // Reference: https://developer.arm.com/documentation/ddi0602/2025-06/Base-Instructions/SDIV--Signed-divide-?lang=en
-    as_.INSTR(is64 ? CMP_xN_imm12zxols12 : CMP_wN_imm12zxols12).setN(arg1Reg).setImm12zx(SafeUInt<12U>::fromConst<0>())();
-    as_.cTRAP(TrapCode::DIV_ZERO, CC::EQ);
+    as_.cTRAPIfRegIsZero(TrapCode::DIV_ZERO, arg1Reg, is64);
   }
 
   // coverity[autosar_cpp14_a8_5_2_violation]

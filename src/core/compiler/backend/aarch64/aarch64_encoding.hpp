@@ -560,6 +560,7 @@ constexpr AbstrInstr CMP_xN_xM{0xEB00001FU, ArgType::NONE, ArgType::r64, ArgType
 constexpr AbstrInstr CMP_wN_imm12zxols12{0x7100001FU, ArgType::NONE, ArgType::r32, ArgType::imm12zxols12_32, false};
 /// @brief CMP Xn|SP, imm{, shift}: Subtracts an optionally-shifted (by 12 bits) immediate value from a register value
 /// and updates the condition flags
+// coverity[autosar_cpp14_m3_4_1_violation]
 constexpr AbstrInstr CMP_xN_imm12zxols12{0xF100001FU, ArgType::NONE, ArgType::r64, ArgType::imm12zxols12_64, false};
 
 /// @brief CMP SP, Xm: Subtracts a register value from the stack pointer and updates the condition flags

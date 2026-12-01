@@ -223,6 +223,18 @@ void Assembler::cTRAP(TrapCode const trapCode, CC const conditionCode) const {
   relPatchObj.linkToHere();
 }
 
+void Assembler::cTRAPIfRegIsZero(TrapCode const trapCode, REG const reg, bool const is64) const {
+  uint32_t lastTrapJitCodePosition{0U};
+  if (lastTrapPosition_.get(trapCode, binary_.size(), lastTrapJitCodePosition)) {
+    assert(!backend_.compiler_.getDebugMode());
+    prepareJMPIfRegIsZero(reg, is64).linkToBinaryPos(lastTrapJitCodePosition);
+    return;
+  }
+  RelPatchObj const relPatchObj{prepareJMPIfRegIsNotZero(reg, is64)};
+  TRAP(trapCode);
+  relPatchObj.linkToHere();
+}
+
 void Assembler::addImm24ToReg(REG const dstReg, int32_t const delta, bool const is64, REG srcReg) const {
   assert(RegUtil::isGPR(dstReg) && "Register not a GPR");
 

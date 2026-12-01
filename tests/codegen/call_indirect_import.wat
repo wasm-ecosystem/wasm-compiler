@@ -11,10 +11,23 @@
   (table 1 funcref)
   (elem (i32.const 0) $log)
 
+  ;; AARCH64-LABEL: Function[1] Body
   (func
     i32.const 42
     i32.const 10
     i32.const 0
+    ;; AARCH64:      ldr  [[OFFSET:w[0-9]+]], [{{x[0-9]+}}]
+    ;; AARCH64-NEXT: cbnz  [[OFFSET]], 0x[[#%x,LINKED:]]
+    ;; AARCH64-NEXT: [[#%x,NOT_LINKED_TRAP:]] {{.*}} mov  {{w[0-9]+}}, #0xe
+    ;; AARCH64-NEXT: b
+    ;; AARCH64-NEXT: [[#%x,LINKED]] {{.*}} ldur
+    call_indirect (type $log_type)
+
+    i32.const 42
+    i32.const 10
+    i32.const 0
+    ;; AARCH64:      ldr  [[OFFSET_AGAIN:w[0-9]+]], [{{x[0-9]+}}]
+    ;; AARCH64-NEXT: cbz  [[OFFSET_AGAIN]], 0x[[#%x,NOT_LINKED_TRAP]]
     call_indirect (type $log_type)
   )
 )
