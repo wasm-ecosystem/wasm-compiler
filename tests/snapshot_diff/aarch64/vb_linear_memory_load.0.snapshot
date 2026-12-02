@@ -254,14 +254,13 @@ a0 00 80 52  mov  w0, #5
 a9 83 57 f8  ldur  x9, [x29, #-0x88]
 29 0d 00 8b  add  x9, x9, x0, lsl #3
 2a 05 40 b9  ldr  w10, [x9, #4]
-5f 01 00 71  cmp  w10, #0
-60 00 00 54  b.eq  0x3e0
+6a 00 00 34  cbz  w10, 0x3dc
 c0 00 80 52  mov  w0, #6
-0b ff ff 17  b  8
+0c ff ff 17  b  8
 2a 01 40 b9  ldr  w10, [x9]
-6a 00 00 35  cbnz  w10, 0x3f0
+6a 00 00 35  cbnz  w10, 0x3ec
 c0 01 80 52  mov  w0, #0xe
-07 ff ff 17  b  8
+08 ff ff 17  b  8
 a9 03 57 f8  ldur  x9, [x29, #-0x90]
 29 01 0a 8b  add  x9, x9, x10
 20 01 3f d6  blr  x9
@@ -273,13 +272,13 @@ f3 1b 40 b9  ldr  w19, [sp, #0x18]
 60 02 00 0b  add  w0, w19, w0
 ff 83 00 91  add  sp, sp, #0x20
 c0 03 5f d6  ret  
-98 00 00 00  Size of the function body: 152
+94 00 00 00  Size of the function body: 148
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 03 02 d1  sub  sp, sp, #0x80
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x434
+6b 00 00 34  cbz  w11, 0x430
 e0 03 0b 2a  mov  w0, w11
-ef ff ff 17  b  0x3ec
+ef ff ff 17  b  0x3e8
 13 e0 bf 12  mov  w19, #0xffffff
 b3 6b 73 b8  ldr  w19, [x29, x19]
 00 00 80 52  mov  w0, #0
@@ -289,9 +288,9 @@ c0 03 5f d6  ret
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 03 02 d1  sub  sp, sp, #0x80
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x460
+6b 00 00 34  cbz  w11, 0x45c
 e0 03 0b 2a  mov  w0, w11
-e4 ff ff 17  b  0x3ec
+e4 ff ff 17  b  0x3e8
 13 e0 bf 12  mov  w19, #0xffffff
 b3 6b 73 b8  ldr  w19, [x29, x19]
 ff 03 02 91  add  sp, sp, #0x80
@@ -300,14 +299,14 @@ c0 03 5f d6  ret
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 43 02 d1  sub  sp, sp, #0x90
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x488
+6b 00 00 34  cbz  w11, 0x484
 e0 03 0b 2a  mov  w0, w11
-da ff ff 17  b  0x3ec
+da ff ff 17  b  0x3e8
 08 00 80 52  mov  w8, #0
 01 00 80 52  mov  w1, #0
-61 00 00 35  cbnz  w1, 0x49c
+61 00 00 35  cbnz  w1, 0x498
 20 01 80 52  mov  w0, #9
-dc fe ff 17  b  8
+dd fe ff 17  b  8
 02 09 c1 1a  udiv  w2, w8, w1
 13 e0 bf 12  mov  w19, #0xffffff
 b3 6b 73 b8  ldr  w19, [x29, x19]
@@ -318,60 +317,60 @@ c0 03 5f d6  ret
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 03 02 d1  sub  sp, sp, #0x80
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x4cc
+6b 00 00 34  cbz  w11, 0x4c8
 e0 03 0b 2a  mov  w0, w11
-f4 ff ff 17  b  0x498
+f4 ff ff 17  b  0x494
 73 2c 89 52  mov  w19, #0x4963
 d3 a3 a7 72  movk  w19, #0x3d1e, lsl #16
 b3 6b f3 38  ldrsb  w19, [x29, x19]
-01 00 00 14  b  0x4dc
+01 00 00 14  b  0x4d8
 ff 03 02 91  add  sp, sp, #0x80
 c0 03 5f d6  ret  
 2c 00 00 00  Size of the function body: 44
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 03 02 d1  sub  sp, sp, #0x80
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x4fc
+6b 00 00 34  cbz  w11, 0x4f8
 e0 03 0b 2a  mov  w0, w11
-e8 ff ff 17  b  0x498
+e8 ff ff 17  b  0x494
 73 2c 89 52  mov  w19, #0x4963
 d3 a3 a7 72  movk  w19, #0x3d1e, lsl #16
 b3 6b f3 38  ldrsb  w19, [x29, x19]
-01 00 00 14  b  0x50c
+01 00 00 14  b  0x508
 ff 03 02 91  add  sp, sp, #0x80
 c0 03 5f d6  ret  
 2c 00 00 00  Size of the function body: 44
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 03 02 d1  sub  sp, sp, #0x80
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x52c
+6b 00 00 34  cbz  w11, 0x528
 e0 03 0b 2a  mov  w0, w11
-dc ff ff 17  b  0x498
+dc ff ff 17  b  0x494
 20 00 80 52  mov  w0, #1
-b6 fe ff 17  b  8
+b7 fe ff 17  b  8
 1c 00 00 00  Size of the function body: 28
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 03 02 d1  sub  sp, sp, #0x80
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x54c
+6b 00 00 34  cbz  w11, 0x548
 e0 03 0b 2a  mov  w0, w11
-fa ff ff 17  b  0x530
+fa ff ff 17  b  0x52c
 13 e0 bf 12  mov  w19, #0xffffff
 b3 6b 73 b8  ldr  w19, [x29, x19]
 28 00 80 52  mov  w8, #1
 41 00 80 52  mov  w1, #2
 1f 01 01 6b  cmp  w8, w1
 08 31 81 1a  csel  w8, w8, w1, lo
-81 00 00 10  adr  x1, 0x574
+81 00 00 10  adr  x1, 0x570
 28 78 68 b8  ldr  w8, [x1, x8, lsl #2]
 21 00 08 8b  add  x1, x1, x8
 20 00 1f d6  br  x1
 0c 00 00 00  byte[c]  
 10 00 00 00  byte[10]  
 14 00 00 00  byte[14]  
-09 00 00 14  b  0x5a4
-05 00 00 14  b  0x598
-01 00 00 14  b  0x58c
+09 00 00 14  b  0x5a0
+05 00 00 14  b  0x594
+01 00 00 14  b  0x588
 80 02 80 52  mov  w0, #0x14
 ff 03 02 91  add  sp, sp, #0x80
 c0 03 5f d6  ret  
@@ -385,18 +384,18 @@ c0 03 5f d6  ret
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 03 02 d1  sub  sp, sp, #0x80
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x5c8
+6b 00 00 34  cbz  w11, 0x5c4
 e0 03 0b 2a  mov  w0, w11
-db ff ff 17  b  0x530
+db ff ff 17  b  0x52c
 13 e0 bf 12  mov  w19, #0xffffff
 b3 6b 73 b8  ldr  w19, [x29, x19]
 a8 43 5f b8  ldur  w8, [x29, #-0xc]
 08 05 00 31  adds  w8, w8, #1
-62 00 00 54  b.hs  0x5e4
+62 00 00 54  b.hs  0x5e0
 1f 91 01 71  cmp  w8, #0x64
-69 00 00 54  b.ls  0x5ec
+69 00 00 54  b.ls  0x5e8
 08 00 80 12  mov  w8, #-1
-3c 00 00 14  b  0x6d8
+3c 00 00 14  b  0x6d4
 ff 83 05 d1  sub  sp, sp, #0x160
 fe af 00 f9  str  x30, [sp, #0x158]
 e0 07 00 a9  stp  x0, x1, [sp]
@@ -450,9 +449,9 @@ fa ef 52 6d  ldp  d26, d27, [sp, #0x128]
 fc f7 53 6d  ldp  d28, d29, [sp, #0x138]
 fe ff 54 6d  ldp  d30, d31, [sp, #0x148]
 ff 83 05 91  add  sp, sp, #0x160
-61 00 00 54  b.ne  0x6cc
+61 00 00 54  b.ne  0x6c8
 80 00 80 52  mov  w0, #4
-50 fe ff 17  b  8
+51 fe ff 17  b  8
 a1 43 5f b8  ldur  w1, [x29, #-0xc]
 a8 43 1f b8  stur  w8, [x29, #-0xc]
 e8 03 01 2a  mov  w8, w1
@@ -463,9 +462,9 @@ c0 03 5f d6  ret
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 03 02 d1  sub  sp, sp, #0x80
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x6fc
+6b 00 00 34  cbz  w11, 0x6f8
 e0 03 0b 2a  mov  w0, w11
-f4 ff ff 17  b  0x6c8
+f4 ff ff 17  b  0x6c4
 13 e0 bf 12  mov  w19, #0xffffff
 b3 6b 73 b8  ldr  w19, [x29, x19]
 48 01 80 52  mov  w8, #0xa
@@ -475,18 +474,18 @@ b3 6b 73 b8  ldr  w19, [x29, x19]
 43 00 08 8b  add  x3, x2, x8
 7f fc 5f 38  ldrb  wzr, [x3, #-1]!
 08 41 00 71  subs  w8, w8, #0x10
-e4 00 00 54  b.mi  0x73c
+e4 00 00 54  b.mi  0x738
 21 1c 00 12  and  w1, w1, #0xff
 e3 c3 00 b2  mov  x3, #0x101010101010101
 21 7c 03 9b  mul  x1, x1, x3
 08 41 00 71  subs  w8, w8, #0x10
 41 04 81 a8  stp  x1, x1, [x2], #0x10
-c5 ff ff 54  b.pl  0x730
+c5 ff ff 54  b.pl  0x72c
 08 41 00 11  add  w8, w8, #0x10
-88 00 00 34  cbz  w8, 0x750
+88 00 00 34  cbz  w8, 0x74c
 08 05 00 51  sub  w8, w8, #1
 41 14 00 38  strb  w1, [x2], #1
-c8 ff ff 35  cbnz  w8, 0x744
+c8 ff ff 35  cbnz  w8, 0x740
 00 00 80 52  mov  w0, #0
 ff 03 02 91  add  sp, sp, #0x80
 c0 03 5f d6  ret  
@@ -494,9 +493,9 @@ c0 03 5f d6  ret
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 03 02 d1  sub  sp, sp, #0x80
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x774
+6b 00 00 34  cbz  w11, 0x770
 e0 03 0b 2a  mov  w0, w11
-d6 ff ff 17  b  0x6c8
+d6 ff ff 17  b  0x6c4
 13 e0 bf 12  mov  w19, #0xffffff
 b3 6b 73 b8  ldr  w19, [x29, x19]
 08 00 80 52  mov  w8, #0
@@ -517,14 +516,14 @@ c0 03 5f d6  ret
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 03 02 d1  sub  sp, sp, #0x80
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x7cc
+6b 00 00 34  cbz  w11, 0x7c8
 e0 03 0b 2a  mov  w0, w11
-c0 ff ff 17  b  0x6c8
+c0 ff ff 17  b  0x6c4
 00 e0 bf 12  mov  w0, #0xffffff
 a0 6b 60 b8  ldr  w0, [x29, x0]
 13 00 80 52  mov  w19, #0
 08 00 80 52  mov  w8, #0
-c8 e5 ff 34  cbz  w8, 0x494
+c8 e5 ff 34  cbz  w8, 0x490
 61 0a c8 1a  udiv  w1, w19, w8
 00 00 01 0b  add  w0, w0, w1
 ff 03 02 91  add  sp, sp, #0x80
@@ -533,18 +532,18 @@ c0 03 5f d6  ret
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 83 02 d1  sub  sp, sp, #0xa0
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x808
+6b 00 00 34  cbz  w11, 0x804
 e0 03 0b 2a  mov  w0, w11
-b1 ff ff 17  b  0x6c8
-68 e4 ff 34  cbz  w8, 0x494
+b1 ff ff 17  b  0x6c4
+68 e4 ff 34  cbz  w8, 0x490
 02 00 b0 52  mov  w2, #-0x80000000
 7f 02 02 6b  cmp  w19, w2
-c1 00 00 54  b.ne  0x82c
+c1 00 00 54  b.ne  0x828
 02 00 80 12  mov  w2, #-1
 1f 01 02 6b  cmp  w8, w2
-61 00 00 54  b.ne  0x82c
+61 00 00 54  b.ne  0x828
 02 00 80 52  mov  w2, #0
-02 00 00 14  b  0x830
+02 00 00 14  b  0x82c
 62 0a c8 1a  udiv  w2, w19, w8
 03 00 be 12  mov  w3, #0xfffffff
 a3 6b 63 b8  ldr  w3, [x29, x3]
@@ -559,9 +558,9 @@ c0 03 5f d6  ret
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 43 02 d1  sub  sp, sp, #0x90
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x86c
+6b 00 00 34  cbz  w11, 0x868
 e0 03 0b 2a  mov  w0, w11
-98 ff ff 17  b  0x6c8
+98 ff ff 17  b  0x6c4
 60 02 08 0b  add  w0, w19, w8
 ff 43 02 91  add  sp, sp, #0x90
 c0 03 5f d6  ret  
@@ -569,27 +568,27 @@ c0 03 5f d6  ret
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 43 02 d1  sub  sp, sp, #0x90
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x890
+6b 00 00 34  cbz  w11, 0x88c
 e0 03 0b 2a  mov  w0, w11
-8f ff ff 17  b  0x6c8
+8f ff ff 17  b  0x6c4
 f3 8b 00 b9  str  w19, [sp, #0x88]
 e8 83 00 b9  str  w8, [sp, #0x80]
 ff c3 01 91  add  sp, sp, #0x70
 fe 03 00 f9  str  x30, [sp]
-a8 df ff 34  cbz  w8, 0x494
+a8 df ff 34  cbz  w8, 0x490
 01 00 b0 52  mov  w1, #-0x80000000
 7f 02 01 6b  cmp  w19, w1
-c1 00 00 54  b.ne  0x8c4
+c1 00 00 54  b.ne  0x8c0
 01 00 80 12  mov  w1, #-1
 1f 01 01 6b  cmp  w8, w1
-61 00 00 54  b.ne  0x8c4
+61 00 00 54  b.ne  0x8c0
 01 00 80 52  mov  w1, #0
-02 00 00 14  b  0x8c8
+02 00 00 14  b  0x8c4
 61 0a c8 1a  udiv  w1, w19, w8
 f3 03 01 2a  mov  w19, w1
 08 00 be 12  mov  w8, #0xfffffff
 a8 6b 68 b8  ldr  w8, [x29, x8]
-e1 ff ff 97  bl  0x858
+e1 ff ff 97  bl  0x854
 fe 03 40 f9  ldr  x30, [sp]
 ff 83 00 91  add  sp, sp, #0x20
 c0 03 5f d6  ret  
@@ -662,22 +661,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x9dc
+2a 01 00 b5  cbnz  x10, 0x9d4
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x9e8
+29 01 00 10  adr  x9, 0x9e0
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-dd fd ff 97  bl  0x150
+df fd ff 97  bl  0x150
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x9fc
+61 00 00 54  b.ne  0x9f4
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -693,7 +691,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "load-before-call"
@@ -720,22 +718,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0xac8
+2a 01 00 b5  cbnz  x10, 0xabc
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0xad4
+29 01 00 10  adr  x9, 0xac8
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-b7 fd ff 97  bl  0x1a4
+ba fd ff 97  bl  0x1a4
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0xae8
+61 00 00 54  b.ne  0xadc
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -751,7 +748,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "load-before-store"
@@ -778,22 +775,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0xbb8
+2a 01 00 b5  cbnz  x10, 0xba8
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0xbc4
+29 01 00 10  adr  x9, 0xbb4
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-8b fd ff 97  bl  0x1e4
+8f fd ff 97  bl  0x1e4
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0xbd8
+61 00 00 54  b.ne  0xbc8
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -809,7 +805,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "load-before-block"
@@ -836,23 +832,22 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0xca8
+2a 01 00 b5  cbnz  x10, 0xc94
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-49 01 00 10  adr  x9, 0xcb8
+49 01 00 10  adr  x9, 0xca4
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
 73 01 40 b9  ldr  w19, [x11]
-62 fd ff 97  bl  0x234
+67 fd ff 97  bl  0x234
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0xccc
+61 00 00 54  b.ne  0xcb8
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -868,7 +863,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-cc 00 00 00  Function wrapper size: 204
+c8 00 00 00  Function wrapper size: 200
 28 69 29 69  Function signature, padded to 4B: "(i)i"
 04 00 00 00  Function signature length: 4
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "load-before-if-true"
@@ -895,23 +890,22 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0xd9c
+2a 01 00 b5  cbnz  x10, 0xd84
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-49 01 00 10  adr  x9, 0xdac
+49 01 00 10  adr  x9, 0xd94
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
 73 01 40 b9  ldr  w19, [x11]
-40 fd ff 97  bl  0x2a0
+46 fd ff 97  bl  0x2a0
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0xdc0
+61 00 00 54  b.ne  0xda8
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -927,7 +921,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-cc 00 00 00  Function wrapper size: 204
+c8 00 00 00  Function wrapper size: 200
 28 69 29 69  Function signature, padded to 4B: "(i)i"
 04 00 00 00  Function signature length: 4
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "load-before-if-false"
@@ -954,22 +948,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0xe90
+2a 01 00 b5  cbnz  x10, 0xe74
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0xe9c
+29 01 00 10  adr  x9, 0xe80
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-1f fd ff 97  bl  0x30c
+26 fd ff 97  bl  0x30c
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0xeb0
+61 00 00 54  b.ne  0xe94
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -985,7 +978,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "load-before-loop"
@@ -1012,22 +1005,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0xf7c
+2a 01 00 b5  cbnz  x10, 0xf5c
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0xf88
+29 01 00 10  adr  x9, 0xf68
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-02 fd ff 97  bl  0x384
+0a fd ff 97  bl  0x384
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0xf9c
+61 00 00 54  b.ne  0xf7c
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1043,7 +1035,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "load-before-call-indirect"
@@ -1070,22 +1062,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1074
+2a 01 00 b5  cbnz  x10, 0x1050
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1080
+29 01 00 10  adr  x9, 0x105c
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-eb fc ff 97  bl  0x420
+f3 fc ff 97  bl  0x41c
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1094
+61 00 00 54  b.ne  0x1070
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1101,7 +1092,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "load-before-return"
@@ -1128,21 +1119,20 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1164
+2a 01 00 b5  cbnz  x10, 0x113c
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-09 01 00 10  adr  x9, 0x116c
+09 01 00 10  adr  x9, 0x1144
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-ba fc ff 97  bl  0x44c
+c3 fc ff 97  bl  0x448
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1180
+61 00 00 54  b.ne  0x1158
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1158,7 +1148,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c4 00 00 00  Function wrapper size: 196
+c0 00 00 00  Function wrapper size: 192
 28 29 00 00  Function signature, padded to 4B: "()"
 02 00 00 00  Function signature length: 2
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "load-before-drop"
@@ -1185,22 +1175,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x124c
+2a 01 00 b5  cbnz  x10, 0x1220
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1258
+29 01 00 10  adr  x9, 0x122c
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-8a fc ff 97  bl  0x474
+94 fc ff 97  bl  0x470
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x126c
+61 00 00 54  b.ne  0x1240
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1216,7 +1205,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "trap-before-load"
@@ -1243,21 +1232,20 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1338
+2a 01 00 b5  cbnz  x10, 0x1308
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-09 01 00 10  adr  x9, 0x1340
+09 01 00 10  adr  x9, 0x1310
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-60 fc ff 97  bl  0x4b8
+6b fc ff 97  bl  0x4b4
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1354
+61 00 00 54  b.ne  0x1324
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1273,7 +1261,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c4 00 00 00  Function wrapper size: 196
+c0 00 00 00  Function wrapper size: 192
 28 29 00 00  Function signature, padded to 4B: "()"
 02 00 00 00  Function signature length: 2
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "load-before-br"
@@ -1300,21 +1288,20 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1420
+2a 01 00 b5  cbnz  x10, 0x13ec
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-09 01 00 10  adr  x9, 0x1428
+09 01 00 10  adr  x9, 0x13f4
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-32 fc ff 97  bl  0x4e8
+3e fc ff 97  bl  0x4e4
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x143c
+61 00 00 54  b.ne  0x1408
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1330,7 +1317,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c4 00 00 00  Function wrapper size: 196
+c0 00 00 00  Function wrapper size: 192
 28 29 00 00  Function signature, padded to 4B: "()"
 02 00 00 00  Function signature length: 2
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "load-before-br_if"
@@ -1357,22 +1344,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x150c
+2a 01 00 b5  cbnz  x10, 0x14d4
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1518
+29 01 00 10  adr  x9, 0x14e0
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-03 fc ff 97  bl  0x518
+10 fc ff 97  bl  0x514
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x152c
+61 00 00 54  b.ne  0x14f4
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1388,7 +1374,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "load-after-unreachable"
@@ -1415,22 +1401,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1600
+2a 01 00 b5  cbnz  x10, 0x15c4
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x160c
+29 01 00 10  adr  x9, 0x15d0
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-ce fb ff 97  bl  0x538
+dc fb ff 97  bl  0x534
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1620
+61 00 00 54  b.ne  0x15e4
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1446,7 +1431,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "load-before-br_table"
@@ -1473,22 +1458,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x16f0
+2a 01 00 b5  cbnz  x10, 0x16b0
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x16fc
+29 01 00 10  adr  x9, 0x16bc
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-b1 fb ff 97  bl  0x5b4
+c0 fb ff 97  bl  0x5b0
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1710
+61 00 00 54  b.ne  0x16d0
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1504,7 +1488,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "load-before-memory_grow"
@@ -1531,22 +1515,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x17e4
+2a 01 00 b5  cbnz  x10, 0x17a0
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x17f0
+29 01 00 10  adr  x9, 0x17ac
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-c1 fb ff 97  bl  0x6e8
+d1 fb ff 97  bl  0x6e4
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1804
+61 00 00 54  b.ne  0x17c0
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1562,7 +1545,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "load-before-memory_fill"
@@ -1589,21 +1572,20 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x18d8
+2a 01 00 b5  cbnz  x10, 0x1890
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-09 01 00 10  adr  x9, 0x18e0
+09 01 00 10  adr  x9, 0x1898
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-a2 fb ff 97  bl  0x760
+b3 fb ff 97  bl  0x75c
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x18f4
+61 00 00 54  b.ne  0x18ac
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1619,7 +1601,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c4 00 00 00  Function wrapper size: 196
+c0 00 00 00  Function wrapper size: 192
 28 29 00 00  Function signature, padded to 4B: "()"
 02 00 00 00  Function signature length: 2
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "load-before-memory_copy"
@@ -1646,22 +1628,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x19c8
+2a 01 00 b5  cbnz  x10, 0x197c
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x19d4
+29 01 00 10  adr  x9, 0x1988
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-7c fb ff 97  bl  0x7b8
+8e fb ff 97  bl  0x7b4
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x19e8
+61 00 00 54  b.ne  0x199c
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1677,7 +1658,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "load-before-div"
@@ -1704,11 +1685,10 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1ab4
+2a 01 00 b5  cbnz  x10, 0x1a64
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-69 01 00 10  adr  x9, 0x1ac8
+69 01 00 10  adr  x9, 0x1a78
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
@@ -1716,12 +1696,12 @@ e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
 73 01 40 b9  ldr  w19, [x11]
 68 09 40 b9  ldr  w8, [x11, #8]
-4e fb ff 97  bl  0x7f4
+61 fb ff 97  bl  0x7f0
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1adc
+61 00 00 54  b.ne  0x1a8c
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1737,7 +1717,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-d0 00 00 00  Function wrapper size: 208
+cc 00 00 00  Function wrapper size: 204
 28 69 69 29 69 00 00 00  Function signature, padded to 4B: "(ii)i"
 05 00 00 00  Function signature length: 5
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "div-load-block-param"
@@ -1764,11 +1744,10 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1bb0
+2a 01 00 b5  cbnz  x10, 0x1b5c
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-69 01 00 10  adr  x9, 0x1bc4
+69 01 00 10  adr  x9, 0x1b70
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
@@ -1776,12 +1755,12 @@ e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
 73 01 40 b9  ldr  w19, [x11]
 68 09 40 b9  ldr  w8, [x11, #8]
-31 fb ff 97  bl  0x87c
+45 fb ff 97  bl  0x878
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1bd8
+61 00 00 54  b.ne  0x1b84
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1797,7 +1776,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-d0 00 00 00  Function wrapper size: 208
+cc 00 00 00  Function wrapper size: 204
 28 69 69 29 69 00 00 00  Function signature, padded to 4B: "(ii)i"
 05 00 00 00  Function signature length: 5
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "div-load-call-param"
@@ -1805,14 +1784,14 @@ vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "div-load-call-param"
 13 00 00 00  Export name length: 19
 16 00 00 00  WebAssembly function index: 22
 14 00 00 00  Number of exported functions: 20
-d4 12 00 00  Section size (excl. this value): 4820
+84 12 00 00  Section size (excl. this value): 4740
 
 WebAssembly Link Status of Imported Functions
 Padding for link status table 
 00 00 00 00  Total number of imported functions: 0
 
 WebAssembly Table
-24 01 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 1b20): 292
+24 01 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 1acc): 292
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
 01 00 00 00  Number of table entries: 1
 ff ff ff ff  Wrapper function offset in binary module: 4294967295
@@ -1820,8 +1799,8 @@ ff ff ff ff  Wrapper function offset in binary module: 4294967295
 
 More Info
 00 00 00 00  Size of link data: 0
-38 1c 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 24): 7224
+e4 1b 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 24): 7140
 00 00 00 00  Stacktrace records 0, debugMode: 0
 03 00 00 00  Version of this binary module: 3
-68 1c 00 00  Module binary size (excl. this value): 7272
+14 1c 00 00  Module binary size (excl. this value): 7188
 

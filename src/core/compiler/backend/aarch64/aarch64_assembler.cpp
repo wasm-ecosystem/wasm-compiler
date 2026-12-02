@@ -223,16 +223,17 @@ void Assembler::cTRAP(TrapCode const trapCode, CC const conditionCode) const {
   relPatchObj.linkToHere();
 }
 
-void Assembler::cTRAPIfRegIsZero(TrapCode const trapCode, REG const reg, bool const is64) const {
+void Assembler::cTRAPIfRegMatchesZero(TrapCode const trapCode, REG const reg, RegZeroCondition const condition, bool const is64) const {
   uint32_t lastTrapJitCodePosition{0U};
   if (lastTrapPosition_.get(trapCode, binary_.size(), lastTrapJitCodePosition)) {
     assert(!backend_.compiler_.getDebugMode());
-    prepareJMPIfRegIsZero(reg, is64).linkToBinaryPos(lastTrapJitCodePosition);
+    RelPatchObj const branchToTrap{(condition == RegZeroCondition::ZERO) ? prepareJMPIfRegIsZero(reg, is64) : prepareJMPIfRegIsNotZero(reg, is64)};
+    branchToTrap.linkToBinaryPos(lastTrapJitCodePosition);
     return;
   }
-  RelPatchObj const relPatchObj{prepareJMPIfRegIsNotZero(reg, is64)};
+  RelPatchObj const skipTrap{(condition == RegZeroCondition::ZERO) ? prepareJMPIfRegIsNotZero(reg, is64) : prepareJMPIfRegIsZero(reg, is64)};
   TRAP(trapCode);
-  relPatchObj.linkToHere();
+  skipTrap.linkToHere();
 }
 
 void Assembler::addImm24ToReg(REG const dstReg, int32_t const delta, bool const is64, REG srcReg) const {

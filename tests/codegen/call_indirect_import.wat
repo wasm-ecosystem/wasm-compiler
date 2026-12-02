@@ -16,7 +16,11 @@
     i32.const 42
     i32.const 10
     i32.const 0
-    ;; AARCH64:      ldr  [[OFFSET:w[0-9]+]], [{{x[0-9]+}}]
+    ;; AARCH64:      ldr  [[SIG_INDEX:w[0-9]+]], [{{x[0-9]+}}, #4]
+    ;; AARCH64-NEXT: cbz  [[SIG_INDEX]], 0x[[#%x,LINKED_SIG:]]
+    ;; AARCH64-NEXT: {{.*}} mov  {{w[0-9]+}}, #6
+    ;; AARCH64-NEXT: b
+    ;; AARCH64-NEXT: [[#%x,LINKED_SIG]] {{.*}} ldr  [[OFFSET:w[0-9]+]], [{{x[0-9]+}}]
     ;; AARCH64-NEXT: cbnz  [[OFFSET]], 0x[[#%x,LINKED:]]
     ;; AARCH64-NEXT: [[#%x,NOT_LINKED_TRAP:]] {{.*}} mov  {{w[0-9]+}}, #0xe
     ;; AARCH64-NEXT: b

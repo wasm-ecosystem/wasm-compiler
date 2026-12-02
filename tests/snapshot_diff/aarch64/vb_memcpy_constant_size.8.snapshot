@@ -644,14 +644,13 @@ a0 00 80 52  mov  w0, #5
 a9 83 57 f8  ldur  x9, [x29, #-0x88]
 29 0d 00 8b  add  x9, x9, x0, lsl #3
 2a 05 40 b9  ldr  w10, [x9, #4]
-5f 01 00 71  cmp  w10, #0
-60 00 00 54  b.eq  0x9c0
+6a 00 00 34  cbz  w10, 0x9bc
 c0 00 80 52  mov  w0, #6
-93 fd ff 17  b  8
+94 fd ff 17  b  8
 2a 01 40 b9  ldr  w10, [x9]
-6a 00 00 35  cbnz  w10, 0x9d0
+6a 00 00 35  cbnz  w10, 0x9cc
 c0 01 80 52  mov  w0, #0xe
-8f fd ff 17  b  8
+90 fd ff 17  b  8
 a9 03 57 f8  ldur  x9, [x29, #-0x90]
 29 01 0a 8b  add  x9, x9, x10
 20 01 3f d6  blr  x9
@@ -665,9 +664,9 @@ e3 1b 00 b9  str  w3, [sp, #0x18]
 e4 13 40 b9  ldr  w4, [sp, #0x10]
 e5 0b 40 b9  ldr  w5, [sp, #8]
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0xa10
+6b 00 00 34  cbz  w11, 0xa0c
 e0 03 0b 2a  mov  w0, w11
-f0 ff ff 17  b  0x9cc
+f0 ff ff 17  b  0x9c8
 e4 03 03 2a  mov  w4, w3
 7f 00 13 6b  cmp  w3, w19
 e6 37 9f 1a  cset  w6, hs
@@ -677,7 +676,7 @@ ec 27 9f 1a  cset  w12, lo
 c6 00 0c 0a  and  w6, w6, w12
 df 00 00 71  cmp  w6, #0
 e4 13 00 b9  str  w4, [sp, #0x10]
-80 00 00 54  b.eq  0xa44
+80 00 00 54  b.eq  0xa40
 64 00 13 4b  sub  w4, w3, w19
 04 01 04 0b  add  w4, w8, w4
 e4 13 00 b9  str  w4, [sp, #0x10]
@@ -685,32 +684,32 @@ e4 13 00 b9  str  w4, [sp, #0x10]
 a6 6b 66 38  ldrb  w6, [x29, x6]
 87 1c 00 12  and  w7, w4, #0xff
 df 00 07 6b  cmp  w6, w7
-80 00 00 54  b.eq  0xa64
+80 00 00 54  b.eq  0xa60
 00 00 80 52  mov  w0, #0
 ff 03 01 91  add  sp, sp, #0x40
 c0 03 5f d6  ret  
 63 04 00 11  add  w3, w3, #1
 7f 00 08 71  cmp  w3, #0x200
 e3 1b 00 b9  str  w3, [sp, #0x18]
-83 fc ff 54  b.lo  0xa00
+83 fc ff 54  b.lo  0x9fc
 20 00 80 52  mov  w0, #1
 ff 03 01 91  add  sp, sp, #0x40
 c0 03 5f d6  ret  
-68 01 00 00  Size of the function body: 360
+64 01 00 00  Size of the function body: 356
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 43 02 d1  sub  sp, sp, #0x90
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0xa98
+6b 00 00 34  cbz  w11, 0xa94
 e0 03 0b 2a  mov  w0, w11
-ce ff ff 17  b  0x9cc
+ce ff ff 17  b  0x9c8
 13 00 80 52  mov  w19, #0
 08 00 80 52  mov  w8, #0
 f3 8b 00 b9  str  w19, [sp, #0x88]
 e8 83 00 b9  str  w8, [sp, #0x80]
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0xab8
+6b 00 00 34  cbz  w11, 0xab4
 e0 03 0b 2a  mov  w0, w11
-c6 ff ff 17  b  0x9cc
+c6 ff ff 17  b  0x9c8
 68 02 08 91  add  x8, x19, #0x200
 a8 6b 68 38  ldrb  w8, [x29, x8]
 e8 83 00 b9  str  w8, [sp, #0x80]
@@ -720,12 +719,12 @@ e1 03 13 2a  mov  w1, w19
 33 00 80 52  mov  w19, #1
 08 00 80 52  mov  w8, #0
 02 00 80 52  mov  w2, #0
-8f ff ff 97  bl  0x918
+90 ff ff 97  bl  0x918
 fe 03 40 f9  ldr  x30, [sp]
 1f 00 00 71  cmp  w0, #0
 f3 1b 40 b9  ldr  w19, [sp, #0x18]
 e8 13 40 b9  ldr  w8, [sp, #0x10]
-81 00 00 54  b.ne  0xb00
+81 00 00 54  b.ne  0xafc
 00 00 80 52  mov  w0, #0
 ff 83 00 91  add  sp, sp, #0x20
 c0 03 5f d6  ret  
@@ -734,12 +733,12 @@ e1 03 13 2a  mov  w1, w19
 13 00 80 52  mov  w19, #0
 28 00 80 52  mov  w8, #1
 02 00 80 52  mov  w2, #0
-81 ff ff 97  bl  0x918
+82 ff ff 97  bl  0x918
 fe 03 40 f9  ldr  x30, [sp]
 1f 00 00 71  cmp  w0, #0
 f3 1b 40 b9  ldr  w19, [sp, #0x18]
 e8 13 40 b9  ldr  w8, [sp, #0x10]
-81 00 00 54  b.ne  0xb38
+81 00 00 54  b.ne  0xb34
 00 00 80 52  mov  w0, #0
 ff 83 00 91  add  sp, sp, #0x20
 c0 03 5f d6  ret  
@@ -748,12 +747,12 @@ e1 03 13 2a  mov  w1, w19
 33 00 80 52  mov  w19, #1
 28 00 80 52  mov  w8, #1
 02 00 80 52  mov  w2, #0
-73 ff ff 97  bl  0x918
+74 ff ff 97  bl  0x918
 fe 03 40 f9  ldr  x30, [sp]
 1f 00 00 71  cmp  w0, #0
 f3 1b 40 b9  ldr  w19, [sp, #0x18]
 e8 13 40 b9  ldr  w8, [sp, #0x10]
-81 00 00 54  b.ne  0xb70
+81 00 00 54  b.ne  0xb6c
 00 00 80 52  mov  w0, #0
 ff 83 00 91  add  sp, sp, #0x20
 c0 03 5f d6  ret  
@@ -765,12 +764,12 @@ fe 03 00 f9  str  x30, [sp]
 fa 03 01 2a  mov  w26, w1
 e1 03 13 2a  mov  w1, w19
 f3 03 1a 2a  mov  w19, w26
-62 ff ff 97  bl  0x918
+63 ff ff 97  bl  0x918
 fe 03 40 f9  ldr  x30, [sp]
 1f 00 00 71  cmp  w0, #0
 f3 1b 40 b9  ldr  w19, [sp, #0x18]
 e8 13 40 b9  ldr  w8, [sp, #0x10]
-81 00 00 54  b.ne  0xbb4
+81 00 00 54  b.ne  0xbb0
 00 00 80 52  mov  w0, #0
 ff 83 00 91  add  sp, sp, #0x20
 c0 03 5f d6  ret  
@@ -780,21 +779,21 @@ fe 03 00 f9  str  x30, [sp]
 e1 03 13 2a  mov  w1, w19
 33 00 80 52  mov  w19, #1
 02 c0 9f 52  mov  w2, #0xfe00
-53 ff ff 97  bl  0x918
+54 ff ff 97  bl  0x918
 fe 03 40 f9  ldr  x30, [sp]
 1f 00 00 71  cmp  w0, #0
 f3 1b 40 b9  ldr  w19, [sp, #0x18]
 e8 13 40 b9  ldr  w8, [sp, #0x10]
-81 00 00 54  b.ne  0xbf0
+81 00 00 54  b.ne  0xbec
 00 00 80 52  mov  w0, #0
 ff 83 00 91  add  sp, sp, #0x20
 c0 03 5f d6  ret  
 73 06 00 11  add  w19, w19, #1
 7f 5a 00 71  cmp  w19, #0x16
 f3 1b 00 b9  str  w19, [sp, #0x18]
-62 00 00 54  b.hs  0xc08
+62 00 00 54  b.hs  0xc04
 ff c3 01 d1  sub  sp, sp, #0x70
-a9 ff ff 17  b  0xaa8
+a9 ff ff 17  b  0xaa4
 20 00 80 52  mov  w0, #1
 ff 83 00 91  add  sp, sp, #0x20
 c0 03 5f d6  ret  
@@ -802,9 +801,9 @@ c0 03 5f d6  ret
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 03 03 d1  sub  sp, sp, #0xc0
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0xc2c
+6b 00 00 34  cbz  w11, 0xc28
 e0 03 0b 2a  mov  w0, w11
-69 ff ff 17  b  0x9cc
+69 ff ff 17  b  0x9c8
 13 00 80 52  mov  w19, #0
 28 00 80 52  mov  w8, #1
 73 02 1d 8b  add  x19, x19, x29
@@ -830,9 +829,9 @@ c0 03 5f d6  ret
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 43 02 d1  sub  sp, sp, #0x90
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0xc98
+6b 00 00 34  cbz  w11, 0xc94
 e0 03 0b 2a  mov  w0, w11
-4e ff ff 17  b  0x9cc
+4e ff ff 17  b  0x9c8
 00 41 60 1e  fmov  d0, d8
 3a 40 60 1e  fmov  d26, d1
 ff 43 02 91  add  sp, sp, #0x90
@@ -841,14 +840,14 @@ c0 03 5f d6  ret
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 43 02 d1  sub  sp, sp, #0x90
 ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0xcc0
+6b 00 00 34  cbz  w11, 0xcbc
 e0 03 0b 2a  mov  w0, w11
-44 ff ff 17  b  0x9cc
+44 ff ff 17  b  0x9c8
 e8 47 00 fd  str  d8, [sp, #0x88]
 e1 43 00 fd  str  d1, [sp, #0x80]
 ff c3 01 91  add  sp, sp, #0x70
 fe 03 00 f9  str  x30, [sp]
-ed ff ff 97  bl  0xc84
+ed ff ff 97  bl  0xc80
 fe 03 40 f9  ldr  x30, [sp]
 13 00 80 52  mov  w19, #0
 28 00 80 52  mov  w8, #1
@@ -860,23 +859,23 @@ fe 03 40 f9  ldr  x30, [sp]
 3f fc 5f 38  ldrb  wzr, [x1, #-1]!
 02 10 80 52  mov  w2, #0x80
 7f 02 08 eb  cmp  x19, x8
-23 01 00 54  b.lo  0xd24
+23 01 00 54  b.lo  0xd20
 42 40 00 71  subs  w2, w2, #0x10
-a4 00 00 54  b.mi  0xd1c
+a4 00 00 54  b.mi  0xd18
 62 0e c1 6c  ldp  d2, d3, [x19], #0x10
 42 40 00 71  subs  w2, w2, #0x10
 02 0d 81 6c  stp  d2, d3, [x8], #0x10
-a5 ff ff 54  b.pl  0xd0c
-0a 00 00 14  b  0xd44
-09 00 00 14  b  0xd44
+a5 ff ff 54  b.pl  0xd08
+0a 00 00 14  b  0xd40
+09 00 00 14  b  0xd40
 73 02 02 8b  add  x19, x19, x2
 08 01 02 8b  add  x8, x8, x2
 42 40 00 71  subs  w2, w2, #0x10
-a4 00 00 54  b.mi  0xd44
+a4 00 00 54  b.mi  0xd40
 62 0e ff 6d  ldp  d2, d3, [x19, #-0x10]!
 42 40 00 71  subs  w2, w2, #0x10
 02 0d bf 6d  stp  d2, d3, [x8, #-0x10]!
-a5 ff ff 54  b.pl  0xd34
+a5 ff ff 54  b.pl  0xd30
 00 28 7a 1e  fadd  d0, d0, d26
 ff 83 00 91  add  sp, sp, #0x20
 c0 03 5f d6  ret  
@@ -932,22 +931,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0xe14
+2a 01 00 b5  cbnz  x10, 0xe0c
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0xe20
+29 01 00 10  adr  x9, 0xe18
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-1c ff ff 97  bl  0xa84
+1d ff ff 97  bl  0xa80
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0xe34
+61 00 00 54  b.ne  0xe2c
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -963,7 +961,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "check_simd_copies"
@@ -990,11 +988,10 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0xf04
+2a 01 00 b5  cbnz  x10, 0xef8
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 02 00 10  adr  x9, 0xf30
+29 02 00 10  adr  x9, 0xf24
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
@@ -1008,12 +1005,12 @@ a9 83 1e f8  stur  x9, [x29, #-0x18]
 65 15 40 fd  ldr  d5, [x11, #0x28]
 66 19 40 fd  ldr  d6, [x11, #0x30]
 67 1d 40 fd  ldr  d7, [x11, #0x38]
-3d ff ff 97  bl  0xc18
+3f ff ff 97  bl  0xc14
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 fd  str  d0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0xf44
+61 00 00 54  b.ne  0xf38
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1029,7 +1026,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-e8 00 00 00  Function wrapper size: 232
+e4 00 00 00  Function wrapper size: 228
 vv vv vv vv vv vv vv vv vv vv  Function signature, padded to 4B: "(FFFFFFFF)F"
 28 46 46 46 46 46 46 46 46 29 46 00
 0b 00 00 00  Function signature length: 11
@@ -1057,11 +1054,10 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1018
+2a 01 00 b5  cbnz  x10, 0x1008
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-69 01 00 10  adr  x9, 0x102c
+69 01 00 10  adr  x9, 0x101c
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
@@ -1069,12 +1065,12 @@ e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
 68 01 40 fd  ldr  d8, [x11]
 61 05 40 fd  ldr  d1, [x11, #8]
-23 ff ff 97  bl  0xcac
+26 ff ff 97  bl  0xca8
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 fd  str  d0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1040
+61 00 00 54  b.ne  0x1030
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1090,7 +1086,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-d0 00 00 00  Function wrapper size: 208
+cc 00 00 00  Function wrapper size: 204
 28 46 46 29 46 00 00 00  Function signature, padded to 4B: "(FF)F"
 05 00 00 00  Function signature length: 5
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "copy128_live_scratch"
@@ -1098,56 +1094,56 @@ vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "copy128_live_scratch"
 14 00 00 00  Export name length: 20
 1a 00 00 00  WebAssembly function index: 26
 03 00 00 00  Number of exported functions: 3
-04 03 00 00  Section size (excl. this value): 772
+f8 02 00 00  Section size (excl. this value): 760
 
 WebAssembly Link Status of Imported Functions
 Padding for link status table 
 00 00 00 00  Total number of imported functions: 0
 
 WebAssembly Table
-f8 00 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: fb4): 248
+f8 00 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: fa4): 248
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-34 01 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: f80): 308
+34 01 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: f70): 308
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-7c 01 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: f40): 380
+7c 01 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: f30): 380
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-cc 01 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: ef8): 460
+cc 01 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: ee8): 460
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-1c 02 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: eb0): 540
+1c 02 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: ea0): 540
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-6c 02 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: e68): 620
+6c 02 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: e58): 620
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-b4 02 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: e28): 692
+b4 02 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: e18): 692
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-04 03 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: de0): 772
+04 03 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: dd0): 772
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-54 03 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: d98): 852
+54 03 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: d88): 852
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-9c 03 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: d58): 924
+9c 03 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: d48): 924
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-ec 03 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: d10): 1004
+ec 03 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: d00): 1004
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-3c 04 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: cc8): 1084
+3c 04 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: cb8): 1084
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-8c 04 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: c80): 1164
+8c 04 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: c70): 1164
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-dc 04 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: c38): 1244
+dc 04 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: c28): 1244
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-34 05 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: be8): 1332
+34 05 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: bd8): 1332
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-7c 05 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: ba8): 1404
+7c 05 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: b98): 1404
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-cc 05 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: b60): 1484
+cc 05 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: b50): 1484
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-2c 06 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: b08): 1580
+2c 06 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: af8): 1580
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-7c 06 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: ac0): 1660
+7c 06 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: ab0): 1660
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-18 07 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: a2c): 1816
+18 07 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: a1c): 1816
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-c4 07 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 988): 1988
+c4 07 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 978): 1988
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-7c 08 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 8d8): 2172
+7c 08 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 8c8): 2172
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
 16 00 00 00  Number of table entries: 22
 ff ff ff ff  Wrapper function offset in binary module: 4294967295
@@ -1176,8 +1172,8 @@ ff ff ff ff  Wrapper function offset in binary module: 4294967295
 
 More Info
 00 00 00 00  Size of link data: 0
-9c 11 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 24): 4508
+8c 11 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 24): 4492
 00 00 00 00  Stacktrace records 0, debugMode: 0
 03 00 00 00  Version of this binary module: 3
-cc 11 00 00  Module binary size (excl. this value): 4556
+bc 11 00 00  Module binary size (excl. this value): 4540
 

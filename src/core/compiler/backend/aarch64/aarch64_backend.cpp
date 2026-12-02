@@ -351,8 +351,7 @@ void Backend::emitFunctionEntryPoint(uint32_t const fncIndex) {
       .setT(callScrRegs[1])
       .setN(WasmABI::REGS::linMem)
       .setUnscSImm9(SafeInt<9U>::fromConst<-BD::FromEnd::trapStackReentry>())();
-  as_.INSTR(CMP_xN_xM).setN(callScrRegs[1]).setM(REG::ZR)();
-  RelPatchObj const alreadyExecuting{as_.prepareJMP(CC::NE)};
+  RelPatchObj const alreadyExecuting{as_.prepareJMPIfRegIsNotZero(callScrRegs[1], true)};
 
   //
   //
@@ -2063,20 +2062,24 @@ void Backend::emitIndirectWasmTargetAddress(uint32_t const sigIndex) {
 
   // Load function signature index and check if it matches
   as_.INSTR(LDR_wT_deref_xN_imm12zxls2_t).setT(callScrRegs[1]).setN(callScrRegs[0]).setImm12zxls2(SafeUInt<14U>::fromConst<4U>())();
-  UnsignedInRangeCheck<12U> const rangeCheckIndex{UnsignedInRangeCheck<12U>::check(sigIndex)};
-  if (rangeCheckIndex.inRange()) {
-    as_.INSTR(CMP_wN_imm12zxols12).setN(callScrRegs[1]).setImm12zx(rangeCheckIndex.safeInt())();
+  if (sigIndex == 0U) {
+    as_.cTRAPIfRegMatchesZero(TrapCode::INDIRECTCALL_WRONGSIG, callScrRegs[1], AArch64_Assembler::RegZeroCondition::NONZERO, false);
   } else {
-    as_.MOVimm32(callScrRegs[2], sigIndex);
-    as_.INSTR(CMP_wN_wM).setN(callScrRegs[1]).setM(callScrRegs[2])();
+    UnsignedInRangeCheck<12U> const rangeCheckIndex{UnsignedInRangeCheck<12U>::check(sigIndex)};
+    if (rangeCheckIndex.inRange()) {
+      as_.INSTR(CMP_wN_imm12zxols12).setN(callScrRegs[1]).setImm12zx(rangeCheckIndex.safeInt())();
+    } else {
+      as_.MOVimm32(callScrRegs[2], sigIndex);
+      as_.INSTR(CMP_wN_wM).setN(callScrRegs[1]).setM(callScrRegs[2])();
+    }
+    as_.cTRAP(TrapCode::INDIRECTCALL_WRONGSIG, CC::NE);
   }
-  as_.cTRAP(TrapCode::INDIRECTCALL_WRONGSIG, CC::NE);
 
   // Load the offset
   as_.INSTR(LDR_wT_deref_xN_imm12zxls2_t).setT(callScrRegs[1]).setN(callScrRegs[0]).setImm12zxls2(SafeUInt<14U>::fromConst<0U>())();
 
   // Check if the offset is zero which means the function is not linked
-  as_.cTRAPIfRegIsZero(TrapCode::CALLED_FUNCTION_NOT_LINKED, callScrRegs[1], false);
+  as_.cTRAPIfRegMatchesZero(TrapCode::CALLED_FUNCTION_NOT_LINKED, callScrRegs[1], AArch64_Assembler::RegZeroCondition::ZERO, false);
 
   // Otherwise calculate the absolute address
   as_.INSTR(LDUR_xT_deref_xN_unscSImm9_t)
@@ -3091,8 +3094,7 @@ void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCon
     }
   };
 
-  // Helper to read last instruction, check if it was CMP wN, #0 and CC is EQ or NE, then replace it with CBZ and CBNZ
-  // instead of CMP + B.cond
+  // Helper to merge a trailing CMP Wn|Xn, #0 and EQ/NE branch into CBZ/CBNZ
   // coverity[autosar_cpp14_a8_5_2_violation]
   auto const prepareCondJMPAndMergeWithCMPIfPossible = [this](CC const jmpCC) -> RelPatchObj {
     if ((jmpCC == CC::EQ) || (jmpCC == CC::NE)) {
@@ -3101,10 +3103,14 @@ void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCon
           // coverity[autosar_cpp14_a5_1_8_violation]
           output_, output_.size() - 4U, FunctionRef<void(Instruction &)>([&patched, jmpCC](Instruction &instr) VB_NOEXCEPT {
             Instruction copy{instr};
-            if (copy.clearN().getOPCode() == CMP_wN_imm12zxols12.opcode) {
+            OPCodeTemplate const cmpOpcode{copy.clearN().getOPCode()};
+            bool const is64{cmpOpcode == CMP_xN_imm12zxols12.opcode};
+            if (is64 || (cmpOpcode == CMP_wN_imm12zxols12.opcode)) {
               REG const originalReg{instr.getN()};
               assert(jmpCC == CC::EQ || jmpCC == CC::NE);
-              static_cast<void>(instr.resetOPCode((jmpCC == CC::EQ) ? CBZ_wT_imm19sxls2_t : CBNZ_wT_imm19sxls2_t).setT(originalReg));
+              OPCodeTemplate const branchOpcode{is64 ? ((jmpCC == CC::EQ) ? CBZ_xT_imm19sxls2_t : CBNZ_xT_imm19sxls2_t)
+                                                     : ((jmpCC == CC::EQ) ? CBZ_wT_imm19sxls2_t : CBNZ_wT_imm19sxls2_t)};
+              static_cast<void>(instr.resetOPCode(branchOpcode).setT(originalReg));
               patched = true;
             }
           }));
@@ -3314,8 +3320,7 @@ void Backend::emitExtensionRequestFunction() {
   as_.INSTR(BLR_xN_t).setN(NABI::gpParams[3])();
 
   // Check the return value. If it's zero extension of memory failed
-  as_.INSTR(CMP_xN_xM).setN(NABI::gpRetReg).setM(REG::ZR)();
-  as_.cTRAP(TrapCode::LINMEM_COULDNOTEXTEND, CC::EQ);
+  as_.cTRAPIfRegMatchesZero(TrapCode::LINMEM_COULDNOTEXTEND, NABI::gpRetReg, AArch64_Assembler::RegZeroCondition::ZERO, true);
 
   // Check if the return value is all ones: In this case the module tried to access memory beyond the allowed number of
   // (Wasm) pages
@@ -4568,7 +4573,7 @@ StackElement Backend::emitInstrsDivRem(StackElement *const arg0Ptr, StackElement
     // ACTIVE_DIV_CHECK must be enabled in arm64 as sdiv/udiv will not trap with div 0.
     // On arm64, div by 0 will always return 0 unless actively trapped.
     // Reference: https://developer.arm.com/documentation/ddi0602/2025-06/Base-Instructions/SDIV--Signed-divide-?lang=en
-    as_.cTRAPIfRegIsZero(TrapCode::DIV_ZERO, arg1Reg, is64);
+    as_.cTRAPIfRegMatchesZero(TrapCode::DIV_ZERO, arg1Reg, AArch64_Assembler::RegZeroCondition::ZERO, is64);
   }
 
   // coverity[autosar_cpp14_a8_5_2_violation]

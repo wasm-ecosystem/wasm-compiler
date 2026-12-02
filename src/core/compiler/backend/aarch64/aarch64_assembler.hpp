@@ -41,6 +41,9 @@ class AArch64_Backend;
 ///
 class AArch64_Assembler {
 public:
+  /// @brief Register-zero condition that triggers a conditional trap.
+  enum class RegZeroCondition : uint8_t { ZERO, NONZERO };
+
   ///
   /// @brief Construct a new assembler instance for AArch64
   ///
@@ -177,12 +180,13 @@ public:
   void cTRAP(TrapCode const trapCode, CC const conditionCode) const;
 
   ///
-  /// @brief Emits a Wasm trap if the given GPR is zero, without modifying CPU status flags
+  /// @brief Emits a Wasm trap when the GPR's zero state matches the given condition, without modifying CPU status flags
   ///
   /// @param trapCode Identifier for the trap reason (will be passed to TrapException)
-  /// @param reg GPR to compare to zero
+  /// @param reg GPR to test
+  /// @param condition Whether to trap if the GPR is zero or nonzero
   /// @param is64 Whether to test the full 64-bit register
-  void cTRAPIfRegIsZero(TrapCode const trapCode, REG const reg, bool const is64) const;
+  void cTRAPIfRegMatchesZero(TrapCode const trapCode, REG const reg, RegZeroCondition const condition, bool const is64) const;
 
   ///
   /// @brief Efficiently move an immediate value to a general purpose register

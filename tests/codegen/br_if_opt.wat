@@ -65,4 +65,11 @@
     
     ;; X86_64: ret
     return)
+
+  ;; CHECK-LABEL: Function[3] Body
+  (func (param i64)
+    local.get 0
+    i64.eqz
+    ;; AARCH64: cbnz  x
+    br_if 0)
 )

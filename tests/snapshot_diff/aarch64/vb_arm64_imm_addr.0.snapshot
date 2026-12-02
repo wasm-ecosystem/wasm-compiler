@@ -616,22 +616,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x908
+2a 01 00 b5  cbnz  x10, 0x904
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x914
+29 01 00 10  adr  x9, 0x910
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-fc fd ff 97  bl  0xf8
+fd fd ff 97  bl  0xf8
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x928
+61 00 00 54  b.ne  0x924
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -647,7 +646,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i32_load_aligned"
@@ -674,22 +673,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x9f4
+2a 01 00 b5  cbnz  x10, 0x9ec
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0xa00
+29 01 00 10  adr  x9, 0x9f8
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-ca fd ff 97  bl  0x11c
+cc fd ff 97  bl  0x11c
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0xa14
+61 00 00 54  b.ne  0xa0c
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -705,7 +703,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i32_load_misaligned"
@@ -732,22 +730,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0xae4
+2a 01 00 b5  cbnz  x10, 0xad8
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0xaf0
+29 01 00 10  adr  x9, 0xae4
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-99 fd ff 97  bl  0x148
+9c fd ff 97  bl  0x148
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0xb04
+61 00 00 54  b.ne  0xaf8
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -763,7 +760,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i32_load_out_of_range"
@@ -790,22 +787,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0xbd8
+2a 01 00 b5  cbnz  x10, 0xbc8
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0xbe4
+29 01 00 10  adr  x9, 0xbd4
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-68 fd ff 97  bl  0x178
+6c fd ff 97  bl  0x178
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0xbf8
+61 00 00 54  b.ne  0xbe8
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -821,7 +817,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load_aligned"
@@ -848,22 +844,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0xcc4
+2a 01 00 b5  cbnz  x10, 0xcb0
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0xcd0
+29 01 00 10  adr  x9, 0xcbc
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-36 fd ff 97  bl  0x19c
+3b fd ff 97  bl  0x19c
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0xce4
+61 00 00 54  b.ne  0xcd0
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -879,7 +874,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load_misaligned"
@@ -906,22 +901,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0xdb4
+2a 01 00 b5  cbnz  x10, 0xd9c
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0xdc0
+29 01 00 10  adr  x9, 0xda8
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-05 fd ff 97  bl  0x1c8
+0b fd ff 97  bl  0x1c8
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0xdd4
+61 00 00 54  b.ne  0xdbc
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -937,7 +931,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load_out_of_range"
@@ -964,22 +958,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0xea8
+2a 01 00 b5  cbnz  x10, 0xe8c
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0xeb4
+29 01 00 10  adr  x9, 0xe98
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-d4 fc ff 97  bl  0x1f8
+db fc ff 97  bl  0x1f8
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 bd  str  s0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0xec8
+61 00 00 54  b.ne  0xeac
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -995,7 +988,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 66 00  Function signature, padded to 4B: "()f"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "f32_load_aligned"
@@ -1022,22 +1015,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0xf94
+2a 01 00 b5  cbnz  x10, 0xf74
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0xfa0
+29 01 00 10  adr  x9, 0xf80
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-a2 fc ff 97  bl  0x21c
+aa fc ff 97  bl  0x21c
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 bd  str  s0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0xfb4
+61 00 00 54  b.ne  0xf94
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1053,7 +1045,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 66 00  Function signature, padded to 4B: "()f"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "f32_load_misaligned"
@@ -1080,22 +1072,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1084
+2a 01 00 b5  cbnz  x10, 0x1060
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1090
+29 01 00 10  adr  x9, 0x106c
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-71 fc ff 97  bl  0x248
+7a fc ff 97  bl  0x248
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 bd  str  s0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x10a4
+61 00 00 54  b.ne  0x1080
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1111,7 +1102,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 66 00  Function signature, padded to 4B: "()f"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "f32_load_out_of_range"
@@ -1138,22 +1129,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1178
+2a 01 00 b5  cbnz  x10, 0x1150
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1184
+29 01 00 10  adr  x9, 0x115c
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-40 fc ff 97  bl  0x278
+4a fc ff 97  bl  0x278
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 fd  str  d0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1198
+61 00 00 54  b.ne  0x1170
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1169,7 +1159,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 46 00  Function signature, padded to 4B: "()F"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "f64_load_aligned"
@@ -1196,22 +1186,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1264
+2a 01 00 b5  cbnz  x10, 0x1238
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1270
+29 01 00 10  adr  x9, 0x1244
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-0e fc ff 97  bl  0x29c
+19 fc ff 97  bl  0x29c
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 fd  str  d0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1284
+61 00 00 54  b.ne  0x1258
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1227,7 +1216,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 46 00  Function signature, padded to 4B: "()F"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "f64_load_misaligned"
@@ -1254,22 +1243,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1354
+2a 01 00 b5  cbnz  x10, 0x1324
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1360
+29 01 00 10  adr  x9, 0x1330
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-dd fb ff 97  bl  0x2c8
+e9 fb ff 97  bl  0x2c8
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 fd  str  d0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1374
+61 00 00 54  b.ne  0x1344
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1285,7 +1273,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 46 00  Function signature, padded to 4B: "()F"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "f64_load_out_of_range"
@@ -1312,22 +1300,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1448
+2a 01 00 b5  cbnz  x10, 0x1414
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1454
+29 01 00 10  adr  x9, 0x1420
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-ac fb ff 97  bl  0x2f8
+b9 fb ff 97  bl  0x2f8
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1468
+61 00 00 54  b.ne  0x1434
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1343,7 +1330,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i32_load8_s_in_range"
@@ -1370,22 +1357,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1538
+2a 01 00 b5  cbnz  x10, 0x1500
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1544
+29 01 00 10  adr  x9, 0x150c
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-79 fb ff 97  bl  0x31c
+87 fb ff 97  bl  0x31c
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1558
+61 00 00 54  b.ne  0x1520
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1401,7 +1387,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i32_load8_s_odd"
@@ -1428,22 +1414,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1624
+2a 01 00 b5  cbnz  x10, 0x15e8
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1630
+29 01 00 10  adr  x9, 0x15f4
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-47 fb ff 97  bl  0x340
+56 fb ff 97  bl  0x340
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1644
+61 00 00 54  b.ne  0x1608
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1459,7 +1444,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i32_load8_s_out_of_range"
@@ -1486,22 +1471,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1718
+2a 01 00 b5  cbnz  x10, 0x16d8
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1724
+29 01 00 10  adr  x9, 0x16e4
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-16 fb ff 97  bl  0x370
+26 fb ff 97  bl  0x370
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1738
+61 00 00 54  b.ne  0x16f8
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1517,7 +1501,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i32_load8_u_in_range"
@@ -1544,22 +1528,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1808
+2a 01 00 b5  cbnz  x10, 0x17c4
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1814
+29 01 00 10  adr  x9, 0x17d0
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-e3 fa ff 97  bl  0x394
+f4 fa ff 97  bl  0x394
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1828
+61 00 00 54  b.ne  0x17e4
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1575,7 +1558,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i32_load8_u_odd"
@@ -1602,22 +1585,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x18f4
+2a 01 00 b5  cbnz  x10, 0x18ac
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1900
+29 01 00 10  adr  x9, 0x18b8
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-b1 fa ff 97  bl  0x3b8
+c3 fa ff 97  bl  0x3b8
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1914
+61 00 00 54  b.ne  0x18cc
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1633,7 +1615,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i32_load8_u_out_of_range"
@@ -1660,22 +1642,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x19e8
+2a 01 00 b5  cbnz  x10, 0x199c
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x19f4
+29 01 00 10  adr  x9, 0x19a8
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-80 fa ff 97  bl  0x3e8
+93 fa ff 97  bl  0x3e8
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1a08
+61 00 00 54  b.ne  0x19bc
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1691,7 +1672,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i32_load16_s_aligned"
@@ -1718,22 +1699,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1ad8
+2a 01 00 b5  cbnz  x10, 0x1a88
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1ae4
+29 01 00 10  adr  x9, 0x1a94
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-4d fa ff 97  bl  0x40c
+61 fa ff 97  bl  0x40c
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1af8
+61 00 00 54  b.ne  0x1aa8
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1749,7 +1729,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i32_load16_s_misaligned"
@@ -1776,22 +1756,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1bcc
+2a 01 00 b5  cbnz  x10, 0x1b78
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1bd8
+29 01 00 10  adr  x9, 0x1b84
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-1b fa ff 97  bl  0x438
+30 fa ff 97  bl  0x438
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1bec
+61 00 00 54  b.ne  0x1b98
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1807,7 +1786,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i32_load16_s_out_of_range"
@@ -1834,22 +1813,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1cc4
+2a 01 00 b5  cbnz  x10, 0x1c6c
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1cd0
+29 01 00 10  adr  x9, 0x1c78
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-e9 f9 ff 97  bl  0x468
+ff f9 ff 97  bl  0x468
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1ce4
+61 00 00 54  b.ne  0x1c8c
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1865,7 +1843,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i32_load16_u_aligned"
@@ -1892,22 +1870,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1db4
+2a 01 00 b5  cbnz  x10, 0x1d58
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1dc0
+29 01 00 10  adr  x9, 0x1d64
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-b6 f9 ff 97  bl  0x48c
+cd f9 ff 97  bl  0x48c
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1dd4
+61 00 00 54  b.ne  0x1d78
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1923,7 +1900,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i32_load16_u_misaligned"
@@ -1950,22 +1927,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1ea8
+2a 01 00 b5  cbnz  x10, 0x1e48
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1eb4
+29 01 00 10  adr  x9, 0x1e54
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-84 f9 ff 97  bl  0x4b8
+9c f9 ff 97  bl  0x4b8
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1ec8
+61 00 00 54  b.ne  0x1e68
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -1981,7 +1957,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 69 00  Function signature, padded to 4B: "()i"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i32_load16_u_out_of_range"
@@ -2008,22 +1984,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x1fa0
+2a 01 00 b5  cbnz  x10, 0x1f3c
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x1fac
+29 01 00 10  adr  x9, 0x1f48
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-52 f9 ff 97  bl  0x4e8
+6b f9 ff 97  bl  0x4e8
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x1fc0
+61 00 00 54  b.ne  0x1f5c
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -2039,7 +2014,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load8_s_in_range"
@@ -2066,22 +2041,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x2090
+2a 01 00 b5  cbnz  x10, 0x2028
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x209c
+29 01 00 10  adr  x9, 0x2034
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-1f f9 ff 97  bl  0x50c
+39 f9 ff 97  bl  0x50c
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x20b0
+61 00 00 54  b.ne  0x2048
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -2097,7 +2071,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load8_s_odd"
@@ -2124,22 +2098,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x217c
+2a 01 00 b5  cbnz  x10, 0x2110
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x2188
+29 01 00 10  adr  x9, 0x211c
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-ed f8 ff 97  bl  0x530
+08 f9 ff 97  bl  0x530
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x219c
+61 00 00 54  b.ne  0x2130
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -2155,7 +2128,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load8_s_out_of_range"
@@ -2182,22 +2155,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x2270
+2a 01 00 b5  cbnz  x10, 0x2200
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x227c
+29 01 00 10  adr  x9, 0x220c
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-bc f8 ff 97  bl  0x560
+d8 f8 ff 97  bl  0x560
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x2290
+61 00 00 54  b.ne  0x2220
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -2213,7 +2185,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load8_u_in_range"
@@ -2240,22 +2212,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x2360
+2a 01 00 b5  cbnz  x10, 0x22ec
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x236c
+29 01 00 10  adr  x9, 0x22f8
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-89 f8 ff 97  bl  0x584
+a6 f8 ff 97  bl  0x584
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x2380
+61 00 00 54  b.ne  0x230c
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -2271,7 +2242,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load8_u_odd"
@@ -2298,22 +2269,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x244c
+2a 01 00 b5  cbnz  x10, 0x23d4
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x2458
+29 01 00 10  adr  x9, 0x23e0
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-57 f8 ff 97  bl  0x5a8
+75 f8 ff 97  bl  0x5a8
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x246c
+61 00 00 54  b.ne  0x23f4
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -2329,7 +2299,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load8_u_out_of_range"
@@ -2356,22 +2326,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x2540
+2a 01 00 b5  cbnz  x10, 0x24c4
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x254c
+29 01 00 10  adr  x9, 0x24d0
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-26 f8 ff 97  bl  0x5d8
+45 f8 ff 97  bl  0x5d8
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x2560
+61 00 00 54  b.ne  0x24e4
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -2387,7 +2356,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load16_s_aligned"
@@ -2414,22 +2383,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x2630
+2a 01 00 b5  cbnz  x10, 0x25b0
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x263c
+29 01 00 10  adr  x9, 0x25bc
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-f3 f7 ff 97  bl  0x5fc
+13 f8 ff 97  bl  0x5fc
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x2650
+61 00 00 54  b.ne  0x25d0
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -2445,7 +2413,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load16_s_misaligned"
@@ -2472,22 +2440,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x2724
+2a 01 00 b5  cbnz  x10, 0x26a0
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x2730
+29 01 00 10  adr  x9, 0x26ac
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-c1 f7 ff 97  bl  0x628
+e2 f7 ff 97  bl  0x628
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x2744
+61 00 00 54  b.ne  0x26c0
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -2503,7 +2470,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load16_s_out_of_range"
@@ -2530,22 +2497,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x281c
+2a 01 00 b5  cbnz  x10, 0x2794
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x2828
+29 01 00 10  adr  x9, 0x27a0
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-8f f7 ff 97  bl  0x658
+b1 f7 ff 97  bl  0x658
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x283c
+61 00 00 54  b.ne  0x27b4
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -2561,7 +2527,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load16_u_aligned"
@@ -2588,22 +2554,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x290c
+2a 01 00 b5  cbnz  x10, 0x2880
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x2918
+29 01 00 10  adr  x9, 0x288c
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-5c f7 ff 97  bl  0x67c
+7f f7 ff 97  bl  0x67c
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x292c
+61 00 00 54  b.ne  0x28a0
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -2619,7 +2584,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load16_u_misaligned"
@@ -2646,22 +2611,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x2a00
+2a 01 00 b5  cbnz  x10, 0x2970
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x2a0c
+29 01 00 10  adr  x9, 0x297c
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-2a f7 ff 97  bl  0x6a8
+4e f7 ff 97  bl  0x6a8
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x2a20
+61 00 00 54  b.ne  0x2990
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -2677,7 +2641,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load16_u_out_of_range"
@@ -2704,22 +2668,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x2af8
+2a 01 00 b5  cbnz  x10, 0x2a64
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x2b04
+29 01 00 10  adr  x9, 0x2a70
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-f8 f6 ff 97  bl  0x6d8
+1d f7 ff 97  bl  0x6d8
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x2b18
+61 00 00 54  b.ne  0x2a84
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -2735,7 +2698,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load32_s_aligned"
@@ -2762,22 +2725,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x2be8
+2a 01 00 b5  cbnz  x10, 0x2b50
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x2bf4
+29 01 00 10  adr  x9, 0x2b5c
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-c5 f6 ff 97  bl  0x6fc
+eb f6 ff 97  bl  0x6fc
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x2c08
+61 00 00 54  b.ne  0x2b70
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -2793,7 +2755,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load32_s_misaligned"
@@ -2820,22 +2782,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x2cdc
+2a 01 00 b5  cbnz  x10, 0x2c40
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x2ce8
+29 01 00 10  adr  x9, 0x2c4c
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-93 f6 ff 97  bl  0x728
+ba f6 ff 97  bl  0x728
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x2cfc
+61 00 00 54  b.ne  0x2c60
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -2851,7 +2812,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load32_s_out_of_range"
@@ -2878,22 +2839,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x2dd4
+2a 01 00 b5  cbnz  x10, 0x2d34
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x2de0
+29 01 00 10  adr  x9, 0x2d40
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-61 f6 ff 97  bl  0x758
+89 f6 ff 97  bl  0x758
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x2df4
+61 00 00 54  b.ne  0x2d54
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -2909,7 +2869,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load32_u_aligned"
@@ -2936,22 +2896,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x2ec4
+2a 01 00 b5  cbnz  x10, 0x2e20
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x2ed0
+29 01 00 10  adr  x9, 0x2e2c
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-2e f6 ff 97  bl  0x77c
+57 f6 ff 97  bl  0x77c
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x2ee4
+61 00 00 54  b.ne  0x2e40
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -2967,7 +2926,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load32_u_misaligned"
@@ -2994,22 +2953,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-5f 01 1f eb  cmp  x10, xzr
-21 01 00 54  b.ne  0x2fb8
+2a 01 00 b5  cbnz  x10, 0x2f10
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x2fc4
+29 01 00 10  adr  x9, 0x2f1c
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-fc f5 ff 97  bl  0x7a8
+26 f6 ff 97  bl  0x7a8
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x2fd8
+61 00 00 54  b.ne  0x2f30
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -3025,7 +2983,7 @@ ee 3f 48 6d  ldp  d14, d15, [sp, #0x80]
 fe 77 49 a9  ldp  x30, x29, [sp, #0x90]
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-c8 00 00 00  Function wrapper size: 200
+c4 00 00 00  Function wrapper size: 196
 28 29 49 00  Function signature, padded to 4B: "()I"
 03 00 00 00  Function signature length: 3
 vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load32_u_out_of_range"
@@ -3033,7 +2991,7 @@ vv vv vv vv vv vv vv vv vv vv  Export name, padded to 4B: "i64_load32_u_out_of_r
 19 00 00 00  Export name length: 25
 29 00 00 00  WebAssembly function index: 41
 2a 00 00 00  Number of exported functions: 42
-ac 27 00 00  Section size (excl. this value): 10156
+04 27 00 00  Section size (excl. this value): 9988
 
 WebAssembly Link Status of Imported Functions
 Padding for link status table 
@@ -3045,8 +3003,8 @@ WebAssembly Table
 
 More Info
 00 00 00 00  Size of link data: 0
-30 30 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 24): 12336
+88 2f 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 24): 12168
 00 00 00 00  Stacktrace records 0, debugMode: 0
 03 00 00 00  Version of this binary module: 3
-60 30 00 00  Module binary size (excl. this value): 12384
+b8 2f 00 00  Module binary size (excl. this value): 12216
 
