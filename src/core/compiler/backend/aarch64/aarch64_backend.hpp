@@ -927,6 +927,24 @@ private:
   /// @param restore Whether it should be spilled or restored (restore = false means spill to stack)
   void spillRestoreRegsRaw(Span<REG const> const &regs, bool const restore = false) const;
 
+  /// @brief Try lowering ADD with a negative constant on either side to SUB immediate.
+  /// @param arg0Ptr First argument
+  /// @param arg1Ptr Second argument
+  /// @param targetHint Target hint
+  /// @param is64 Whether the Wasm opcode is a 64-bit integer operation
+  /// @return Result element, or invalid if no optimization applies, leaving operands and emitted code unchanged
+  StackElement tryEmitAddImmediate(StackElement const *const arg0Ptr, StackElement const *const arg1Ptr, StackElement const *const targetHint,
+                                   bool const is64);
+
+  /// @brief Try lowering SUB with a negative right operand to ADD immediate.
+  /// @param arg0Ptr First argument
+  /// @param arg1Ptr Second argument
+  /// @param targetHint Target hint
+  /// @param is64 Whether the Wasm opcode is a 64-bit integer operation
+  /// @return Result element, or invalid if no optimization applies, leaving operands and emitted code unchanged
+  StackElement tryEmitSubImmediate(StackElement const *const arg0Ptr, StackElement const *const arg1Ptr, StackElement const *const targetHint,
+                                   bool const is64);
+
   ///
   /// @brief Emit instruction sequence for truncating float to int Wasm instructions
   ///

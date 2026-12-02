@@ -3931,14 +3931,22 @@ StackElement Backend::emitDeferredAction(OPCode const opcode, StackElement *cons
       return result;
     }
 
-    case OPCode::I32_ADD:
+    case OPCode::I32_ADD: {
+      StackElement const optimizedResult{tryEmitAddImmediate(arg0Ptr, arg1Ptr, targetHint, false)};
+      if (optimizedResult.type != StackType::INVALID) {
+        return optimizedResult;
+      }
+      StackElement const result{
+          emitInstruction(make_array(ADD_wD_wN_imm12zxols12, ADD_wD_wN_wMolsImm6), arg0Ptr, arg1Ptr, targetHint, RegMask::none(), false).element};
+      return result;
+    }
     case OPCode::I32_SUB: {
-      // coverity[autosar_cpp14_a8_5_2_violation]
-      constexpr auto ops =
-          make_array(make_array(ADD_wD_wN_imm12zxols12, ADD_wD_wN_wMolsImm6), make_array(SUB_wD_wN_imm12zxols12, SUB_wD_wN_wMolsImm6));
-      StackElement const result{emitInstruction(ops[static_cast<uint32_t>(opcode) - static_cast<uint32_t>(OPCode::I32_ADD)], arg0Ptr, arg1Ptr,
-                                                targetHint, RegMask::none(), false)
-                                    .element};
+      StackElement const optimizedResult{tryEmitSubImmediate(arg0Ptr, arg1Ptr, targetHint, false)};
+      if (optimizedResult.type != StackType::INVALID) {
+        return optimizedResult;
+      }
+      StackElement const result{
+          emitInstruction(make_array(SUB_wD_wN_imm12zxols12, SUB_wD_wN_wMolsImm6), arg0Ptr, arg1Ptr, targetHint, RegMask::none(), false).element};
       return result;
     }
     case OPCode::I32_MUL: {
@@ -3999,14 +4007,22 @@ StackElement Backend::emitDeferredAction(OPCode const opcode, StackElement *cons
       StackElement const result{emitInstrsPopcnt(arg0Ptr, targetHint, true)};
       return result;
     }
-    case OPCode::I64_ADD:
+    case OPCode::I64_ADD: {
+      StackElement const optimizedResult{tryEmitAddImmediate(arg0Ptr, arg1Ptr, targetHint, true)};
+      if (optimizedResult.type != StackType::INVALID) {
+        return optimizedResult;
+      }
+      StackElement const result{
+          emitInstruction(make_array(ADD_xD_xN_imm12zxols12, ADD_xD_xN_xMolsImm6), arg0Ptr, arg1Ptr, targetHint, RegMask::none(), false).element};
+      return result;
+    }
     case OPCode::I64_SUB: {
-      // coverity[autosar_cpp14_a8_5_2_violation]
-      constexpr auto ops =
-          make_array(make_array(ADD_xD_xN_imm12zxols12, ADD_xD_xN_xMolsImm6), make_array(SUB_xD_xN_imm12zxols12, SUB_xD_xN_xMolsImm6));
-      StackElement const result{emitInstruction(ops[static_cast<uint32_t>(opcode) - static_cast<uint32_t>(OPCode::I64_ADD)], arg0Ptr, arg1Ptr,
-                                                targetHint, RegMask::none(), false)
-                                    .element};
+      StackElement const optimizedResult{tryEmitSubImmediate(arg0Ptr, arg1Ptr, targetHint, true)};
+      if (optimizedResult.type != StackType::INVALID) {
+        return optimizedResult;
+      }
+      StackElement const result{
+          emitInstruction(make_array(SUB_xD_xN_imm12zxols12, SUB_xD_xN_xMolsImm6), arg0Ptr, arg1Ptr, targetHint, RegMask::none(), false).element};
       return result;
     }
     case OPCode::I64_MUL: {
@@ -4353,6 +4369,71 @@ StackElement Backend::emitDeferredAction(OPCode const opcode, StackElement *cons
       // GCOVR_EXCL_STOP
     }
   }
+}
+
+StackElement Backend::tryEmitAddImmediate(StackElement const *const arg0Ptr, StackElement const *const arg1Ptr, StackElement const *const targetHint,
+                                          bool const is64) {
+  // coverity[autosar_cpp14_a8_5_2_violation]
+  auto const tryEmitWithConstant = [this, targetHint, is64](StackElement const *const source, StackElement const *const constant) -> StackElement {
+    VariableStorage const constantStorage{moduleInfo_.getStorage(*constant)};
+    if (constantStorage.type != StorageType::CONSTANT) {
+      return StackElement::invalid();
+    }
+
+    StackElement negatedConstant{};
+    if (is64) {
+      // Negate at Wasm width without overflowing signed minimum values.
+      uint64_t const immediate{0_U64 - constantStorage.location.constUnion.u64};
+      if ((immediate == 0_U64) || !isAddSubImmediateEncodable(immediate)) {
+        return StackElement::invalid();
+      }
+      negatedConstant = StackElement::i64Const(immediate);
+    } else {
+      uint32_t const immediate{0_U32 - constantStorage.location.constUnion.u32};
+      if ((immediate == 0_U32) || !isAddSubImmediateEncodable(static_cast<uint64_t>(immediate))) {
+        return StackElement::invalid();
+      }
+      negatedConstant = StackElement::i32Const(immediate);
+    }
+
+    return emitInstruction(make_array(is64 ? SUB_xD_xN_imm12zxols12 : SUB_wD_wN_imm12zxols12), source, &negatedConstant, targetHint, RegMask::none(),
+                           false)
+        .element;
+  };
+
+  StackElement const rightConstantResult{tryEmitWithConstant(arg0Ptr, arg1Ptr)};
+  if (rightConstantResult.type != StackType::INVALID) {
+    return rightConstantResult;
+  }
+  return tryEmitWithConstant(arg1Ptr, arg0Ptr);
+}
+
+StackElement Backend::tryEmitSubImmediate(StackElement const *const arg0Ptr, StackElement const *const arg1Ptr, StackElement const *const targetHint,
+                                          bool const is64) {
+  VariableStorage const constantStorage{moduleInfo_.getStorage(*arg1Ptr)};
+  if (constantStorage.type != StorageType::CONSTANT) {
+    return StackElement::invalid();
+  }
+
+  StackElement negatedConstant{};
+  if (is64) {
+    // Negate at Wasm width without overflowing signed minimum values.
+    uint64_t const immediate{0_U64 - constantStorage.location.constUnion.u64};
+    if ((immediate == 0_U64) || !isAddSubImmediateEncodable(immediate)) {
+      return StackElement::invalid();
+    }
+    negatedConstant = StackElement::i64Const(immediate);
+  } else {
+    uint32_t const immediate{0_U32 - constantStorage.location.constUnion.u32};
+    if ((immediate == 0_U32) || !isAddSubImmediateEncodable(static_cast<uint64_t>(immediate))) {
+      return StackElement::invalid();
+    }
+    negatedConstant = StackElement::i32Const(immediate);
+  }
+
+  return emitInstruction(make_array(is64 ? ADD_xD_xN_imm12zxols12 : ADD_wD_wN_imm12zxols12), arg0Ptr, &negatedConstant, targetHint, RegMask::none(),
+                         false)
+      .element;
 }
 
 StackElement Backend::emitInstrsTruncFloatToInt(StackElement *const argPtr, StackElement const *const targetHint, bool const isSigned,

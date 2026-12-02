@@ -425,12 +425,7 @@ bool Assembler::elementFitsArgType(ArgType const argType, VariableStorage const 
         return true;
       }
       if (argType == ArgType::imm12zxols12_32) {
-        if (storage.location.constUnion.u32 <= 0xFFFU) {
-          return true;
-        }
-        if (((storage.location.constUnion.u32 & 0xFFFU) == 0U) && ((storage.location.constUnion.u32 >> 12U) <= 0xFFFU)) {
-          return true;
-        }
+        return isAddSubImmediateEncodable(static_cast<uint64_t>(storage.location.constUnion.u32));
       }
       if (argType == ArgType::imm12bitmask_32) {
         uint64_t encoding;
@@ -441,12 +436,7 @@ bool Assembler::elementFitsArgType(ArgType const argType, VariableStorage const 
         return true;
       }
       if (argType == ArgType::imm12zxols12_64) {
-        if (storage.location.constUnion.u64 <= 0xFFFU) {
-          return true;
-        }
-        if (((storage.location.constUnion.u64 & 0xFFFU) == 0U) && ((storage.location.constUnion.u64 >> 12U) <= 0xFFFU)) {
-          return true;
-        }
+        return isAddSubImmediateEncodable(storage.location.constUnion.u64);
       }
       if (argType == ArgType::imm13bitmask_64) {
         uint64_t encoding;

@@ -146,6 +146,13 @@ struct AbstrInstr final {
   bool src_0_1_commutative; ///< Whether first and second source are commutative
 };
 
+/// @brief Check whether an immediate fits the ADD/SUB imm12 or imm12 shifted by 12 encoding.
+/// @param immediate Unsigned immediate value
+/// @return Whether the value is directly encodable
+constexpr bool isAddSubImmediateEncodable(uint64_t const immediate) VB_NOEXCEPT {
+  return (immediate <= 0xFFF_U64) || (((immediate & 0xFFF_U64) == 0_U64) && ((immediate >> 12U) <= 0xFFF_U64));
+}
+
 /// @brief CLZ Wd, Wn: Count Leading Zeros
 // coverity[autosar_cpp14_m3_4_1_violation]
 constexpr AbstrInstr CLZ_wD_wN{0x5AC01000U, ArgType::r32, ArgType::r32, ArgType::NONE, false};
