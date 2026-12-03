@@ -613,18 +613,16 @@ private:
   };
 
   ///
-  /// @brief Prepares WasmABI::REGS::memLdStReg so it holds the resulting address (of end of data, so byte after)
-  /// relative to start of linear memory for accessing data
-  /// @note Assumes relative address of start of data is already in WasmABI::REGS::memLdStReg
+  /// @brief Prepares WasmABI::REGS::memLdStReg with the exclusive end offset of a linear-memory access
+  /// @note Assumes the relative start offset is already in WasmABI::REGS::memLdStReg
   /// CAUTION: Call emitLinMemBoundsCheck right after, the instruction represented by RelPatchObj can only target a 32
   /// byte positive displacement!
   ///
   /// @param tempDReg Data scratch register
-  /// @param addressDReg If relative address is already in a data register too, can be passed here as optimization
-  /// (readonly)
+  /// @param addressDReg Data register containing the original relative address, or REG::NONE if it is only in
+  /// WasmABI::REGS::memLdStReg
   /// @param offset Offset from the address to access
-  /// @param memObjSize Size in bytes of the data that should be accessed, if reg points to the end (byte AFTER the
-  /// data, e.g. for memcpy), pass 0 here
+  /// @param memObjSize Access size in bytes; pass 0 if memLdStReg already holds the exclusive end offset, e.g. for memcpy
   /// @return RelPatchObj that should be linked to a direct linear memory error so it can trap efficiently (e.g. pass to
   /// emitLinMemBoundsCheck)
   RelPatchObj prepareLinMemAddr(REG const tempDReg, REG addressDReg, uint32_t const offset, uint8_t const memObjSize) const;
@@ -632,8 +630,7 @@ private:
   ///
   /// @brief Perform bounds checks for a register holding an address relative to start of linear memory for accessing
   /// data
-  /// @note Assumes relative address of end of data (byte after) from start of linear memory is in
-  /// WasmABI::REGS::memLdStReg
+  /// @note Assumes the exclusive end offset relative to linear memory is in WasmABI::REGS::memLdStReg
   ///
   /// @param tempDReg Data scratch register
   /// @param toExtensionRequest Optional RelPatchObj that should be linked to calling the extension request function
@@ -781,6 +778,102 @@ private:
     REG reg;             ///< Base register
     SafeInt<range> disp; ///< Displacement from the base register
   };
+
+  /// @brief Compile-time knowledge of a linear-memory address's 2-byte alignment
+  enum class AddressAlignment : uint8_t {
+    UNKNOWN,   ///< Address is not known at compile time
+    ALIGNED,   ///< Address is known to be 2-byte aligned
+    UNALIGNED, ///< Address is known not to be 2-byte aligned
+  };
+
+  /// @brief Determines 2-byte alignment of a constant linear-memory address plus an offset
+  /// @param addressStorage Storage containing the address, if known at compile time
+  /// @param offset Offset added to the address before checking its alignment
+  /// @return ALIGNED or UNALIGNED for a constant address, otherwise UNKNOWN
+  /// @note The linear-memory base is 2-byte aligned. This checks parity only, not bounds or stronger alignment.
+  static AddressAlignment getConstAddressAlignment(VariableStorage const &addressStorage, uint32_t const offset = 0U) VB_NOEXCEPT;
+
+  /// @brief Uses an encodable linear-memory displacement, or accesses from the checked exclusive end offset
+  /// @tparam range Signed displacement width: 10U for 8-byte accesses, 16U otherwise
+  /// @param addressOffset Constant offset from the linear-memory base
+  /// @param memObjSize Access size, used to form the displacement from the exclusive end offset if needed
+  /// @return Base register and displacement for the access
+  template <size_t range> auto getConstLinMemRegDisp(uint32_t const addressOffset, uint8_t const memObjSize) const VB_THROW -> RegDisp<range> {
+    static_assert((range == 10U) || (range == 16U), "Only TriCore load/store displacement widths are supported");
+    assert(((range == 10U) && (memObjSize == 8U)) || ((range == 16U) && (memObjSize != 8U)));
+
+    SignedInRangeCheck<range> const displacement{SignedInRangeCheck<range>::check(static_cast<int64_t>(addressOffset))};
+    if (displacement.inRange()) {
+      return {WasmABI::REGS::linMem, displacement.safeInt()};
+    }
+    // Bounds checking leaves memLdStReg with the exclusive end offset. Add the base, then use -size to address the start.
+    as_.INSTR(ADDA_Aa_Ab).setAa(WasmABI::REGS::memLdStReg).setAb(WasmABI::REGS::linMem)();
+    SignedInRangeCheck<range> const startDisplacement{SignedInRangeCheck<range>::check(-static_cast<int32_t>(memObjSize))};
+    assert(startDisplacement.inRange());
+    return {WasmABI::REGS::memLdStReg, startDisplacement.safeInt()};
+  }
+
+  /// @brief Emits a 1/2/4/8-byte aligned load; byte loads do not require alignment
+  /// @tparam range Displacement width carried by address
+  /// @param targetReg Register receiving the loaded value
+  /// @param memObjSize Number of bytes to load
+  /// @param signExtend Whether to sign-extend loads smaller than the target register
+  /// @param address Base register and displacement of the access
+  template <size_t range>
+  void emitAlignedLinMemLoad(REG const targetReg, uint8_t const memObjSize, bool const signExtend, RegDisp<range> const address) const VB_THROW {
+    static_assert((range == 10U) || (range == 16U), "Only TriCore load/store displacement widths are supported");
+    assert(((range == 10U) && (memObjSize == 8U)) || ((range == 16U) && (memObjSize != 8U)));
+    SafeInt<16U> const displacement{static_cast<SafeInt<16U>>(address.disp)};
+    if (memObjSize == 1U) {
+      if (signExtend) {
+        as_.INSTR(LDB_Da_deref_Ab_off16sx).setDa(targetReg).setAb(address.reg).setOff16sx(displacement)();
+      } else {
+        as_.loadByteUnsignedDRegDerefARegDisp16sx(targetReg, address.reg, displacement);
+      }
+    } else if (memObjSize == 2U) {
+      if (signExtend) {
+        as_.loadHalfwordDRegDerefARegDisp16sx(targetReg, address.reg, displacement);
+      } else {
+        as_.INSTR(LDHU_Da_deref_Ab_off16sx).setDa(targetReg).setAb(address.reg).setOff16sx(displacement)();
+      }
+    } else if (memObjSize == 4U) {
+      as_.loadWordDRegDerefARegDisp16sx(targetReg, address.reg, displacement);
+    } else {
+      as_.loadDwordERegDerefARegDisp16sx(targetReg, address.reg, displacement);
+    }
+  }
+
+  /// @brief Emits the unaligned implementation for a linear-memory load
+  /// @param targetReg Register receiving the loaded value
+  /// @param memObjSize Number of bytes to load
+  /// @param signExtend Whether to sign-extend loads smaller than the target register
+  /// @param extraReg Extended scratch pair allocated by the caller for an 8-byte load; unused otherwise
+  void emitUnalignedLinMemLoad(REG const targetReg, uint8_t const memObjSize, bool const signExtend, REG const extraReg);
+
+  /// @brief Emits a 1/2/4/8-byte aligned store; byte stores do not require alignment
+  /// @tparam range Displacement width carried by address
+  /// @param valueReg Register containing the value to store
+  /// @param memObjSize Number of bytes to store
+  /// @param address Base register and displacement of the access
+  template <size_t range> void emitAlignedLinMemStore(REG const valueReg, uint8_t const memObjSize, RegDisp<range> const address) const VB_THROW {
+    static_assert((range == 10U) || (range == 16U), "Only TriCore load/store displacement widths are supported");
+    assert(((range == 10U) && (memObjSize == 8U)) || ((range == 16U) && (memObjSize != 8U)));
+    SafeInt<16U> const displacement{static_cast<SafeInt<16U>>(address.disp)};
+    if (memObjSize == 1U) {
+      as_.storeByteDerefARegDisp16sxDReg(valueReg, address.reg, displacement);
+    } else if (memObjSize == 2U) {
+      as_.storeHalfwordDerefARegDisp16sxDReg(valueReg, address.reg, displacement);
+    } else if (memObjSize == 4U) {
+      as_.storeWordDerefARegDisp16sxDReg(valueReg, address.reg, displacement);
+    } else {
+      as_.storeDwordDerefARegDisp16sxEReg(valueReg, address.reg, displacement);
+    }
+  }
+
+  /// @brief Emits the unaligned implementation for a 2/4/8-byte linear-memory store
+  /// @param valueReg Register containing the value to store
+  /// @param memObjSize Number of bytes to store
+  void emitUnalignedLinMemStore(REG const valueReg, uint8_t const memObjSize);
 
   /// @brief emit instruction of add a i64 value with imm
   /// @param arg0 first operand

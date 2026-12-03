@@ -21,6 +21,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 
 #include "ERegReferenceChainVisitor.hpp"
 #include "tricore_assembler.hpp"
@@ -2246,8 +2247,28 @@ void Backend::emitLinMemBoundsCheck(REG const tempDReg, RelPatchObj const *const
   withinBounds.linkToHere();
 }
 
+Backend::AddressAlignment Backend::getConstAddressAlignment(VariableStorage const &addressStorage, uint32_t const offset) VB_NOEXCEPT {
+  if (addressStorage.type != StorageType::CONSTANT) {
+    return AddressAlignment::UNKNOWN;
+  }
+  // Adding a 2-byte-aligned linear-memory base does not change the offset's parity.
+  return (((addressStorage.location.constUnion.u32 + offset) & 1U) == 0U) ? AddressAlignment::ALIGNED : AddressAlignment::UNALIGNED;
+}
+
 StackElement Backend::executeLinearMemoryLoad(OPCode const opcode, uint32_t const offset, Stack::iterator const addrElem,
                                               StackElement const *const targetHint) {
+  // Load dispatch after the common address preparation and bounds check.
+  // The linear-memory base is 2-byte aligned, so a constant address + offset determines alignment.
+  // if address is constant and (size == 1 or effective address is aligned):
+  //   load directly from linMem + displacement when encodable (16 bits for 1/2/4 B, 10 bits for 8 B)
+  //   otherwise use the checked exclusive end offset in memLdStReg and load at -size; no runtime alignment check
+  // else:
+  //   add the linear-memory base to the checked exclusive end offset in memLdStReg
+  //   size == 1: load one byte without an alignment check
+  //   constant unaligned address: emit only the unaligned load
+  //   dynamic wider address: check effective-address bit 0 and emit both load paths
+  // An 8-byte unaligned load needs an extra register pair, allocated before the dynamic branch.
+  // Narrow I64 results are sign/zero extended once after either path.
   assert(moduleInfo_.hasMemory && "Memory not defined");
   // coverity[autosar_cpp14_a8_5_2_violation]
   constexpr auto memObjSizes = make_array(4_U8, 8_U8, 4_U8, 8_U8, 1_U8, 1_U8, 2_U8, 2_U8, 1_U8, 1_U8, 2_U8, 2_U8, 4_U8, 4_U8);
@@ -2263,6 +2284,7 @@ StackElement Backend::executeLinearMemoryLoad(OPCode const opcode, uint32_t cons
   copyValueOfElemToAddrReg(WasmABI::REGS::memLdStReg, *addrElem);
   VariableStorage const addressStorage{moduleInfo_.getStorage(*addrElem)};
   REG const addressDReg{(addressStorage.type == StorageType::REGISTER) ? addressStorage.location.reg : REG::NONE};
+  AddressAlignment const addressAlignment{getConstAddressAlignment(addressStorage, offset)};
   RegAllocTracker regAllocTracker{};
 
   StackElement const *verifiedTargetHint{(getUnderlyingRegIfSuitable(targetHint, resultType, RegMask::none()) != REG::NONE) ? targetHint : nullptr};
@@ -2277,240 +2299,73 @@ StackElement Backend::executeLinearMemoryLoad(OPCode const opcode, uint32_t cons
   }
 
   RegElement const targetRegElem{common_.reqScratchRegProt(resultType, verifiedTargetHint, regAllocTracker, false)};
+  REG const targetReg{targetRegElem.reg};
 
   regAllocTracker.writeProtRegs.mask(mask(addressDReg, false));
   REG const checkHelperReg{common_.reqScratchRegProt(MachineType::I32, regAllocTracker, false).reg};
 
   // We use the targetRegElem directly as scratch register
-  RelPatchObj const directErr{prepareLinMemAddr(targetRegElem.reg, addressDReg, offset, memObjSize)};
+  RelPatchObj const directErr{prepareLinMemAddr(targetReg, addressDReg, offset, memObjSize)};
   // WasmABI::REGS::memLdStReg now points to end of data that should be accessed (as offset, after last byte)
   // WasmABI::REGS::memSize is actual full size of linear memory
   emitLinMemBoundsCheck(checkHelperReg, &directErr);
 
-  ///< Compile-time constant optimization for LdSt address:
-  // if (address is compile-time constant) && (found it aligned)
-  //    Don't emit alignment check relative patch at runtime
-  //    if(addrOffset is in_range of load.offset)
-  //      Emit the load directly with the compile-time address offset, which means `add memLdStReg, linMem` is unnecessary.
-  //      Use compileTimeAddrOffset as total offset to linMem directly.
-  //    else
-  //      Use register to store the offset
-  // else
-  //     Not compile-time constant: Emit alignment check relative patch at runtime
-  //     Constant && notAligned: Not handled separately with the situation that will not be emitted normally(same with not constant)
-  //
-  if (addressStorage.type == StorageType::CONSTANT) {
-    int64_t const compileTimeAddrOffset{static_cast<int64_t>(static_cast<uint32_t>(addrElem->data.constUnion.u32 + offset))};
-    assert(compileTimeAddrOffset >= 0 && "always");
-    if (memObjSize == 1U) {
-      SignedInRangeCheck<16U> const inRangeCheck{SignedInRangeCheck<16U>::check(compileTimeAddrOffset)};
-      if (inRangeCheck.inRange()) {
-        if (signExtend) {
-          as_.INSTR(LDB_Da_deref_Ab_off16sx).setDa(targetRegElem.reg).setAb(WasmABI::REGS::linMem).setOff16sx(inRangeCheck.safeInt())();
-        } else {
-          as_.loadByteUnsignedDRegDerefARegDisp16sx(targetRegElem.reg, WasmABI::REGS::linMem, inRangeCheck.safeInt());
-        }
-
-      } else {
-        // Calculate the actual pointer
-        as_.INSTR(ADDA_Aa_Ab).setAa(WasmABI::REGS::memLdStReg).setAb(WasmABI::REGS::linMem)();
-        if (signExtend) {
-          as_.INSTR(LDB_Da_deref_Ab_off16sx).setDa(targetRegElem.reg).setAb(WasmABI::REGS::memLdStReg).setOff16sx(SafeInt<16U>::fromConst<-1>())();
-        } else {
-          as_.loadByteUnsignedDRegDerefARegDisp16sx(targetRegElem.reg, WasmABI::REGS::memLdStReg, SafeInt<16U>::fromConst<-1>());
-        }
-      }
-
-      // No alignment check needed, we are done
-
-      if (resultType == MachineType::I64) {
-        if (signExtend) { // Sign extend 32B to 64B
-          as_.INSTR(MUL_Ec_Da_const9sx).setEc(targetRegElem.reg).setDa(targetRegElem.reg).setConst9sx(SafeInt<9U>::fromConst<1>())();
-        } else { // Zero extend 32B to 64B
-          as_.INSTR(MOV_Da_const4sx).setDa(RegUtil::getOtherExtReg(targetRegElem.reg)).setConst4sx(SafeInt<4U>::fromConst<0>())();
-        }
-      }
-
-      return targetRegElem.elem;
-    }
-    // write else branch directly to reduce depth of nest
-    // Alignment of the base of linear memory is guaranteed
-    if ((compileTimeAddrOffset % 2) == 0) { // compileTimeAligned
-      if (memObjSize == 2U) {
-        SignedInRangeCheck<16U> const inRangeCheck{SignedInRangeCheck<16U>::check(compileTimeAddrOffset)};
-        if (inRangeCheck.inRange()) {
-          if (signExtend) {
-            as_.loadHalfwordDRegDerefARegDisp16sx(targetRegElem.reg, WasmABI::REGS::linMem, inRangeCheck.safeInt());
-          } else {
-            as_.INSTR(LDHU_Da_deref_Ab_off16sx).setDa(targetRegElem.reg).setAb(WasmABI::REGS::linMem).setOff16sx(inRangeCheck.safeInt())();
-          }
-        } else {
-          // Calculate the actual pointer
-          as_.INSTR(ADDA_Aa_Ab).setAa(WasmABI::REGS::memLdStReg).setAb(WasmABI::REGS::linMem)();
-          if (signExtend) {
-            as_.loadHalfwordDRegDerefARegDisp16sx(targetRegElem.reg, WasmABI::REGS::memLdStReg, SafeInt<16U>::fromConst<-2>());
-          } else {
-            as_.INSTR(LDHU_Da_deref_Ab_off16sx).setDa(targetRegElem.reg).setAb(WasmABI::REGS::memLdStReg).setOff16sx(SafeInt<16U>::fromConst<-2>())();
-          }
-        }
-      } else if (memObjSize == 4U) {
-        SignedInRangeCheck<16U> const inRangeCheck{SignedInRangeCheck<16U>::check(compileTimeAddrOffset)};
-        if (inRangeCheck.inRange()) {
-          as_.loadWordDRegDerefARegDisp16sx(targetRegElem.reg, WasmABI::REGS::linMem, inRangeCheck.safeInt());
-        } else {
-          // Calculate the actual pointer
-          as_.INSTR(ADDA_Aa_Ab).setAa(WasmABI::REGS::memLdStReg).setAb(WasmABI::REGS::linMem)();
-          as_.loadWordDRegDerefARegDisp16sx(targetRegElem.reg, WasmABI::REGS::memLdStReg, SafeInt<16U>::fromConst<-4>());
-        }
-      } else { // memObjSize == 8U
-        SignedInRangeCheck<10U> const inRangeCheck{SignedInRangeCheck<10U>::check(compileTimeAddrOffset)};
-        if (inRangeCheck.inRange()) {
-          as_.INSTR(LDD_Ea_deref_Ab_off10sx).setDa(targetRegElem.reg).setAb(WasmABI::REGS::linMem).setOff10sx(inRangeCheck.safeInt())();
-        } else {
-          // Calculate the actual pointer
-          as_.INSTR(ADDA_Aa_Ab).setAa(WasmABI::REGS::memLdStReg).setAb(WasmABI::REGS::linMem)();
-          as_.INSTR(LDD_Ea_deref_Ab_off10sx).setDa(targetRegElem.reg).setAb(WasmABI::REGS::memLdStReg).setOff10sx(SafeInt<10>::fromConst<-8>())();
-        }
-      }
-
-      // No alignment check needed, we are done
-
-      if ((resultType == MachineType::I64) && (memObjSize <= 4U)) {
-        if (signExtend) { // Sign extend 32B to 64B
-          as_.INSTR(MUL_Ec_Da_const9sx).setEc(targetRegElem.reg).setDa(targetRegElem.reg).setConst9sx(SafeInt<9U>::fromConst<1>())();
-        } else { // Zero extend 32B to 64B
-          as_.INSTR(MOV_Da_const4sx).setDa(RegUtil::getOtherExtReg(targetRegElem.reg)).setConst4sx(SafeInt<4U>::fromConst<0>())();
-        }
-      }
-
-      return targetRegElem.elem;
-    }
-  }
-
-  // Emit alignment check relative patch at runtime
+  bool const constDirectAccess{(addressStorage.type == StorageType::CONSTANT) &&
+                               ((memObjSize == 1U) || (addressAlignment == AddressAlignment::ALIGNED))};
+  REG extraReg{REG::NONE};
   // coverity[autosar_cpp14_a8_5_2_violation]
-  auto const emitAlignmentCheck = [this, targetReg = checkHelperReg, addressDReg, offset]() -> RelPatchObj {
-    if (addressDReg == REG::NONE) {
-      as_.INSTR(MOVD_Da_Ab).setDa(targetReg).setAb(WasmABI::REGS::memLdStReg)();
-      // if (targetReg[0] != 0) go to unaligned load
-      return as_.INSTR(JNZT_Da_n_disp15sx2).setDa(targetReg).setN(SafeUInt<5U>::fromConst<0>()).prepJmp();
+  auto const emitLoadForAddress = [this, targetReg, memObjSize, signExtend, addressAlignment, &extraReg, &addressDReg, offset,
+                                   checkHelperReg](auto const address, bool const addressKnownAligned) VB_THROW {
+    static_assert(std::is_same<std::decay_t<decltype(address)>, RegDisp<10U>>::value ||
+                      std::is_same<std::decay_t<decltype(address)>, RegDisp<16U>>::value,
+                  "address must use a supported linear-memory displacement width");
+    if (addressKnownAligned || (memObjSize == 1U)) {
+      emitAlignedLinMemLoad(targetReg, memObjSize, signExtend, address);
+    } else if (addressAlignment == AddressAlignment::UNALIGNED) {
+      emitUnalignedLinMemLoad(targetReg, memObjSize, signExtend, extraReg);
     } else {
-      // if ((addressDReg + offset)[0] != 0) go to unaligned load
-      bool const needFlipAlignmentCheck{(offset % 2U) == 1U};
-      return as_.INSTR(needFlipAlignmentCheck ? JZT_Da_n_disp15sx2 : JNZT_Da_n_disp15sx2)
-          .setDa(addressDReg)
-          .setN(SafeUInt<5U>::fromConst<0>())
-          .prepJmp();
+      RelPatchObj unaligned{};
+      if (addressDReg == REG::NONE) {
+        as_.INSTR(MOVD_Da_Ab).setDa(checkHelperReg).setAb(WasmABI::REGS::memLdStReg)();
+        unaligned = as_.INSTR(JNZT_Da_n_disp15sx2).setDa(checkHelperReg).setN(SafeUInt<5U>::fromConst<0U>()).prepJmp();
+      } else {
+        bool const needFlipAlignmentCheck{(offset % 2U) == 1U};
+        unaligned = as_.INSTR(needFlipAlignmentCheck ? JZT_Da_n_disp15sx2 : JNZT_Da_n_disp15sx2)
+                        .setDa(addressDReg)
+                        .setN(SafeUInt<5U>::fromConst<0U>())
+                        .prepJmp();
+      }
+      emitAlignedLinMemLoad(targetReg, memObjSize, signExtend, address);
+      RelPatchObj const end{as_.INSTR(J_disp24sx2).prepJmp()};
+      unaligned.linkToHere();
+      emitUnalignedLinMemLoad(targetReg, memObjSize, signExtend, extraReg);
+      end.linkToHere();
     }
   };
-
-  // WasmABI::REGS::memLdStReg now points to end of data that should be accessed (as pointer, NOT offset, after last byte)
-  as_.INSTR(ADDA_Aa_Ab).setAa(WasmABI::REGS::memLdStReg).setAb(WasmABI::REGS::linMem)();
-  if (memObjSize == 1U) {
-    if (signExtend) {
-      as_.INSTR(LDB_Da_deref_Ab_off16sx).setDa(targetRegElem.reg).setAb(WasmABI::REGS::memLdStReg).setOff16sx(SafeInt<16U>::fromConst<-1>())();
+  if (constDirectAccess) {
+    uint32_t const addressOffset{addressStorage.location.constUnion.u32 + offset};
+    if (memObjSize == 8U) {
+      RegDisp<10U> const address{getConstLinMemRegDisp<10U>(addressOffset, memObjSize)};
+      emitLoadForAddress(address, true);
     } else {
-      as_.loadByteUnsignedDRegDerefARegDisp16sx(targetRegElem.reg, WasmABI::REGS::memLdStReg, SafeInt<16U>::fromConst<-1>());
+      RegDisp<16U> const address{getConstLinMemRegDisp<16U>(addressOffset, memObjSize)};
+      emitLoadForAddress(address, true);
     }
-  } else if (memObjSize == 2U) {
-    RelPatchObj const unaligned{emitAlignmentCheck()};
-    { // Aligned
-      if (signExtend) {
-        as_.loadHalfwordDRegDerefARegDisp16sx(targetRegElem.reg, WasmABI::REGS::memLdStReg, SafeInt<16U>::fromConst<-2>());
-      } else {
-        as_.INSTR(LDHU_Da_deref_Ab_off16sx).setDa(targetRegElem.reg).setAb(WasmABI::REGS::memLdStReg).setOff16sx(SafeInt<16U>::fromConst<-2>())();
-      }
+  } else {
+    // Bounds checking leaves memLdStReg as a relative exclusive end offset; add the base to form an absolute address.
+    as_.INSTR(ADDA_Aa_Ab).setAa(WasmABI::REGS::memLdStReg).setAb(WasmABI::REGS::linMem)();
+    if (memObjSize == 8U) {
+      RegAllocTracker targetRegAllocTracker{};
+      targetRegAllocTracker.writeProtRegs = mask(targetRegElem.reg, true);
+      extraReg = common_.reqScratchRegProt(MachineType::I64, targetRegAllocTracker, false).reg;
+      RegDisp<10U> const address{WasmABI::REGS::memLdStReg, SafeInt<10U>::fromConst<-8>()};
+      emitLoadForAddress(address, false);
+    } else {
+      SignedInRangeCheck<16U> const endDisplacement{SignedInRangeCheck<16U>::check(-static_cast<int32_t>(memObjSize))};
+      assert(endDisplacement.inRange());
+      RegDisp<16U> const address{WasmABI::REGS::memLdStReg, endDisplacement.safeInt()};
+      emitLoadForAddress(address, false);
     }
-    RelPatchObj const end{as_.INSTR(J_disp24sx2).prepJmp()};
-    unaligned.linkToHere();
-    { // Unaligned
-      uint32_t &load2PosRef{signExtend ? unalignedAccessCodePositions_.load2s : unalignedAccessCodePositions_.load2u};
-      if (load2PosRef == UINT32_MAX) {
-        RelPatchObj const skip{as_.INSTR(J_disp24sx2).prepJmp()};
-        load2PosRef = output_.size();
-        // Push register to the stack
-        constexpr REG helperReg{REG::D15};
-        static_assert(STACK_HEAD_ROOM > (returnAddrWidth + 4U), "STACK_HEAD_ROOM must exceed the unaligned load helper stack size");
-        as_.INSTR(STW_deref_Ab_off10sx_Da_preinc).setAb(REG::SP).setOff10sx(SafeInt<10>::fromConst<-4>()).setDa(helperReg)();
-        // --- actual implementation
-        as_.loadWordDRegDerefARegDisp16sx(helperReg, WasmABI::REGS::memLdStReg,
-                                          SafeInt<16U>::fromConst<-3>()); // Overflow by 1
-        as_.INSTR(signExtend ? EXTR_Dc_Da_pos_width : EXTRU_Dc_Da_pos_width)
-            .setDc(helperReg)
-            .setDa(helperReg)
-            .setPos(SafeUInt<5>::fromConst<8U>())
-            .setWidth(SafeUInt<5U>::fromConst<16U>())();
-        // --- actual implementation
-        // Pass result back in memLdStReg
-        as_.INSTR(MOVA_Aa_Db).setAa(WasmABI::REGS::memLdStReg).setDb(helperReg)();
-        // Pop register from the stack
-        as_.INSTR(LDW_Dc_deref_Ab_postinc).setDc(helperReg).setAb(REG::SP)();
-        as_.INSTR(FRET)();
-        skip.linkToHere();
-      }
-
-      as_.INSTR(FCALL_disp24sx2).prepJmp().linkToBinaryPos(load2PosRef);
-      as_.INSTR(MOVD_Da_Ab).setDa(targetRegElem.reg).setAb(WasmABI::REGS::memLdStReg)();
-    }
-    end.linkToHere();
-
-  } else if (memObjSize == 4U) {
-    RelPatchObj const unaligned{emitAlignmentCheck()};
-    { // Aligned
-      as_.loadWordDRegDerefARegDisp16sx(targetRegElem.reg, WasmABI::REGS::memLdStReg, SafeInt<16U>::fromConst<-4>());
-    }
-    RelPatchObj const end{as_.INSTR(J_disp24sx2).prepJmp()};
-    unaligned.linkToHere();
-    { // Unaligned
-      if (unalignedAccessCodePositions_.load4 == UINT32_MAX) {
-        RelPatchObj const skip{as_.INSTR(J_disp24sx2).prepJmp()};
-        unalignedAccessCodePositions_.load4 = output_.size();
-        // Push registers to the stack
-        static_assert(STACK_HEAD_ROOM > (returnAddrWidth + 8U), "STACK_HEAD_ROOM must exceed the unaligned load helper stack size");
-        as_.INSTR(STD_deref_Ab_off10sx_Ea_preinc).setAb(REG::SP).setOff10sx(SafeInt<10>::fromConst<-8>()).setEa(REG::D0)();
-        // --- actual implementation
-        as_.INSTR(LDW_Da_deref_Ab_off10sx_preinc).setDa(REG::D0).setAb(WasmABI::REGS::memLdStReg).setOff10sx(SafeInt<10>::fromConst<-5>())();
-        as_.INSTR(LDBU_Dc_deref_A15_off4zx).setDc(REG::D1).setOff4zx(SafeUInt<4U>::fromConst<4>())(); // No overflow
-        as_.INSTR(DEXTR_Dc_Da_Db_pos).setDc(REG::D0).setDa(REG::D1).setDb(REG::D0).setPos(SafeUInt<5>::fromConst<24U>())();
-        // --- actual implementation
-        // Pass result back in memLdStReg
-        as_.INSTR(MOVA_Aa_Db).setAa(WasmABI::REGS::memLdStReg).setDb(REG::D0)();
-        // Pop registers from the stack
-        as_.INSTR(LDD_Ea_deref_Ab_off10sx_postinc).setEa(REG::D0).setAb(REG::SP).setOff10sx(SafeInt<10>::fromConst<8>())();
-        as_.INSTR(FRET)();
-        skip.linkToHere();
-      }
-
-      as_.INSTR(FCALL_disp24sx2).prepJmp().linkToBinaryPos(unalignedAccessCodePositions_.load4);
-      as_.INSTR(MOVD_Da_Ab).setDa(targetRegElem.reg).setAb(WasmABI::REGS::memLdStReg)();
-    }
-    end.linkToHere();
-  } else { // memObjSize == 8U
-    RegAllocTracker targetRegAllocTracker{};
-    targetRegAllocTracker.writeProtRegs = mask(targetRegElem.reg, true);
-    REG const extraReg{common_.reqScratchRegProt(MachineType::I64, targetRegAllocTracker, false).reg};
-    RelPatchObj const unaligned{emitAlignmentCheck()};
-    { // Aligned
-      as_.INSTR(LDD_Ea_deref_Ab_off10sx).setDa(targetRegElem.reg).setAb(WasmABI::REGS::memLdStReg).setOff10sx(SafeInt<10>::fromConst<-8>())();
-    }
-    RelPatchObj const end{as_.INSTR(J_disp24sx2).prepJmp()};
-    unaligned.linkToHere();
-    { // Unaligned
-      as_.INSTR(LDD_Ea_deref_Ab_off10sx).setEa(extraReg).setAb(WasmABI::REGS::memLdStReg).setOff10sx(SafeInt<10>::fromConst<-9>())();
-      as_.INSTR(DEXTR_Dc_Da_Db_pos)
-          .setDc(targetRegElem.reg)
-          .setDa(RegUtil::getOtherExtReg(extraReg))
-          .setDb(extraReg)
-          .setPos(SafeUInt<5>::fromConst<24U>())();
-      // Overflow by 1
-      as_.INSTR(LDD_Ea_deref_Ab_off10sx).setEa(extraReg).setAb(WasmABI::REGS::memLdStReg).setOff10sx(SafeInt<10>::fromConst<-7>())();
-      as_.INSTR(DEXTR_Dc_Da_Db_pos)
-          .setDc(RegUtil::getOtherExtReg(targetRegElem.reg))
-          .setDa(RegUtil::getOtherExtReg(extraReg))
-          .setDb(extraReg)
-          .setPos(SafeUInt<5>::fromConst<8U>())();
-    }
-    end.linkToHere();
   }
 
   if ((resultType == MachineType::I64) && (memObjSize <= 4U)) {
@@ -2520,11 +2375,90 @@ StackElement Backend::executeLinearMemoryLoad(OPCode const opcode, uint32_t cons
       as_.INSTR(MOV_Da_const4sx).setDa(RegUtil::getOtherExtReg(targetRegElem.reg)).setConst4sx(SafeInt<4U>::fromConst<0>())();
     }
   }
-
   return targetRegElem.elem;
 }
 
+void Backend::emitUnalignedLinMemLoad(REG const targetReg, uint8_t const memObjSize, bool const signExtend, REG const extraReg) {
+  // The caller has selected an unaligned access; memLdStReg points just past the requested bytes.
+  // 2 B: call a cached signed/unsigned helper, load an aligned word at end - 3, then extract 16 bits.
+  // 4 B: call a cached helper, combine an aligned word at start - 1 with the last requested byte.
+  // 8 B: inline two aligned doubleword loads at end - 9 and end - 7, then combine with DEXTR.
+  // Helpers preserve their scratch registers and return through memLdStReg; the inline 8-byte path
+  // uses the extra register pair supplied by the caller. No alignment branch is emitted here.
+  if (memObjSize == 2U) {
+    uint32_t &load2PosRef{signExtend ? unalignedAccessCodePositions_.load2s : unalignedAccessCodePositions_.load2u};
+    if (load2PosRef == UINT32_MAX) {
+      RelPatchObj const skip{as_.INSTR(J_disp24sx2).prepJmp()};
+      load2PosRef = output_.size();
+      // Push register to the stack
+      constexpr REG helperReg{REG::D15};
+      static_assert(STACK_HEAD_ROOM > (returnAddrWidth + 4U), "STACK_HEAD_ROOM must exceed the unaligned load helper stack size");
+      as_.INSTR(STW_deref_Ab_off10sx_Da_preinc).setAb(REG::SP).setOff10sx(SafeInt<10>::fromConst<-4>()).setDa(helperReg)();
+      // --- actual implementation
+      as_.loadWordDRegDerefARegDisp16sx(helperReg, WasmABI::REGS::memLdStReg,
+                                        SafeInt<16U>::fromConst<-3>()); // Overflow by 1
+      as_.INSTR(signExtend ? EXTR_Dc_Da_pos_width : EXTRU_Dc_Da_pos_width)
+          .setDc(helperReg)
+          .setDa(helperReg)
+          .setPos(SafeUInt<5>::fromConst<8U>())
+          .setWidth(SafeUInt<5U>::fromConst<16U>())();
+      // --- actual implementation
+      // Pass result back in memLdStReg
+      as_.INSTR(MOVA_Aa_Db).setAa(WasmABI::REGS::memLdStReg).setDb(helperReg)();
+      // Pop register from the stack
+      as_.INSTR(LDW_Dc_deref_Ab_postinc).setDc(helperReg).setAb(REG::SP)();
+      as_.INSTR(FRET)();
+      skip.linkToHere();
+    }
+
+    as_.INSTR(FCALL_disp24sx2).prepJmp().linkToBinaryPos(load2PosRef);
+    as_.INSTR(MOVD_Da_Ab).setDa(targetReg).setAb(WasmABI::REGS::memLdStReg)();
+  } else if (memObjSize == 4U) {
+    if (unalignedAccessCodePositions_.load4 == UINT32_MAX) {
+      RelPatchObj const skip{as_.INSTR(J_disp24sx2).prepJmp()};
+      unalignedAccessCodePositions_.load4 = output_.size();
+      // Push registers to the stack
+      static_assert(STACK_HEAD_ROOM > (returnAddrWidth + 8U), "STACK_HEAD_ROOM must exceed the unaligned load helper stack size");
+      as_.INSTR(STD_deref_Ab_off10sx_Ea_preinc).setAb(REG::SP).setOff10sx(SafeInt<10>::fromConst<-8>()).setEa(REG::D0)();
+      // --- actual implementation
+      as_.INSTR(LDW_Da_deref_Ab_off10sx_preinc).setDa(REG::D0).setAb(WasmABI::REGS::memLdStReg).setOff10sx(SafeInt<10>::fromConst<-5>())();
+      as_.INSTR(LDBU_Dc_deref_A15_off4zx).setDc(REG::D1).setOff4zx(SafeUInt<4U>::fromConst<4>())(); // No overflow
+      as_.INSTR(DEXTR_Dc_Da_Db_pos).setDc(REG::D0).setDa(REG::D1).setDb(REG::D0).setPos(SafeUInt<5>::fromConst<24U>())();
+      // --- actual implementation
+      // Pass result back in memLdStReg
+      as_.INSTR(MOVA_Aa_Db).setAa(WasmABI::REGS::memLdStReg).setDb(REG::D0)();
+      // Pop registers from the stack
+      as_.INSTR(LDD_Ea_deref_Ab_off10sx_postinc).setEa(REG::D0).setAb(REG::SP).setOff10sx(SafeInt<10>::fromConst<8>())();
+      as_.INSTR(FRET)();
+      skip.linkToHere();
+    }
+
+    as_.INSTR(FCALL_disp24sx2).prepJmp().linkToBinaryPos(unalignedAccessCodePositions_.load4);
+    as_.INSTR(MOVD_Da_Ab).setDa(targetReg).setAb(WasmABI::REGS::memLdStReg)();
+  } else { // memObjSize == 8U
+    as_.INSTR(LDD_Ea_deref_Ab_off10sx).setEa(extraReg).setAb(WasmABI::REGS::memLdStReg).setOff10sx(SafeInt<10>::fromConst<-9>())();
+    as_.INSTR(DEXTR_Dc_Da_Db_pos).setDc(targetReg).setDa(RegUtil::getOtherExtReg(extraReg)).setDb(extraReg).setPos(SafeUInt<5>::fromConst<24U>())();
+    // Overflow by 1
+    as_.INSTR(LDD_Ea_deref_Ab_off10sx).setEa(extraReg).setAb(WasmABI::REGS::memLdStReg).setOff10sx(SafeInt<10>::fromConst<-7>())();
+    as_.INSTR(DEXTR_Dc_Da_Db_pos)
+        .setDc(RegUtil::getOtherExtReg(targetReg))
+        .setDa(RegUtil::getOtherExtReg(extraReg))
+        .setDb(extraReg)
+        .setPos(SafeUInt<5>::fromConst<8U>())();
+  }
+}
+
 void Backend::executeLinearMemoryStore(OPCode const opcode, uint32_t const offset) {
+  // Store dispatch after the common address preparation and bounds check.
+  // The linear-memory base is 2-byte aligned, so a constant address + offset determines alignment.
+  // if address is constant and (size == 1 or effective address is aligned):
+  //   store directly to linMem + displacement when encodable (16 bits for 1/2/4 B, 10 bits for 8 B)
+  //   otherwise use the checked exclusive end offset in memLdStReg and store at -size; no runtime alignment check
+  // else:
+  //   add the linear-memory base to the checked exclusive end offset in memLdStReg
+  //   size == 1: store one byte without an alignment check
+  //   constant unaligned address: emit only the unaligned store
+  //   dynamic wider address: check effective-address bit 0 and emit both store paths
   assert(moduleInfo_.hasMemory && "Memory not defined");
   // coverity[autosar_cpp14_a8_5_2_violation]
   constexpr auto memObjSizes = make_array(4_U8, 8_U8, 4_U8, 8_U8, 1_U8, 2_U8, 1_U8, 2_U8, 4_U8);
@@ -2550,6 +2484,7 @@ void Backend::executeLinearMemoryStore(OPCode const opcode, uint32_t const offse
   copyValueOfElemToAddrReg(WasmABI::REGS::memLdStReg, *addrIt);
   VariableStorage const addressStorage{moduleInfo_.getStorage(*addrIt)};
   REG const addressDReg{(addressStorage.type == StorageType::REGISTER) ? addressStorage.location.reg : REG::NONE};
+  AddressAlignment const addressAlignment{getConstAddressAlignment(addressStorage, offset)};
   common_.removeReference(addrIt);
   static_cast<void>(stack_.erase(addrIt));
 
@@ -2567,92 +2502,73 @@ void Backend::executeLinearMemoryStore(OPCode const opcode, uint32_t const offse
   // WasmABI::REGS::memSize is actual full size of linear memory
   emitLinMemBoundsCheck(scrReg, &directErr);
 
-  ///< Compile-time constant optimization for LdSt address:
-  // if (address is compile-time constant) && (found it aligned)
-  //    Don't emit alignment check relative patch at runtime
-  //    if(addrOffset is in_range of store.offset)
-  //      Emit the store directly with the compile-time address offset, which means `add memLdStReg, linMem` is unnecessary.
-  //      Use compileTimeAddrOffset as total offset to linMem directly.
-  //    else
-  //      Use register to store the offset
-  // else
-  //     Not compile-time constant: Emit alignment check relative patch at runtime
-  //     Constant && notAligned: Not handled separately with the situation that will not be emitted normally(same with not constant)
-  //
-  if (addressStorage.type == StorageType::CONSTANT) { // compile-time constant address, alignment checkable
-    int64_t const compileTimeAddrOffset{static_cast<int64_t>(static_cast<uint32_t>(addrIt->data.constUnion.u32 + offset))};
-    assert(compileTimeAddrOffset >= 0 && "always");
-    if (memObjSize == 1U) {
-      SignedInRangeCheck<16U> const inRangeCheck{SignedInRangeCheck<16U>::check(compileTimeAddrOffset)};
-      if (inRangeCheck.inRange()) {
-        as_.storeByteDerefARegDisp16sxDReg(valueReg, WasmABI::REGS::linMem, inRangeCheck.safeInt());
-      } else {
-        as_.INSTR(ADDA_Aa_Ab).setAa(WasmABI::REGS::memLdStReg).setAb(WasmABI::REGS::linMem)(); // Calculate the actual pointer
-        as_.storeByteDerefARegDisp16sxDReg(valueReg, WasmABI::REGS::memLdStReg, SafeInt<16U>::fromConst<-1>());
-      }
-      return; // No alignment check needed, we are done
+  bool const constDirectAccess{(addressStorage.type == StorageType::CONSTANT) &&
+                               ((memObjSize == 1U) || (addressAlignment == AddressAlignment::ALIGNED))};
+  // coverity[autosar_cpp14_a8_5_2_violation]
+  // coverity[autosar_cpp14_a14_1_1_violation]
+  auto const emitStoreForAddress{
+      [this, memObjSize, valueReg, addressAlignment, addressDReg, offset, scrReg](auto const address, bool const addressKnownAligned) VB_THROW {
+        static_assert(std::is_same<std::decay_t<decltype(address)>, RegDisp<10U>>::value ||
+                          std::is_same<std::decay_t<decltype(address)>, RegDisp<16U>>::value,
+                      "address must use a supported linear-memory displacement width");
+        if (addressKnownAligned || (memObjSize == 1U)) {
+          emitAlignedLinMemStore(valueReg, memObjSize, address);
+        } else if (addressAlignment == AddressAlignment::UNALIGNED) {
+          emitUnalignedLinMemStore(valueReg, memObjSize);
+        } else {
+          RelPatchObj unaligned{};
+          if (addressDReg == REG::NONE) {
+            as_.INSTR(MOVD_Da_Ab).setDa(scrReg).setAb(WasmABI::REGS::memLdStReg)();
+            unaligned = as_.INSTR(JNZT_Da_n_disp15sx2).setDa(scrReg).setN(SafeUInt<5U>::fromConst<0U>()).prepJmp();
+          } else {
+            bool const needFlipAlignmentCheck{(offset % 2U) == 1U};
+            unaligned = as_.INSTR(needFlipAlignmentCheck ? JZT_Da_n_disp15sx2 : JNZT_Da_n_disp15sx2)
+                            .setDa(addressDReg)
+                            .setN(SafeUInt<5U>::fromConst<0U>())
+                            .prepJmp();
+          }
+          emitAlignedLinMemStore(valueReg, memObjSize, address);
+          RelPatchObj const end{as_.INSTR(J_disp24sx2).prepJmp()};
+          unaligned.linkToHere();
+          emitUnalignedLinMemStore(valueReg, memObjSize);
+          end.linkToHere();
+        }
+      }};
+  if (constDirectAccess) {
+    uint32_t const addressOffset{addressStorage.location.constUnion.u32 + offset};
+    if (memObjSize == 8U) {
+      RegDisp<10U> const address{getConstLinMemRegDisp<10U>(addressOffset, memObjSize)};
+      emitStoreForAddress(address, true);
+    } else {
+      RegDisp<16U> const address{getConstLinMemRegDisp<16U>(addressOffset, memObjSize)};
+      emitStoreForAddress(address, true);
     }
-    // write else branch directly to reduce depth of nest
-    // Alignment of the base of linear memory is guaranteed
-    if ((compileTimeAddrOffset % 2) == 0) { // compileTimeAligned
-      if (memObjSize == 2U) {
-        SignedInRangeCheck<16U> const inRangeCheck{SignedInRangeCheck<16U>::check(compileTimeAddrOffset)};
-        if (inRangeCheck.inRange()) {
-          as_.storeHalfwordDerefARegDisp16sxDReg(valueReg, WasmABI::REGS::linMem, inRangeCheck.safeInt());
-        } else {
-          as_.INSTR(ADDA_Aa_Ab).setAa(WasmABI::REGS::memLdStReg).setAb(WasmABI::REGS::linMem)(); // Calculate the actual pointer
-          as_.storeHalfwordDerefARegDisp16sxDReg(valueReg, WasmABI::REGS::memLdStReg, SafeInt<16U>::fromConst<-2>());
-        }
-      } else if (memObjSize == 4U) {
-        SignedInRangeCheck<16U> const inRangeCheck{SignedInRangeCheck<16U>::check(compileTimeAddrOffset)};
-        if (inRangeCheck.inRange()) {
-          as_.storeWordDerefARegDisp16sxDReg(valueReg, WasmABI::REGS::linMem, inRangeCheck.safeInt());
-        } else {
-          as_.INSTR(ADDA_Aa_Ab).setAa(WasmABI::REGS::memLdStReg).setAb(WasmABI::REGS::linMem)(); // Calculate the actual pointer
-          as_.storeWordDerefARegDisp16sxDReg(valueReg, WasmABI::REGS::memLdStReg, SafeInt<16U>::fromConst<-4>());
-        }
-      } else { // memObjSize == 8U
-        SignedInRangeCheck<10U> const inRangeCheck{SignedInRangeCheck<10U>::check(compileTimeAddrOffset)};
-        if (inRangeCheck.inRange()) {
-          as_.INSTR(STD_deref_Ab_off10sx_Ea).setAb(WasmABI::REGS::linMem).setOff10sx(inRangeCheck.safeInt()).setDa(valueReg)();
-        } else {
-          as_.INSTR(ADDA_Aa_Ab).setAa(WasmABI::REGS::memLdStReg).setAb(WasmABI::REGS::linMem)(); // Calculate the actual pointer
-          as_.INSTR(STD_deref_Ab_off10sx_Ea).setAb(WasmABI::REGS::memLdStReg).setOff10sx(SafeInt<10>::fromConst<-8>()).setDa(valueReg)();
-        }
-      }
-      return; // No alignment check needed, we are done
-    }
+    return;
   }
 
-  // Emit alignment check relative patch at runtime
-  // coverity[autosar_cpp14_a8_5_2_violation]
-  auto const emitAlignmentCheck = [this, scrReg, addressDReg, offset]() -> RelPatchObj {
-    if (addressDReg == REG::NONE) {
-      as_.INSTR(MOVD_Da_Ab).setDa(scrReg).setAb(WasmABI::REGS::memLdStReg)();
-      // if (targetReg[0] != 0) go to unaligned load
-      return as_.INSTR(JNZT_Da_n_disp15sx2).setDa(scrReg).setN(SafeUInt<5U>::fromConst<0>()).prepJmp();
-    } else {
-      // if ((addressDReg + offset)[0] != 0) go to unaligned load
-      bool const needFlipAlignmentCheck{(offset % 2U) == 1U};
-      return as_.INSTR(needFlipAlignmentCheck ? JZT_Da_n_disp15sx2 : JNZT_Da_n_disp15sx2)
-          .setDa(addressDReg)
-          .setN(SafeUInt<5U>::fromConst<0>())
-          .prepJmp();
-    }
-  };
-
-  // WasmABI::REGS::memLdStReg now points to end of data that should be accessed (as pointer, NOT offset, after last byte)
+  // Bounds checking leaves memLdStReg as a relative exclusive end offset; add the base to form an absolute address.
   as_.INSTR(ADDA_Aa_Ab).setAa(WasmABI::REGS::memLdStReg).setAb(WasmABI::REGS::linMem)();
+  if (memObjSize == 8U) {
+    RegDisp<10U> const address{WasmABI::REGS::memLdStReg, SafeInt<10U>::fromConst<-8>()};
+    emitStoreForAddress(address, false);
+  } else {
+    SignedInRangeCheck<16U> const endDisplacement{SignedInRangeCheck<16U>::check(-static_cast<int32_t>(memObjSize))};
+    assert(endDisplacement.inRange());
+    RegDisp<16U> const address{WasmABI::REGS::memLdStReg, endDisplacement.safeInt()};
+    emitStoreForAddress(address, false);
+  }
+}
+
+void Backend::emitUnalignedLinMemStore(REG const valueReg, uint8_t const memObjSize) {
+  // The caller has selected an unaligned access; memLdStReg points just past the requested bytes.
+  // Call a cached helper that preserves its scratch registers and writes only the requested bytes:
+  //   2 B: byte + byte
+  //   4 B: byte + aligned halfword + byte
+  //   8 B: byte + aligned word + aligned halfword + byte
+  // Pass 2/4-byte values through cmpRes and 8-byte values on the stack.
+  // Emit each helper on first use and reuse its position afterward; no alignment branch is emitted here.
   static_assert(REG::A15 == WasmABI::REGS::memLdStReg, "");
-  if (memObjSize == 1U) {
-    as_.INSTR(STB_deref_Ab_off16sx_Da).setAb(WasmABI::REGS::memLdStReg).setOff16sx(SafeInt<16U>::fromConst<-1>()).setDa(valueReg)();
-  } else if (memObjSize == 2U) {
-    RelPatchObj const unaligned{emitAlignmentCheck()};
-    { // Aligned branch at runtime
-      as_.INSTR(STH_deref_Ab_off16sx_Da).setAb(WasmABI::REGS::memLdStReg).setOff16sx(SafeInt<16U>::fromConst<-2>()).setDa(valueReg)();
-    }
-    RelPatchObj const end{as_.INSTR(J_disp24sx2).prepJmp()};
-    unaligned.linkToHere();
+  if (memObjSize == 2U) {
     { // Unaligned branch at runtime
       if (unalignedAccessCodePositions_.store2 == UINT32_MAX) {
         RelPatchObj const skip{as_.INSTR(J_disp24sx2).prepJmp()};
@@ -2678,14 +2594,7 @@ void Backend::executeLinearMemoryStore(OPCode const opcode, uint32_t const offse
       as_.INSTR(MOVA_Aa_Db).setAa(WasmABI::REGS::cmpRes).setDb(valueReg)();
       as_.INSTR(FCALL_disp24sx2).prepJmp().linkToBinaryPos(unalignedAccessCodePositions_.store2);
     }
-    end.linkToHere();
   } else if (memObjSize == 4U) {
-    RelPatchObj const unaligned{emitAlignmentCheck()};
-    { // Aligned branch at runtime
-      as_.storeWordDerefARegDisp16sxDReg(valueReg, WasmABI::REGS::memLdStReg, SafeInt<16U>::fromConst<-4>());
-    }
-    RelPatchObj const end{as_.INSTR(J_disp24sx2).prepJmp()};
-    unaligned.linkToHere();
     { // Unaligned branch at runtime
       if (unalignedAccessCodePositions_.store4 == UINT32_MAX) {
         RelPatchObj const skip{as_.INSTR(J_disp24sx2).prepJmp()};
@@ -2713,15 +2622,8 @@ void Backend::executeLinearMemoryStore(OPCode const opcode, uint32_t const offse
       as_.INSTR(MOVA_Aa_Db).setAa(WasmABI::REGS::cmpRes).setDb(valueReg)();
       as_.INSTR(FCALL_disp24sx2).prepJmp().linkToBinaryPos(unalignedAccessCodePositions_.store4);
     }
-    end.linkToHere();
   } else { // memObjSize == 8U
-    RelPatchObj const unaligned{emitAlignmentCheck()};
-    { // Aligned branch at runtime
-      as_.INSTR(STD_deref_Ab_off10sx_Ea).setAb(WasmABI::REGS::memLdStReg).setOff10sx(SafeInt<10>::fromConst<-8>()).setDa(valueReg)();
-    }
-    RelPatchObj const end{as_.INSTR(J_disp24sx2).prepJmp()};
-    unaligned.linkToHere();
-    { // Unaligned branch at runtime
+    {      // Unaligned branch at runtime
       if (unalignedAccessCodePositions_.store8 == UINT32_MAX) {
         RelPatchObj const skip{as_.INSTR(J_disp24sx2).prepJmp()};
         unalignedAccessCodePositions_.store8 = output_.size();
@@ -2754,7 +2656,6 @@ void Backend::executeLinearMemoryStore(OPCode const opcode, uint32_t const offse
       as_.INSTR(FCALL_disp24sx2).prepJmp().linkToBinaryPos(unalignedAccessCodePositions_.store8);
       as_.INSTR(LDD_Ea_deref_Ab_off10sx_postinc).setAb(REG::SP).setOff10sx(SafeInt<10>::fromConst<8>()).setEa(valueReg)();
     }
-    end.linkToHere();
   }
 }
 
@@ -2810,6 +2711,16 @@ void Backend::executeLinearMemoryCopy(Stack::iterator const dst, Stack::iterator
 }
 
 void Backend::executeLinearMemoryFill(Stack::iterator const dst, Stack::iterator const value, Stack::iterator const size) {
+  // memory.fill: check overflow and bounds for dst + size before any write.
+  // if constant dst is 2-byte aligned:
+  //   skip the alignment check and boundary-byte store
+  // else:
+  //   skip all writes when size == 0
+  //   constant unaligned dst: write one boundary byte directly
+  //   dynamic dst: check bit 0 and write one boundary byte only when unaligned
+  // Fill 4-byte chunks from the now-aligned cursor, then fill the remaining 0-3 bytes individually.
+  // Only the low byte of value is used, replicated across the word for the 4-byte loop.
+  AddressAlignment const dstAlignment{getConstAddressAlignment(moduleInfo_.getStorage(*dst))};
   constexpr REG dstAReg{WasmABI::REGS::addrScrReg[2]};
 
   RegAllocTracker regAllocTracker{};
@@ -2839,13 +2750,20 @@ void Backend::executeLinearMemoryFill(Stack::iterator const dst, Stack::iterator
     emitLinMemBoundsCheck(scratchDReg, &directErr);
   }
   as_.INSTR(ADDA_Aa_Ab).setAa(dstAReg).setAb(WasmABI::REGS::linMem)();
-  { // align dst
-    as_.INSTR(MOVD_Da_Ab).setDa(scratchDReg).setAb(dstAReg)();
-    RelPatchObj const is2ByteAligned{
-        as_.prepareJump(JumpCondition::bitFalse(scratchDReg, SafeInt<4U>::fromConst<0>()))}; // last bit is zero means it is aligned.
+  RelPatchObj emptyFill{};
+  if (dstAlignment != AddressAlignment::ALIGNED) { // align dst
+    // A zero-length fill must not write an alignment byte or underflow the remaining size.
+    emptyFill = as_.prepareJump(JumpCondition::i32EqConst4sx(sizeReg, SafeInt<4U>::fromConst<0>()));
+    RelPatchObj is2ByteAligned{};
+    if (dstAlignment == AddressAlignment::UNKNOWN) {
+      as_.INSTR(MOVD_Da_Ab).setDa(scratchDReg).setAb(dstAReg)();
+      is2ByteAligned = as_.prepareJump(JumpCondition::bitFalse(scratchDReg, SafeInt<4U>::fromConst<0>()));
+    }
     as_.INSTR(ADDI_Dc_Da_const16sx).setDc(sizeReg).setDa(sizeReg).setConst16sx(SafeInt<16U>::fromConst<-1>())();
     as_.INSTR(STB_deref_Ab_Da_postinc).setAb(dstAReg).setDa(valueReg)();
-    is2ByteAligned.linkToHere();
+    if (is2ByteAligned.isInitialized()) {
+      is2ByteAligned.linkToHere();
+    }
   }
   {
     // multiple bytes set
@@ -2875,6 +2793,9 @@ void Backend::executeLinearMemoryFill(Stack::iterator const dst, Stack::iterator
     as_.INSTR(STB_deref_Ab_Da_postinc).setAb(dstAReg).setDa(valueReg)();
     as_.INSTR(JNED_Da_const4sx_disp15sx2).setDa(sizeReg).setConst4sx(SafeInt<4U>::fromConst<1U>()).prepJmp().linkToBinaryPos(fill1);
     isSizeZero.linkToHere();
+  }
+  if (emptyFill.isInitialized()) {
+    emptyFill.linkToHere();
   }
 }
 
