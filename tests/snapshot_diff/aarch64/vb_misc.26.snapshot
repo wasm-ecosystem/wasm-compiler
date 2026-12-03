@@ -70,13 +70,12 @@ ab 83 5f 38  ldurb  w11, [x29, #-8]
 e0 03 0b 2a  mov  w0, w11
 c0 ff ff 17  b  8
 20 00 80 52  mov  w0, #1
+53 00 80 52  mov  w19, #2
 1f 00 00 71  cmp  w0, #0
-40 00 80 52  mov  w0, #2
-33 00 80 52  mov  w19, #1
-00 00 93 1a  csel  w0, w0, w19, eq
+60 06 9f 1a  csinc  w0, w19, wzr, eq
 ff 03 02 91  add  sp, sp, #0x80
 c0 03 5f d6  ret  
-30 00 00 00  Size of the function body: 48
+2c 00 00 00  Size of the function body: 44
 
 Initial Linear Memory Data
 00 00 00 00  Number of data segments: 0
@@ -117,8 +116,8 @@ WebAssembly Table
 
 More Info
 00 00 00 00  Size of link data: 0
-4c 01 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 24): 332
+48 01 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 24): 328
 00 00 00 00  Stacktrace records 0, debugMode: 0
 03 00 00 00  Version of this binary module: 3
-7c 01 00 00  Module binary size (excl. this value): 380
+78 01 00 00  Module binary size (excl. this value): 376
 

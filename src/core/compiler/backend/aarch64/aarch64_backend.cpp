@@ -19,6 +19,7 @@
 #ifdef JIT_TARGET_AARCH64
 #include <array>
 #include <cassert>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 
@@ -3015,6 +3016,39 @@ static constexpr AbstrInstr makeCommutative(AbstrInstr abstrInstr) VB_NOEXCEPT {
   abstrInstr.src_0_1_commutative = true;
   return abstrInstr;
 }
+bool Backend::tryEmitCMN(StackElement const *const arg0Ptr, StackElement const *const arg1Ptr, bool const is64, bool &reversed) {
+  VariableStorage const arg0Storage{moduleInfo_.getStorage(*arg0Ptr)};
+  VariableStorage const arg1Storage{moduleInfo_.getStorage(*arg1Ptr)};
+  StackElement const *source{nullptr};
+  uint64_t rawConstant{0U};
+
+  if ((arg0Storage.type == StorageType::CONSTANT) && (arg1Storage.type != StorageType::CONSTANT)) {
+    source = arg1Ptr;
+    rawConstant = is64 ? arg0Storage.location.constUnion.u64 : arg0Storage.location.constUnion.u32;
+    reversed = true;
+  } else if ((arg1Storage.type == StorageType::CONSTANT) && (arg0Storage.type != StorageType::CONSTANT)) {
+    source = arg0Ptr;
+    rawConstant = is64 ? arg1Storage.location.constUnion.u64 : arg1Storage.location.constUnion.u32;
+  } else {
+    return false;
+  }
+
+  uint64_t const signBit{1_U64 << (is64 ? 63_U64 : 31_U64)};
+  if ((rawConstant & signBit) == 0U) {
+    return false;
+  }
+
+  uint64_t const magnitude{is64 ? (0_U64 - rawConstant) : (0x1'0000'0000_U64 - (rawConstant & 0xFFFF'FFFF_U64))};
+  if (!isAddSubImmediateEncodable(magnitude)) {
+    return false;
+  }
+
+  StackElement const positiveConstant{is64 ? StackElement::i64Const(magnitude) : StackElement::i32Const(static_cast<uint32_t>(magnitude))};
+  static_cast<void>(
+      emitInstruction(make_array(is64 ? CMN_xN_imm12zxols12 : CMN_wN_imm12zxols12), source, &positiveConstant, nullptr, RegMask::none(), false));
+  return true;
+}
+
 bool Backend::emitComparison(OPCode const opcode, StackElement const *const arg0Ptr, StackElement const *const arg1Ptr) {
   moduleInfo_.lastBC = BCforOPCode(opcode);
   switch (opcode) {
@@ -3032,6 +3066,10 @@ bool Backend::emitComparison(OPCode const opcode, StackElement const *const arg0
   case OPCode::I32_LE_U:
   case OPCode::I32_GE_S:
   case OPCode::I32_GE_U: {
+    bool reversed{false};
+    if (tryEmitCMN(arg0Ptr, arg1Ptr, false, reversed)) {
+      return reversed;
+    }
     return emitInstruction(make_array(makeCommutative(CMP_wN_imm12zxols12), makeCommutative(CMP_wN_wM)), arg0Ptr, arg1Ptr, nullptr, RegMask::none(),
                            false)
         .reversed;
@@ -3051,6 +3089,10 @@ bool Backend::emitComparison(OPCode const opcode, StackElement const *const arg0
   case OPCode::I64_LE_U:
   case OPCode::I64_GE_S:
   case OPCode::I64_GE_U: {
+    bool reversed{false};
+    if (tryEmitCMN(arg0Ptr, arg1Ptr, true, reversed)) {
+      return reversed;
+    }
     return emitInstruction(make_array(makeCommutative(CMP_xN_imm12zxols12), makeCommutative(CMP_xN_xM)), arg0Ptr, arg1Ptr, nullptr, RegMask::none(),
                            false)
         .reversed;
@@ -3061,6 +3103,12 @@ bool Backend::emitComparison(OPCode const opcode, StackElement const *const arg0
   case OPCode::F32_GT:
   case OPCode::F32_LE:
   case OPCode::F32_GE: {
+    if (arg1Ptr->isFloatingZero()) {
+      return emitInstruction(make_array(FCMP_sN_0), arg0Ptr, nullptr, nullptr, RegMask::none(), false).reversed;
+    }
+    if (arg0Ptr->isFloatingZero()) {
+      return !emitInstruction(make_array(FCMP_sN_0), arg1Ptr, nullptr, nullptr, RegMask::none(), false).reversed;
+    }
     return emitInstruction(make_array(makeCommutative(FCMP_sN_sM)), arg0Ptr, arg1Ptr, nullptr, RegMask::none(), false).reversed;
   }
   case OPCode::F64_EQ:
@@ -3069,6 +3117,12 @@ bool Backend::emitComparison(OPCode const opcode, StackElement const *const arg0
   case OPCode::F64_GT:
   case OPCode::F64_LE:
   case OPCode::F64_GE: {
+    if (arg1Ptr->isFloatingZero()) {
+      return emitInstruction(make_array(FCMP_dN_0), arg0Ptr, nullptr, nullptr, RegMask::none(), false).reversed;
+    }
+    if (arg0Ptr->isFloatingZero()) {
+      return !emitInstruction(make_array(FCMP_dN_0), arg1Ptr, nullptr, nullptr, RegMask::none(), false).reversed;
+    }
     return emitInstruction(make_array(makeCommutative(FCMP_dN_dM)), arg0Ptr, arg1Ptr, nullptr, RegMask::none(), false).reversed;
   }
   // GCOVR_EXCL_START
@@ -3873,7 +3927,24 @@ void Backend::executeMemGrow() {
   common_.replaceAndUpdateReference(deltaElement, gpOutputRegElem.elem);
 }
 
-StackElement Backend::emitSelect(StackElement const &truthyResult, StackElement const &falsyResult, StackElement &condElem,
+Backend::SelectSpecialValue Backend::classifySpecialValue(VariableStorage const &storage, bool const is64) VB_NOEXCEPT {
+  if (storage.type != StorageType::CONSTANT) {
+    return SelectSpecialValue::OTHER;
+  }
+  uint64_t const rawValue{is64 ? storage.location.constUnion.u64 : storage.location.constUnion.u32};
+  if (rawValue == 0U) {
+    return SelectSpecialValue::ZERO;
+  }
+  if (rawValue == 1U) {
+    return SelectSpecialValue::ONE;
+  }
+  if (rawValue == (is64 ? UINT64_MAX : static_cast<uint64_t>(UINT32_MAX))) {
+    return SelectSpecialValue::ALL_ONES;
+  }
+  return SelectSpecialValue::OTHER;
+}
+
+StackElement Backend::emitSelect(StackElement &truthyResult, StackElement &falsyResult, StackElement &condElem,
                                  StackElement const *const targetHint) {
   MachineType const resultWasmType{moduleInfo_.getMachineType(&truthyResult)};
   bool const is64{MachineTypeUtil::is64(resultWasmType)};
@@ -3882,7 +3953,56 @@ StackElement Backend::emitSelect(StackElement const &truthyResult, StackElement 
   RegAllocTracker regAllocTracker{};
   regAllocTracker.futureLifts = mask(&falsyResult) | mask(&truthyResult);
   REG const condReg{common_.liftToRegInPlaceProt(condElem, false, targetHint, regAllocTracker).reg};
-  as_.INSTR(CMP_wN_imm12zxols12).setN(condReg).setImm12zx(SafeUInt<12U>::fromConst<0U>())();
+
+  if (isInt) {
+    SelectSpecialValue const truthyValue{classifySpecialValue(moduleInfo_.getStorage(truthyResult), is64)};
+    SelectSpecialValue const falsyValue{classifySpecialValue(moduleInfo_.getStorage(falsyResult), is64)};
+    bool const truthyIsSpecial{truthyValue != SelectSpecialValue::OTHER};
+    bool const falsyIsSpecial{falsyValue != SelectSpecialValue::OTHER};
+    if (truthyIsSpecial != falsyIsSpecial) {
+      SelectSpecialValue const selectedValue{truthyIsSpecial ? truthyValue : falsyValue};
+      StackElement &nonSpecialResult{truthyIsSpecial ? falsyResult : truthyResult};
+      REG const nonSpecialReg{common_.liftToRegInPlaceProt(nonSpecialResult, false, targetHint, regAllocTracker).reg};
+      REG firstSourceReg{nonSpecialReg};
+      REG secondSourceReg{REG::ZR};
+      CC condition{CC::EQ};
+      OPCodeTemplate opcodeTemplate{0U};
+
+      if (!truthyIsSpecial) {
+        if (selectedValue != SelectSpecialValue::ZERO) {
+          condition = CC::NE;
+        } else {
+          firstSourceReg = REG::ZR;
+          secondSourceReg = nonSpecialReg;
+        }
+      }
+
+      if (selectedValue == SelectSpecialValue::ZERO) {
+        opcodeTemplate = is64 ? CSELcondh_xD_xN_xM_t : CSELcondh_wD_wN_wM_t;
+      } else if (selectedValue == SelectSpecialValue::ONE) {
+        opcodeTemplate = is64 ? CSINCcondh_xD_xN_xM_t : CSINCcondh_wD_wN_wM_t;
+      } else {
+        assert(selectedValue == SelectSpecialValue::ALL_ONES);
+        opcodeTemplate = is64 ? CSINVcondh_xD_xN_xM_t : CSINVcondh_wD_wN_wM_t;
+      }
+
+      REG const targetHintReg{getUnderlyingRegIfSuitable(targetHint, resultWasmType, RegMask::none())};
+      RegElement targetRegElem{};
+      if (targetHintReg != REG::NONE) {
+        targetRegElem = RegElement{common_.getResultStackElement(targetHint, resultWasmType), targetHintReg};
+      } else if (isWritableScratchReg(&nonSpecialResult)) {
+        targetRegElem = RegElement{StackElement::scratchReg(nonSpecialReg, MachineTypeUtil::toStackTypeFlag(resultWasmType)), nonSpecialReg};
+      } else {
+        targetRegElem = common_.reqScratchRegProt(resultWasmType, regAllocTracker, false);
+      }
+      // Lifting and register allocation may spill and clobber flags. Keep the
+      // condition register protected until the comparison immediately before select.
+      as_.INSTR(CMP_wN_imm12zxols12).setN(condReg).setImm12zx(SafeUInt<12U>::fromConst<0U>())();
+      as_.INSTR(opcodeTemplate).setCond(false, condition).setD(targetRegElem.reg).setN(firstSourceReg).setM(secondSourceReg)();
+      return targetRegElem.elem;
+    }
+  }
+
   AbstrInstr instruction{};
   if (isInt) {
     instruction = is64 ? CSELeq_xD_xN_xM_t : CSELeq_wD_wN_wM_t;
@@ -3892,6 +4012,7 @@ StackElement Backend::emitSelect(StackElement const &truthyResult, StackElement 
 
   // coverity[autosar_cpp14_a8_5_2_violation]
   auto const instructions = make_array(instruction);
+  as_.INSTR(CMP_wN_imm12zxols12).setN(condReg).setImm12zx(SafeUInt<12U>::fromConst<0U>())();
   return emitInstruction(instructions, &falsyResult, &truthyResult, targetHint, RegMask::none(), true).element;
 }
 

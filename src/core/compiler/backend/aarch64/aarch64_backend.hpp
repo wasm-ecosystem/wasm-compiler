@@ -369,8 +369,7 @@ public:
   /// @param targetHint A target hint that can be used as a scratch register or temporary variable location if the type
   /// matches
   /// @return StackElement Resulting StackElement where the result of this SELECT operation is stored
-  StackElement emitSelect(StackElement const &truthyResult, StackElement const &falsyResult, StackElement &condElem,
-                          StackElement const *const targetHint);
+  StackElement emitSelect(StackElement &truthyResult, StackElement &falsyResult, StackElement &condElem, StackElement const *const targetHint);
 
   ///
   /// @brief Emits machine code for a WebAssembly comparison or other deferred action (except for SELECT)
@@ -676,6 +675,22 @@ public:
   static VariableStorage selectDefaultParallelMoveTemp(ParallelMoveResolver const &moveResolver, MachineType const machineType) VB_NOEXCEPT;
 
 private:
+  ///
+  /// @brief Integer constants that can be folded into conditional select instructions
+  ///
+  enum class SelectSpecialValue : uint8_t {
+    OTHER,   ///< Any value other than zero, one, or all ones
+    ZERO,    ///< Zero
+    ONE,     ///< One
+    ALL_ONES ///< All bits set
+  };
+
+  /// @brief Classify integer constants that can be folded into conditional select instructions.
+  /// @param storage Storage to classify
+  /// @param is64 Whether the value is 64-bit
+  /// @return The recognized special value, or OTHER
+  static SelectSpecialValue classifySpecialValue(VariableStorage const &storage, bool const is64) VB_NOEXCEPT;
+
   /// @brief Widths of certain entries on the stack
   struct Widths final {
     /// @brief Size of the stacktrace record entry on the stack
@@ -926,6 +941,14 @@ private:
   /// @param regs Array of registers
   /// @param restore Whether it should be spilled or restored (restore = false means spill to stack)
   void spillRestoreRegsRaw(Span<REG const> const &regs, bool const restore = false) const;
+
+  /// @brief Try emitting a comparison against a negative encodable constant using CMN.
+  /// @param arg0Ptr First comparison operand
+  /// @param arg1Ptr Second comparison operand
+  /// @param is64 Whether the comparison is 64-bit
+  /// @param reversed Set to true when the input operands need to be reversed
+  /// @return Whether CMN was emitted
+  bool tryEmitCMN(StackElement const *const arg0Ptr, StackElement const *const arg1Ptr, bool const is64, bool &reversed);
 
   /// @brief Try lowering ADD with a negative constant on either side to SUB immediate.
   /// @param arg0Ptr First argument

@@ -557,6 +557,12 @@ constexpr AbstrInstr FCMP_sN_sM{0x1E202000U, ArgType::NONE, ArgType::r32f, ArgTy
 /// @brief FCMP Dn, Dm: Compares the two double-precision floating-point source register values and updates the
 /// condition flags
 constexpr AbstrInstr FCMP_dN_dM{0x1E602000U, ArgType::NONE, ArgType::r64f, ArgType::r64f, false};
+/// @brief FCMP Sn, #0.0: Compares a single-precision floating-point register with positive zero
+// coverity[autosar_cpp14_m3_4_1_violation]
+constexpr AbstrInstr FCMP_sN_0{0x1E202008U, ArgType::NONE, ArgType::r32f, ArgType::NONE, false};
+/// @brief FCMP Dn, #0.0: Compares a double-precision floating-point register with positive zero
+// coverity[autosar_cpp14_m3_4_1_violation]
+constexpr AbstrInstr FCMP_dN_0{0x1E602008U, ArgType::NONE, ArgType::r64f, ArgType::NONE, false};
 
 /// @brief CMP Wn, Wm: Subtracts a register value from a register value and updates the condition flags
 constexpr AbstrInstr CMP_wN_wM{0x6B00001FU, ArgType::NONE, ArgType::r32, ArgType::r32, false};
@@ -569,6 +575,15 @@ constexpr AbstrInstr CMP_wN_imm12zxols12{0x7100001FU, ArgType::NONE, ArgType::r3
 /// and updates the condition flags
 // coverity[autosar_cpp14_m3_4_1_violation]
 constexpr AbstrInstr CMP_xN_imm12zxols12{0xF100001FU, ArgType::NONE, ArgType::r64, ArgType::imm12zxols12_64, false};
+
+/// @brief CMN Wn|WSP, imm{, shift}: Adds an optionally-shifted immediate value to a register value and updates the
+/// condition flags
+// coverity[autosar_cpp14_m3_4_1_violation]
+constexpr AbstrInstr CMN_wN_imm12zxols12{0x3100001FU, ArgType::NONE, ArgType::r32, ArgType::imm12zxols12_32, false};
+/// @brief CMN Xn|SP, imm{, shift}: Adds an optionally-shifted immediate value to a register value and updates the
+/// condition flags
+// coverity[autosar_cpp14_m3_4_1_violation]
+constexpr AbstrInstr CMN_xN_imm12zxols12{0xB100001FU, ArgType::NONE, ArgType::r64, ArgType::imm12zxols12_64, false};
 
 /// @brief CMP SP, Xm: Subtracts a register value from the stack pointer and updates the condition flags
 constexpr OPCodeTemplate CMP_SP_xM_t{0xEB2063FFU};
@@ -691,7 +706,17 @@ constexpr OPCodeTemplate CSINCcondh_wD_wN_wM_t{0x1A800400U};
 /// @brief CSINC Xd, Xn, Xm, cond: Returns, in the destination register, the value of the first source register if the
 /// condition is TRUE, and otherwise returns the value of the second source register incremented by 1 NOTE: Use
 /// setCond(false, ...)
+// coverity[autosar_cpp14_m3_4_1_violation]
 constexpr OPCodeTemplate CSINCcondh_xD_xN_xM_t{0x9A800400U};
+
+/// @brief CSINV Wd, Wn, Wm, cond: Returns the first source register if cond is true, or the bitwise inverse of the
+/// second source register otherwise
+// coverity[autosar_cpp14_m3_4_1_violation]
+constexpr OPCodeTemplate CSINVcondh_wD_wN_wM_t{0x5A800000U};
+/// @brief CSINV Xd, Xn, Xm, cond: Returns the first source register if cond is true, or the bitwise inverse of the
+/// second source register otherwise
+// coverity[autosar_cpp14_m3_4_1_violation]
+constexpr OPCodeTemplate CSINVcondh_xD_xN_xM_t{0xDA800000U};
 
 /// @brief CNT Vd.8B, Vn.8B: Counts the number of bits that have a value of one in each vector element in the source
 /// register and places the result into a vector
@@ -1099,6 +1124,7 @@ constexpr OPCodeTemplate ADR_xD_signedOffset21_t{0x10000000U};
 constexpr OPCodeTemplate CMN_wN_imm12zxols12_t{0x3100001FU};
 /// @brief CMN Xn|SP, imm{, shift}: Adds a register value and an optionally-shifted (by 12 bits) immediate value and
 /// updates the condition flags.
+// coverity[autosar_cpp14_m3_4_1_violation]
 constexpr OPCodeTemplate CMN_xN_imm12zxols12_t{0xB100001FU};
 
 /// @brief MRS Xt, NZCV: Read the NZCV AArch64 System register into a general-purpose register

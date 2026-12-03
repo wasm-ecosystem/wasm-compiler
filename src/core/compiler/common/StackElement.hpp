@@ -18,6 +18,7 @@
 #define STACKELEMENT_HPP
 
 #include <cassert>
+#include <cmath>
 #include <cstdint>
 
 #include "OPCode.hpp"
@@ -456,6 +457,22 @@ public:
         return bit_cast<uint32_t>(data.constUnion.f32) == 0U;
       case StackType::F64:
         return bit_cast<uint64_t>(data.constUnion.f64) == 0U;
+      default:
+        break;
+      }
+    }
+    return false;
+  }
+
+  /// @brief Check whether this StackElement is a floating-point zero constant.
+  /// @return Whether this StackElement is a positive or negative floating-point zero constant
+  bool isFloatingZero() const VB_NOEXCEPT {
+    if (getBaseType() == StackType::CONSTANT) {
+      switch (static_cast<uint32_t>(type & StackType::TYPEMASK)) {
+      case StackType::F32:
+        return std::fpclassify(data.constUnion.f32) == FP_ZERO;
+      case StackType::F64:
+        return std::fpclassify(data.constUnion.f64) == FP_ZERO;
       default:
         break;
       }
