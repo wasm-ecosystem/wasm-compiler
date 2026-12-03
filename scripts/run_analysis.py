@@ -35,11 +35,35 @@ vb_targets = [
 ]
 
 
+def create_compiler(vb_warp):
+    compiler = vb_warp.Compiler()
+    compiler.enable_dwarf(True)
+    compiler.enable_analytics(True)
+    return compiler
+
+
+def print_backend_code_sizes(wasm_path: str) -> None:
+    with open(wasm_path, "rb") as wasm_file:
+        wasm = wasm_file.read()
+    for target_name in vb_targets:
+        if "_active_" in target_name:
+            continue
+        vb_warp = importlib.import_module(name=target_name)
+        compiler = create_compiler(vb_warp)
+        compiler.compile(wasm)
+        print(f"{target_name}: {compiler.get_jit_size()} bytes")
+
+
 parser = argparse.ArgumentParser(
     description="Helper script to automatically run jit code benchmarks for wasm-compiler for CI"
 )
-parser.add_argument(
-    "-i", "--input", help="Path to the wasm-compiler-benchmark folder", required=True
+mode = parser.add_mutually_exclusive_group(required=True)
+mode.add_argument("-i", "--input", help="Path to the wasm-compiler-benchmark folder")
+mode.add_argument(
+    "--code-size",
+    "--codesize",
+    metavar="WASM",
+    help="Print the machine-code size of a wasm file for all three backends",
 )
 parser.add_argument("-o", "--output", help="Path to the report")
 parser.add_argument(
@@ -67,6 +91,9 @@ if args.repeat < 1:
     parser.error("--repeat must be at least 1")
 if args.max_workers < 1:
     parser.error("--max-workers must be at least 1")
+if args.code_size:
+    print_backend_code_sizes(args.code_size)
+    sys.exit(0)
 
 
 def open_output(path):
@@ -177,9 +204,7 @@ def run_target_analysis(target_name: str, modules: list[str], repeat: int):
         compile_times_ms = []
         module_compile_result = None
         for repeat_index in range(repeat):
-            compiler = vb_warp.Compiler()
-            compiler.enable_dwarf(True)
-            compiler.enable_analytics(True)
+            compiler = create_compiler(vb_warp)
             compile_start_ns = time.perf_counter_ns()
             try:
                 compiler.compile(wasm)
