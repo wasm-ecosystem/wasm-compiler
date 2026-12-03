@@ -80,8 +80,7 @@
     ;; TRICORE-NOT:   fcall
     ;; TRICORE:       lea  sp, [sp]#
     ;; TRICORE-NEXT:  j  {{#0x[0-9a-f]+}}
-    ;; X86_64:        mov  [[TMP:(r9d|esi)]], ebp
-    ;; X86_64-NEXT:   add  [[TMP]], edi
+    ;; X86_64:        lea  [[TMP:(r9d|esi)]], [rbp + rdi]
     ;; X86_64-NEXT:   xchg  ebp, [[TMP]]
     ;; X86_64-NEXT:   xchg  [[TMP]], edi
     ;; X86_64-NOT:    call

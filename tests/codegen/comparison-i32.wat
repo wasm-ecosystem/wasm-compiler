@@ -3,7 +3,7 @@
   (func $eqz (param i32) (result i32)
     local.get 0
     i32.eqz
-    ;; X86_64:            cmp  [[REG:(r[0-9]+d?|[re](ax|cx|dx|bx|bp|si|di))]], 0
+    ;; X86_64:            test  [[REG:(r[0-9]+d?|[re](ax|cx|dx|bx|bp|si|di))]], [[REG]]
     ;; X86_64-NEXT:       mov  eax, 0
     ;; X86_64-NEXT:       sete  al
     ;; AARCH64:            cmp  [[REG:w[0-9]+]], #0

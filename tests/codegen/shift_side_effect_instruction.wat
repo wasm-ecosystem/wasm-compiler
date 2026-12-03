@@ -19,7 +19,7 @@
 
         i32.const 2
         i32.load8_u
-        ;; X86_64_PASSIVE: add [[REG1]], [[REG2]]
+        ;; X86_64_PASSIVE: lea eax, [rax + rdx]
         ;; AARCH64_PASSIVE: add [[REG1]], [[REG1]], [[REG2]]
         i32.add
         ;; X86_64_PASSIVE-NEXT: movzx  [[REG3:(r[0-9]+d?|[re](ax|cx|dx|bx|bp|si|di))]], word ptr [rbx + [[NUM:[0-9a-f]+]]]

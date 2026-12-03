@@ -879,6 +879,16 @@ private:
   StackElement emitInstrsDivRem(StackElement const *const arg0Ptr, StackElement *const arg1Ptr, StackElement const *const targetHint,
                                 bool const isSigned, bool const isDiv, bool const is64);
 
+  /// @brief Try to encode an integer addition as LEA for register-register or register-immediate operands.
+  ///
+  /// @param arg0Ptr First addition operand
+  /// @param arg1Ptr Second addition operand
+  /// @param targetHint Preferred location for the result
+  /// @param resultType Result machine type, either I32 or I64
+  /// @return Result element if LEA is suitable; otherwise an invalid element
+  StackElement tryEmitAddAsLea(StackElement const *const arg0Ptr, StackElement const *const arg1Ptr, StackElement const *const targetHint,
+                               MachineType const resultType);
+
   ///
   /// @brief Get the position in the gpr or fpr array for a register
   ///

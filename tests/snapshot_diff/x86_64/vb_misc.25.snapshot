@@ -83,10 +83,10 @@ bd ff 00 00 00  mov  ebp, 0xff
 48 0f 44 ee  cmove  rbp, rsi
 48 89 ab 60 ff ff ff  mov  qword ptr [rbx - 0xa0], rbp
 bf 00 00 00 00  mov  edi, 0
-48 8b ab 60 ff ff ff  mov  rbp, qword ptr [rbx - 0xa0]
-be ff ff 00 00  mov  esi, 0xffff
+bd ff ff 00 00  mov  ebp, 0xffff
+48 8b b3 60 ff ff ff  mov  rsi, qword ptr [rbx - 0xa0]
 48 85 ff  test  rdi, rdi
-48 0f 44 ee  cmove  rbp, rsi
+48 0f 45 ee  cmovne  rbp, rsi
 48 89 ab 60 ff ff ff  mov  qword ptr [rbx - 0xa0], rbp
 48 8d a4 24 88 00 00 00  lea  rsp, [rsp + 0x88]
 c3  ret  

@@ -89,10 +89,10 @@ vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B
 0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
 e9 0f fe ff ff  jmp  6
 bd 01 00 00 00  mov  ebp, 1
-83 fd 00  cmp  ebp, 0
+85 ed  test  ebp, ebp
 89 ac 24 80 00 00 00  mov  dword ptr [rsp + 0x80], ebp
-0f 84 05 00 00 00  je  0x211
-e9 00 00 00 00  jmp  0x211
+0f 84 05 00 00 00  je  0x210
+e9 00 00 00 00  jmp  0x210
 48 8d a4 24 88 00 00 00  lea  rsp, [rsp + 0x88]
 c3  ret  
 00 00  add  byte ptr [rax], al

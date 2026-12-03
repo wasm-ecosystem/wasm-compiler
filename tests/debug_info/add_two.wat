@@ -10,11 +10,9 @@
     i32.add
 ;; AARCH64_PASSIVE:         [[@LINE-1]]: 60 02 08 0b  add  w0, w19, w8
 ;; AARCH64_ACTIVE:          [[@LINE-2]]: 60 02 08 0b  add  w0, w19, w8
-;; X86_64_PASSIVE:          [[@LINE-3]]: 8b c5  mov  eax, ebp
-;; X86_64_PASSIVE-NEXT:     [[@LINE-4]]: 01 f8  add  eax, edi
-;; X86_64_ACTIVE:           [[@LINE-5]]: 8b c5  mov  eax, ebp
-;; X86_64_ACTIVE-NEXT:      [[@LINE-6]]: 01 f8  add  eax, edi
-;; TRICORE_ACTIVE:          [[@LINE-7]]: 0b 98 00 20  add  d2, d8, d9
+;; X86_64_PASSIVE:          [[@LINE-3]]: 8d 44 3d 00  lea  eax, [rbp + rdi]
+;; X86_64_ACTIVE:           [[@LINE-4]]: 8d 44 3d 00  lea  eax, [rbp + rdi]
+;; TRICORE_ACTIVE:          [[@LINE-5]]: 0b 98 00 20  add  d2, d8, d9
 
     return
 ;; AARCH64_PASSIVE-NEXT:    [[@LINE-1]]: ff 43 02 91  add  sp, sp, #0x90
@@ -188,7 +186,7 @@
 ;; DWO_X86_64_PASSIVE-NEXT: .debug_line contents:
 ;; DWO_X86_64_PASSIVE-NEXT: debug_line[0x00000000]
 ;; DWO_X86_64_PASSIVE-NEXT: Line table prologue:
-;; DWO_X86_64_PASSIVE-NEXT:     total_length: 0x00000051
+;; DWO_X86_64_PASSIVE-NEXT:     total_length: 0x0000004e
 ;; DWO_X86_64_PASSIVE-NEXT:           format: DWARF32
 ;; DWO_X86_64_PASSIVE-NEXT:          version: 5
 ;; DWO_X86_64_PASSIVE-NEXT:     address_size: 8
@@ -219,7 +217,6 @@
 ;; DWO_X86_64_PASSIVE-NEXT: 0x00000000000001f9     26      0      1   0             0       0  is_stmt
 ;; DWO_X86_64_PASSIVE-NEXT: 0x00000000000001fd     26      0      1   0             0       0  is_stmt
 ;; DWO_X86_64_PASSIVE-NEXT: 0x0000000000000202     31      0      1   0             0       0  is_stmt
-;; DWO_X86_64_PASSIVE-NEXT: 0x0000000000000204     31      0      1   0             0       0  is_stmt
 ;; DWO_X86_64_PASSIVE-NEXT: 0x0000000000000206     32      0      1   0             0       0  is_stmt
 ;; DWO_X86_64_PASSIVE-NEXT: 0x000000000000020e     32      0      1   0             0       0  is_stmt
 ;; DWO_X86_64_PASSIVE-NEXT: 0x000000000000020e     32      0      1   0             0       0  is_stmt end_sequence
@@ -251,7 +248,7 @@
 ;; DWO_X86_64_ACTIVE-NEXT:  .debug_line contents:
 ;; DWO_X86_64_ACTIVE-NEXT:  debug_line[0x00000000]
 ;; DWO_X86_64_ACTIVE-NEXT:  Line table prologue:
-;; DWO_X86_64_ACTIVE-NEXT:      total_length: 0x0000005c
+;; DWO_X86_64_ACTIVE-NEXT:      total_length: 0x00000059
 ;; DWO_X86_64_ACTIVE-NEXT:            format: DWARF32
 ;; DWO_X86_64_ACTIVE-NEXT:           version: 5
 ;; DWO_X86_64_ACTIVE-NEXT:      address_size: 8
@@ -286,7 +283,6 @@
 ;; DWO_X86_64_ACTIVE-NEXT:  0x0000000000000075     26      0      1   0             0       0  is_stmt
 ;; DWO_X86_64_ACTIVE-NEXT:  0x0000000000000079     26      0      1   0             0       0  is_stmt
 ;; DWO_X86_64_ACTIVE-NEXT:  0x000000000000007e     31      0      1   0             0       0  is_stmt
-;; DWO_X86_64_ACTIVE-NEXT:  0x0000000000000080     31      0      1   0             0       0  is_stmt
 ;; DWO_X86_64_ACTIVE-NEXT:  0x0000000000000082     32      0      1   0             0       0  is_stmt
 ;; DWO_X86_64_ACTIVE-NEXT:  0x000000000000008a     32      0      1   0             0       0  is_stmt
 ;; DWO_X86_64_ACTIVE-NEXT:  0x000000000000008a     32      0      1   0             0       0  is_stmt end_sequence

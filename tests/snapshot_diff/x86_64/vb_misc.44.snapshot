@@ -76,7 +76,7 @@ vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B
 74 09  je  0x1c7
 0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
 e9 3f fe ff ff  jmp  6
-48 83 ff 00  cmp  rdi, 0
+48 85 ff  test  rdi, rdi
 c7 84 24 b0 00 00 00 00 00 00 00  mov  dword ptr [rsp + 0xb0], 0
 40 0f 95 84 24 b0 00 00 00  setne  byte ptr [rsp + 0xb0]
 44 8b 94 24 b0 00 00 00  mov  r10d, dword ptr [rsp + 0xb0]
@@ -86,6 +86,7 @@ c7 84 24 b0 00 00 00 00 00 00 00  mov  dword ptr [rsp + 0xb0], 0
 8b 84 24 b0 00 00 00  mov  eax, dword ptr [rsp + 0xb0]
 48 8d a4 24 a8 00 00 00  lea  rsp, [rsp + 0xa8]
 c3  ret  
+00 00  add  byte ptr [rax], al
 60 00 00 00  Size of the function body: 96
 
 Initial Linear Memory Data

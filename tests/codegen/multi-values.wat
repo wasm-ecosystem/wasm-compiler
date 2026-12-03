@@ -68,7 +68,7 @@
       local.get 0
       local.get 1
       
-      ;; X86_64: add [[REG:(r[0-9]+d?|[re](ax|cx|dx|bx|bp|si|di))]], [[REG:(r[0-9]+d?|[re](ax|cx|dx|bx|bp|si|di))]]
+      ;; X86_64: lea [[REG:(r[0-9]+d?|[re](ax|cx|dx|bx|bp|si|di))]], [rbp + rdi]
       ;; AARCH64: add [[REG:w[0-9]+]], [[REG:w[0-9]+]], [[REG:w[0-9]+]]
       ;; TRICORE: add [[REG:d[0-9]+]], [[REG:d[0-9]+]], [[REG:d[0-9]+]]
       i32.add

@@ -82,18 +82,20 @@ b8 00 00 00 00  mov  eax, 0
 0f 94 c0  sete  al
 8b c8  mov  ecx, eax
 8b 84 24 e0 00 00 00  mov  eax, dword ptr [rsp + 0xe0]
-81 f8 00 00 00 80  cmp  eax, 0x80000000
-75 0c  jne  0x1ff
+8b d0  mov  edx, eax
+f7 da  neg  edx
+71 0c  jno  0x1fd
 83 f9 ff  cmp  ecx, -1
-75 07  jne  0x1ff
+75 07  jne  0x1fd
 b8 00 00 00 00  mov  eax, 0
-eb 04  jmp  0x203
+eb 04  jmp  0x201
 33 d2  xor  edx, edx
 f7 f1  div  ecx
 48 89 84 24 d8 00 00 00  mov  qword ptr [rsp + 0xd8], rax
 48 8b 84 24 d8 00 00 00  mov  rax, qword ptr [rsp + 0xd8]
 48 8d a4 24 98 01 00 00  lea  rsp, [rsp + 0x198]
 c3  ret  
+00 00  add  byte ptr [rax], al
 6c 00 00 00  Size of the function body: 108
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 58 ff ff ff  lea  rsp, [rsp - 0xa8]
@@ -104,13 +106,14 @@ e9 cf fd ff ff  jmp  6
 66 44 0f 6e fd  movd  xmm15, ebp
 f2 44 0f 11 bc 24 b0 00 00 00  movsd  qword ptr [rsp + 0xb0], xmm15
 41 8b c1  mov  eax, r9d
-81 f8 00 00 00 80  cmp  eax, 0x80000000
-75 16  jne  0x267
+8b d0  mov  edx, eax
+f7 da  neg  edx
+71 16  jno  0x265
 83 bc 24 b0 00 00 00 ff  cmp  dword ptr [rsp + 0xb0], -1
-75 0c  jne  0x267
+75 0c  jne  0x265
 b8 0a 00 00 00  mov  eax, 0xa
-e9 a1 fd ff ff  jmp  6
-eb 0c  jmp  0x273
+e9 a3 fd ff ff  jmp  6
+eb 0c  jmp  0x271
 99  cdq  
 4c 8b 94 24 b0 00 00 00  mov  r10, qword ptr [rsp + 0xb0]
 41 f7 fa  idiv  r10d
@@ -119,6 +122,7 @@ eb 0c  jmp  0x273
 48 8b 84 24 b0 00 00 00  mov  rax, qword ptr [rsp + 0xb0]
 48 8d a4 24 a8 00 00 00  lea  rsp, [rsp + 0xa8]
 c3  ret  
+00 00  add  byte ptr [rax], al
 70 00 00 00  Size of the function body: 112
 
 Initial Linear Memory Data

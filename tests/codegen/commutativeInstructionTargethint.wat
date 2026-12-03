@@ -13,7 +13,7 @@
 
     i32.add
 
-    ;; X86_64:            add eax, [[REG:(r[0-9]+d?|[re](ax|cx|dx|bx|bp|si|di))]]
+    ;; X86_64:            lea eax, [rax + rdi]
     i32.add
     
     return 

@@ -112,48 +112,48 @@ e9 3f fe ff ff  jmp  6
 44 31 ed  xor  ebp, r13d
 44 8b ed  mov  r13d, ebp
 41 c1 e5 05  shl  r13d, 5
-44 01 ed  add  ebp, r13d
+42 8d 6c 2d 00  lea  ebp, [rbp + r13]
 44 31 e5  xor  ebp, r12d
 44 8b e5  mov  r12d, ebp
 41 c1 e4 05  shl  r12d, 5
-44 01 e5  add  ebp, r12d
+42 8d 6c 25 00  lea  ebp, [rbp + r12]
 44 31 dd  xor  ebp, r11d
 44 8b dd  mov  r11d, ebp
 41 c1 e3 05  shl  r11d, 5
-44 01 dd  add  ebp, r11d
+42 8d 6c 1d 00  lea  ebp, [rbp + r11]
 44 31 d5  xor  ebp, r10d
 44 8b d5  mov  r10d, ebp
 41 c1 e2 05  shl  r10d, 5
-44 01 d5  add  ebp, r10d
+42 8d 6c 15 00  lea  ebp, [rbp + r10]
 44 31 cd  xor  ebp, r9d
 44 8b cd  mov  r9d, ebp
 41 c1 e1 05  shl  r9d, 5
-41 01 e9  add  r9d, ebp
-44 01 cd  add  ebp, r9d
+45 8d 0c 29  lea  r9d, [r9 + rbp]
+42 8d 6c 0d 00  lea  ebp, [rbp + r9]
 31 f5  xor  ebp, esi
 8b f5  mov  esi, ebp
 c1 e6 05  shl  esi, 5
-01 ee  add  esi, ebp
+8d 74 35 00  lea  esi, [rbp + rsi]
 31 f7  xor  edi, esi
 c1 e5 05  shl  ebp, 5
-01 fd  add  ebp, edi
+8d 2c 2f  lea  ebp, [rdi + rbp]
 44 31 c5  xor  ebp, r8d
 8b fd  mov  edi, ebp
 c1 e7 05  shl  edi, 5
-01 fd  add  ebp, edi
+8d 6c 3d 00  lea  ebp, [rbp + rdi]
 31 cd  xor  ebp, ecx
 8b fd  mov  edi, ebp
 c1 e7 05  shl  edi, 5
-01 fd  add  ebp, edi
+8d 6c 3d 00  lea  ebp, [rbp + rdi]
 31 d5  xor  ebp, edx
 31 c5  xor  ebp, eax
 8b fd  mov  edi, ebp
 c1 e7 05  shl  edi, 5
-01 fd  add  ebp, edi
+8d 6c 3d 00  lea  ebp, [rbp + rdi]
 44 31 fd  xor  ebp, r15d
 8b fd  mov  edi, ebp
 c1 e7 05  shl  edi, 5
-01 fd  add  ebp, edi
+8d 6c 3d 00  lea  ebp, [rbp + rdi]
 33 6c 24 40  xor  ebp, dword ptr [rsp + 0x40]
 03 6c 24 48  add  ebp, dword ptr [rsp + 0x48]
 33 6c 24 50  xor  ebp, dword ptr [rsp + 0x50]
@@ -161,7 +161,7 @@ c1 e7 05  shl  edi, 5
 8b c8  mov  ecx, eax
 8b c5  mov  eax, ebp
 d3 e0  shl  eax, cl
-01 e8  add  eax, ebp
+8d 44 05 00  lea  eax, [rbp + rax]
 33 44 24 58  xor  eax, dword ptr [rsp + 0x58]
 03 44 24 60  add  eax, dword ptr [rsp + 0x60]
 33 44 24 68  xor  eax, dword ptr [rsp + 0x68]
@@ -169,7 +169,7 @@ d3 e0  shl  eax, cl
 33 44 24 78  xor  eax, dword ptr [rsp + 0x78]
 48 8d a4 24 88 00 00 00  lea  rsp, [rsp + 0x88]
 c3  ret  
-60 01 00 00  Size of the function body: 352
+78 01 00 00  Size of the function body: 376
 
 Initial Linear Memory Data
 00 00 00 00  Number of data segments: 0
@@ -210,8 +210,8 @@ WebAssembly Table
 
 More Info
 00 00 00 00  Size of link data: 0
-3c 03 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 828
+54 03 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 852
 00 00 00 00  Stacktrace records 0, debugMode: 0
 03 00 00 00  Version of this binary module: 3
-64 03 00 00  Module binary size (excl. this value): 868
+7c 03 00 00  Module binary size (excl. this value): 892
 

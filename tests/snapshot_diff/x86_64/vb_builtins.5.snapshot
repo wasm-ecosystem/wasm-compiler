@@ -115,10 +115,10 @@ eb ea  jmp  0x206
 74 09  je  0x264
 0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
 e9 a2 fd ff ff  jmp  6
-83 fe 00  cmp  esi, 0
-0f 84 33 00 00 00  je  0x2a0
+85 f6  test  esi, esi
+0f 84 34 00 00 00  je  0x2a0
 44 0f b6 14 2b  movzx  r10d, byte ptr [rbx + rbp]
-45 01 d1  add  r9d, r10d
+47 8d 0c 0a  lea  r9d, [r10 + r9]
 83 c5 01  add  ebp, 1
 83 c7 01  add  edi, 1
 83 ee 01  sub  esi, 1

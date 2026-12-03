@@ -184,8 +184,7 @@
     ;; AARCH64-NEXT: str  [[AARCH64_TMP]], [sp, #{{0x[0-9a-f]+}}]
     ;; TRICORE: add  [[TRICORE_TMP:d[0-9]+]], d8, #1
     ;; TRICORE-NEXT: st.w  [sp]#{{0x[0-9a-f]+}}, [[TRICORE_TMP]]
-    ;; X86_64: mov  [[X86_64_TMP:r[0-9]+d]], ebp
-    ;; X86_64-NEXT: add  [[X86_64_TMP]], 1
+    ;; X86_64: lea  [[X86_64_TMP:r[0-9]+d]], [rbp + 1]
     ;; X86_64-NEXT: mov  dword ptr [rsp + {{0x[0-9a-f]+}}], [[X86_64_TMP]]
     return_call $callee10
   )

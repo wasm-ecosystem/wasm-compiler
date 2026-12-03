@@ -530,6 +530,9 @@ constexpr AbstrInstr IMUL_r64_rm64{{0U, REX::W, B8F::NONE, OPCodeExt::R, 0x0FAFU
 /// @brief NEG r/rm64: Two's complement negate r/m64.
 // coverity[autosar_cpp14_m3_4_1_violation]
 constexpr OPCodeTemplate NEG_rm64{0U, REX::W, B8F::NONE, OPCodeExt::i3, 0xF7U};
+/// @brief NEG r/m32: Two's complement negate r/m32.
+// coverity[autosar_cpp14_m3_4_1_violation]
+constexpr OPCodeTemplate NEG_rm32{0U, REX::NONE, B8F::NONE, OPCodeExt::i3, 0xF7U};
 
 /// @brief INC r/rm32: Increment r/m32 by 1.
 // coverity[autosar_cpp14_m3_4_1_violation]
@@ -747,6 +750,12 @@ constexpr AbstrInstr CVTSD2SS_rf_rmf{{0xF2U, REX::NONE, B8F::NONE, OPCodeExt::R,
 constexpr OPCodeTemplate TEST_rm64_r64_t{0U, REX::W, B8F::NONE, OPCodeExt::R, 0x85U};
 
 /// @brief TEST r/m32, r32: AND r32 with r/m32; set SF, ZF, PF according to result.
+constexpr AbstrInstr TEST_rm32_r32{{0U, REX::NONE, B8F::NONE, OPCodeExt::R, 0x85U}, ArgType::rm32, ArgType::r32, false, false};
+/// @brief TEST r/m64, r64: AND r64 with r/m64; set SF, ZF, PF according to result.
+// coverity[autosar_cpp14_m3_4_1_violation]
+constexpr AbstrInstr TEST_rm64_r64{{0U, REX::W, B8F::NONE, OPCodeExt::R, 0x85U}, ArgType::rm64, ArgType::r64, false, false};
+
+/// @brief TEST r/m32, r32: AND r32 with r/m32; set SF, ZF, PF according to result.
 constexpr OPCodeTemplate TEST_rm32_imm32_t{0U, REX::NONE, B8F::NONE, OPCodeExt::R, 0xF7U};
 /// @brief XCHG r/m32, r32: Exchange r32 with doubleword from r/m32.
 // coverity[autosar_cpp14_m3_4_1_violation]
@@ -829,6 +838,7 @@ constexpr OPCodeTemplate CMOVCC_r32_rm32_t{0U, REX::NONE, B8F::NONE, OPCodeExt::
 constexpr OPCodeTemplate CMOVCC_r64_rm64_t{0U, REX::W, B8F::NONE, OPCodeExt::R, 0x0F40U};
 
 /// @brief LEA r32,m: Store effective address for m in register r32.
+// coverity[autosar_cpp14_m3_4_1_violation]
 constexpr OPCodeTemplate LEA_r32_m_t{0U, REX::NONE, B8F::NONE, OPCodeExt::R, 0x8DU};
 /// @brief LEA r64,m: Store effective address for m in register r64.
 constexpr OPCodeTemplate LEA_r64_m_t{0U, REX::W, B8F::NONE, OPCodeExt::R, 0x8DU};

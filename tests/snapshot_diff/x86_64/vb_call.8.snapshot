@@ -121,7 +121,7 @@ f2 48 0f 2d d5  cvtsd2si  rdx, xmm5
 b9 07 00 00 00  mov  ecx, 7
 33 d2  xor  edx, edx
 f7 f1  div  ecx
-83 fa 00  cmp  edx, 0
+85 d2  test  edx, edx
 8b 44 24 70  mov  eax, dword ptr [rsp + 0x70]
 48 8b 4c 24 68  mov  rcx, qword ptr [rsp + 0x68]
 48 c7 44 24 78 57 00 00 00  mov  qword ptr [rsp + 0x78], 0x57
@@ -136,7 +136,7 @@ f2 0f 11 a4 24 d0 00 00 00  movsd  qword ptr [rsp + 0xd0], xmm4
 44 89 ac 24 90 00 00 00  mov  dword ptr [rsp + 0x90], r13d
 44 89 b4 24 88 00 00 00  mov  dword ptr [rsp + 0x88], r14d
 44 89 bc 24 80 00 00 00  mov  dword ptr [rsp + 0x80], r15d
-0f 85 12 00 00 00  jne  0x33a
+0f 85 12 00 00 00  jne  0x339
 8b 44 24 70  mov  eax, dword ptr [rsp + 0x70]
 48 8b 4c 24 68  mov  rcx, qword ptr [rsp + 0x68]
 48 c7 44 24 78 57 00 00 00  mov  qword ptr [rsp + 0x78], 0x57

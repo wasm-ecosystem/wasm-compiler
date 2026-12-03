@@ -1114,7 +1114,11 @@ void Backend::execIndirectWasmCallWithoutSaveLocals(uint32_t const sigIndex, Reg
 
 void Backend::emitIndirectWasmTargetAddress(uint32_t const sigIndex) {
   // Trap if EDX (Register where target table index is stored) is greater than the tableSize
-  as_.INSTR(CMP_rm32_imm32).setR4RM(WasmABI::REGS::indirectCallReg).setImm32(moduleInfo_.tableInitialSize)();
+  if (moduleInfo_.tableInitialSize <= static_cast<uint32_t>(INT8_MAX)) {
+    as_.INSTR(CMP_rm32_imm8sx).setR4RM(WasmABI::REGS::indirectCallReg).setImm8(static_cast<uint8_t>(moduleInfo_.tableInitialSize))();
+  } else {
+    as_.INSTR(CMP_rm32_imm32).setR4RM(WasmABI::REGS::indirectCallReg).setImm32(moduleInfo_.tableInitialSize)();
+  }
   as_.cTRAP(TrapCode::INDIRECTCALL_OUTOFBOUNDS, CC::AE);
 
   // Load pointer to end of binary to RAX and
@@ -1123,7 +1127,11 @@ void Backend::emitIndirectWasmTargetAddress(uint32_t const sigIndex) {
   as_.INSTR(LEA_r64_m_t).setR(callScrRegs[0]).setM4RM(callScrRegs[0], 0, WasmABI::REGS::indirectCallReg, 3U)();
 
   // Compare signature in table with given signature and trap if it doesn't match
-  as_.INSTR(CMP_rm32_imm32).setM4RM(callScrRegs[0], 4).setImm32(sigIndex)();
+  if (sigIndex <= static_cast<uint32_t>(INT8_MAX)) {
+    as_.INSTR(CMP_rm32_imm8sx).setM4RM(callScrRegs[0], 4).setImm8(static_cast<uint8_t>(sigIndex))();
+  } else {
+    as_.INSTR(CMP_rm32_imm32).setM4RM(callScrRegs[0], 4).setImm32(sigIndex)();
+  }
   as_.cTRAP(TrapCode::INDIRECTCALL_WRONGSIG, CC::NE);
 
   // Signature matches
@@ -1132,7 +1140,7 @@ void Backend::emitIndirectWasmTargetAddress(uint32_t const sigIndex) {
   as_.INSTR(MOV_r32_rm32).setR(callScrRegs[1]).setM4RM(callScrRegs[0], 0)();
 
   // Check if the offset is zero which means the function is not linked
-  as_.INSTR(CMP_rm32_imm32).setR4RM(callScrRegs[1]).setImm32(0U)();
+  as_.INSTR(TEST_rm32_r32).setR4RM(callScrRegs[1]).setR(callScrRegs[1])();
   as_.cTRAP(TrapCode::CALLED_FUNCTION_NOT_LINKED, CC::E);
 
   // Otherwise calculate the absolute address
@@ -2486,6 +2494,36 @@ static constexpr AbstrInstr makeCommutative(AbstrInstr abstrInstr) VB_NOEXCEPT {
 bool Backend::emitComparison(OPCode const opcode, StackElement const *const arg0Ptr, StackElement const *const arg1Ptr) {
   assert(opcode >= OPCode::I32_EQZ && opcode <= OPCode::F64_GE && "Comparison opcode out of range");
   moduleInfo_.lastBC = BCforOPCode(opcode);
+
+  bool const isI32Comparison{(opcode >= OPCode::I32_EQZ) && (opcode <= OPCode::I32_GE_U)};
+  bool const isI64Comparison{(opcode >= OPCode::I64_EQZ) && (opcode <= OPCode::I64_GE_U)};
+  StackElement const *zeroComparedElement{nullptr};
+  bool reversedZeroComparison{false};
+  if ((opcode == OPCode::I32_EQZ) || (opcode == OPCode::I64_EQZ)) {
+    zeroComparedElement = arg0Ptr;
+  } else {
+    if (isI32Comparison || isI64Comparison) {
+      if (arg0Ptr->isConstantZero()) {
+        zeroComparedElement = arg1Ptr;
+        reversedZeroComparison = true;
+      } else if (arg1Ptr->isConstantZero()) {
+        zeroComparedElement = arg0Ptr;
+      } else {
+        static_cast<void>(0);
+      }
+    } else {
+      static_cast<void>(0);
+    }
+  }
+  if ((zeroComparedElement != nullptr) && (moduleInfo_.getStorage(*zeroComparedElement).type == StorageType::REGISTER)) {
+    if (isI32Comparison) {
+      static_cast<void>(as_.selectInstr(make_array(TEST_rm32_r32), zeroComparedElement, zeroComparedElement, nullptr, RegMask::none(), true));
+    } else {
+      static_cast<void>(as_.selectInstr(make_array(TEST_rm64_r64), zeroComparedElement, zeroComparedElement, nullptr, RegMask::none(), true));
+    }
+    return reversedZeroComparison;
+  }
+
   switch (opcode) { // GCOVR_EXCL_LINE
   case OPCode::I32_EQZ: {
     StackElement const dummyElement{StackElement::i32Const(0_U32)};
@@ -3283,17 +3321,29 @@ StackElement Backend::emitSelect(StackElement &truthyResult, StackElement &falsy
     StackElement const *firstMoveElement;
     StackElement *secondMoveElement;
 
-    // resultRegElem may be equal to falsyReg, normalize the  `resultRegElem = cond?trueResult:falseResult` to `resultRegElem =
-    // !cond?falseResult:trueResult` Because load the first value to resultRegElem can overwrite falsyResult in this case
-    VariableStorage const falsyStorage{moduleInfo_.getStorage(falsyResult)};
-    if ((falsyStorage.type == StorageType::REGISTER) && (falsyStorage.location.reg == resultRegElem.reg)) {
+    bool const truthyIsConstant{truthyResult.getBaseType() == StackType::CONSTANT};
+    bool const falsyIsConstant{falsyResult.getBaseType() == StackType::CONSTANT};
+    if (truthyIsConstant && !falsyIsConstant) {
+      firstMoveElement = &truthyResult;
+      secondMoveElement = &falsyResult;
+      movCond = CC::E;
+    } else if (falsyIsConstant && !truthyIsConstant) {
       firstMoveElement = &falsyResult;
       secondMoveElement = &truthyResult;
       movCond = CC::NE;
     } else {
-      firstMoveElement = &truthyResult;
-      secondMoveElement = &falsyResult;
-      movCond = CC::E;
+      // resultRegElem may be equal to falsyReg, normalize the  `resultRegElem = cond?trueResult:falseResult` to
+      // `resultRegElem = !cond?falseResult:trueResult` because loading the first value could overwrite falsyResult.
+      VariableStorage const falsyStorage{moduleInfo_.getStorage(falsyResult)};
+      if ((falsyStorage.type == StorageType::REGISTER) && (falsyStorage.location.reg == resultRegElem.reg)) {
+        firstMoveElement = &falsyResult;
+        secondMoveElement = &truthyResult;
+        movCond = CC::NE;
+      } else {
+        firstMoveElement = &truthyResult;
+        secondMoveElement = &falsyResult;
+        movCond = CC::E;
+      }
     }
 
     VariableStorage srcStorage{moduleInfo_.getStorage(*firstMoveElement)};
@@ -3433,6 +3483,79 @@ StackElement Backend::emitCmpResult(BC const branchCond, StackElement const *con
   return condLoadTarget;
 }
 
+StackElement Backend::tryEmitAddAsLea(StackElement const *const arg0Ptr, StackElement const *const arg1Ptr, StackElement const *const targetHint,
+                                      MachineType const resultType) {
+  VariableStorage const firstStorage{moduleInfo_.getStorage(*arg0Ptr)};
+  VariableStorage const secondStorage{moduleInfo_.getStorage(*arg1Ptr)};
+  REG baseReg{REG::NONE};
+  REG indexReg{REG::NONE};
+  int32_t displacement{0};
+  StackElement const *baseElement{nullptr};
+  if ((firstStorage.type == StorageType::REGISTER) && (secondStorage.type == StorageType::REGISTER)) {
+    baseReg = firstStorage.location.reg;
+    indexReg = secondStorage.location.reg;
+    baseElement = arg0Ptr;
+    assert((indexReg != REG::SP) && "SP cannot be used as an index register");
+  } else {
+    VariableStorage const *registerStorage{nullptr};
+    StackElement const *constantElement{nullptr};
+    if ((firstStorage.type == StorageType::REGISTER) && (secondStorage.type == StorageType::CONSTANT)) {
+      registerStorage = &firstStorage;
+      constantElement = arg1Ptr;
+    } else if ((firstStorage.type == StorageType::CONSTANT) && (secondStorage.type == StorageType::REGISTER)) {
+      registerStorage = &secondStorage;
+      constantElement = arg0Ptr;
+    } else {
+      return StackElement::invalid();
+    }
+
+    if (resultType == MachineType::I32) {
+      displacement = bit_cast<int32_t>(constantElement->data.constUnion.u32);
+    } else {
+      int64_t const signedConstant{bit_cast<int64_t>(constantElement->data.constUnion.u64)};
+      if (!in_range<int32_t>(signedConstant)) {
+        return StackElement::invalid();
+      }
+      displacement = static_cast<int32_t>(signedConstant);
+    }
+
+    baseReg = registerStorage->location.reg;
+    baseElement = (registerStorage == &firstStorage) ? arg0Ptr : arg1Ptr;
+  }
+
+  // LEA reads both inputs before writing the result, so the target hint may reuse an input register.
+  REG const targetHintReg{getUnderlyingRegIfSuitable(targetHint, resultType, RegMask::none())};
+  // With no index, this is register-plus-immediate. If the base is writable or is also the target hint, skip LEA so the
+  // regular ADD path can update it in place, avoiding LEA encoding overhead.
+  if ((indexReg == REG::NONE) && (isWritableScratchReg(baseElement) || (baseReg == targetHintReg))) {
+    return StackElement::invalid();
+  }
+
+  RegMask const inputRegs{mask(arg0Ptr) | mask(arg1Ptr)};
+  RegElement targetRegElem{};
+  if (targetHintReg != REG::NONE) {
+    targetRegElem = {common_.getResultStackElement(targetHint, resultType), targetHintReg};
+  } else if (isWritableScratchReg(arg0Ptr)) {
+    targetRegElem = {common_.getResultStackElement(arg0Ptr, resultType), firstStorage.location.reg};
+  } else if (isWritableScratchReg(arg1Ptr)) {
+    targetRegElem = {common_.getResultStackElement(arg1Ptr, resultType), secondStorage.location.reg};
+  } else {
+    RegAllocTracker regAllocTracker{};
+    regAllocTracker.readProtRegs = inputRegs;
+    targetRegElem = common_.reqScratchRegProt(resultType, targetHint, regAllocTracker, false);
+  }
+
+  Instruction leaInstruction{as_.INSTR(MachineTypeUtil::is64(resultType) ? LEA_r64_m_t : LEA_r32_m_t)};
+  static_cast<void>(leaInstruction.setR(targetRegElem.reg));
+  if (indexReg == REG::NONE) {
+    leaInstruction.setM4RM(baseReg, displacement)();
+  } else {
+    assert((displacement == 0) && "Register addition LEA must not have a displacement");
+    leaInstruction.setM4RM(baseReg, 0, indexReg)();
+  }
+  return targetRegElem.elem;
+}
+
 StackElement Backend::emitDeferredAction(OPCode const opcode, StackElement *const arg0Ptr, StackElement *const arg1Ptr,
                                          StackElement const *const targetHint) {
   if ((opcode >= OPCode::I32_EQZ) && (opcode <= OPCode::F64_GE)) { // GCOVR_EXCL_LINE
@@ -3453,6 +3576,12 @@ StackElement Backend::emitDeferredAction(OPCode const opcode, StackElement *cons
     }
     case OPCode::I32_ADD:
     case OPCode::I32_SUB: {
+      if (opcode == OPCode::I32_ADD) {
+        StackElement const leaResult{tryEmitAddAsLea(arg0Ptr, arg1Ptr, targetHint, MachineType::I32)};
+        if (leaResult.type != StackType::INVALID) {
+          return leaResult;
+        }
+      }
       // coverity[autosar_cpp14_a8_5_2_violation]
       constexpr auto ops = make_array(make_array(ADD_rm32_imm8sx, ADD_rm32_imm32, ADD_rm32_r32, ADD_r32_rm32),
                                       make_array(SUB_rm32_imm8sx, SUB_rm32_imm32, SUB_rm32_r32, SUB_r32_rm32));
@@ -3531,6 +3660,12 @@ StackElement Backend::emitDeferredAction(OPCode const opcode, StackElement *cons
     }
     case OPCode::I64_ADD:
     case OPCode::I64_SUB: {
+      if (opcode == OPCode::I64_ADD) {
+        StackElement const leaResult{tryEmitAddAsLea(arg0Ptr, arg1Ptr, targetHint, MachineType::I64)};
+        if (leaResult.type != StackType::INVALID) {
+          return leaResult;
+        }
+      }
       // coverity[autosar_cpp14_a8_5_2_violation]
       constexpr auto ops = make_array(make_array(ADD_rm64_imm8sx, ADD_rm64_imm32sx, ADD_rm64_r64, ADD_r64_rm64),
                                       make_array(SUB_rm64_imm8sx, SUB_rm64_imm32sx, SUB_rm64_r64, SUB_r64_rm64));
@@ -4245,13 +4380,9 @@ StackElement Backend::emitInstrsDivRem(StackElement const *const arg0Ptr, StackE
   if (analysisResult.mustNotBeOverflow) {
     emitDivRemCore();
   } else {
-    if (is64) {
-      emitMoveInt(regD, highestBitSetConst, MachineType::I64);
-      static_cast<void>(as_.selectInstr(make_array(CMP_r64_rm64), &regA, &regD, nullptr, RegMask::all(), true));
-    } else {
-      static_cast<void>(as_.selectInstr(make_array(CMP_rm32_imm32), &regA, &highestBitSetConst, nullptr, RegMask::all(), true));
-    }
-    RelPatchObj const noOverflow1{as_.prepareJMP(true, CC::NE)};
+    as_.INSTR(is64 ? MOV_r64_rm64 : MOV_r32_rm32).setR(REG::D).setR4RM(REG::A)();
+    as_.INSTR(is64 ? NEG_rm64 : NEG_rm32).setR4RM(REG::D)();
+    RelPatchObj const noOverflow1{as_.prepareJMP(true, CC::NO)};
 
     emitCheckArg1WithImm8(0xFFU);
 

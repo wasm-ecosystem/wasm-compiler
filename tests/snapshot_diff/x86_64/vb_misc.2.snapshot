@@ -129,23 +129,23 @@ e9 3f fe ff ff  jmp  6
 03 7c 24 70  add  edi, dword ptr [rsp + 0x70]
 03 7c 24 78  add  edi, dword ptr [rsp + 0x78]
 03 bc 24 80 00 00 00  add  edi, dword ptr [rsp + 0x80]
-41 01 f8  add  r8d, edi
-44 01 c1  add  ecx, r8d
-01 ca  add  edx, ecx
-01 d0  add  eax, edx
-44 01 f8  add  eax, r15d
-44 01 f0  add  eax, r14d
-44 01 e8  add  eax, r13d
-44 01 e0  add  eax, r12d
-44 01 d8  add  eax, r11d
-44 01 d0  add  eax, r10d
-44 01 c8  add  eax, r9d
-01 f0  add  eax, esi
+45 8d 04 38  lea  r8d, [r8 + rdi]
+42 8d 0c 01  lea  ecx, [rcx + r8]
+8d 14 0a  lea  edx, [rdx + rcx]
+8d 04 10  lea  eax, [rax + rdx]
+41 8d 04 07  lea  eax, [r15 + rax]
+41 8d 04 06  lea  eax, [r14 + rax]
+41 8d 44 05 00  lea  eax, [r13 + rax]
+41 8d 04 04  lea  eax, [r12 + rax]
+41 8d 04 03  lea  eax, [r11 + rax]
+41 8d 04 02  lea  eax, [r10 + rax]
+41 8d 04 01  lea  eax, [r9 + rax]
+8d 04 06  lea  eax, [rsi + rax]
 03 44 24 40  add  eax, dword ptr [rsp + 0x40]
 48 8d a4 24 88 00 00 00  lea  rsp, [rsp + 0x88]
 c3  ret  
 00 00  add  byte ptr [rax], al
-f8 00 00 00  Size of the function body: 248
+04 01 00 00  Size of the function body: 260
 
 Initial Linear Memory Data
 00 00 00 00  Number of data segments: 0
@@ -190,8 +190,8 @@ WebAssembly Table
 
 More Info
 08 00 00 00  Size of link data: 8
-e0 02 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 736
+ec 02 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 748
 00 00 00 00  Stacktrace records 0, debugMode: 0
 03 00 00 00  Version of this binary module: 3
-08 03 00 00  Module binary size (excl. this value): 776
+14 03 00 00  Module binary size (excl. this value): 788
 

@@ -93,17 +93,16 @@ e9 17 fe ff ff  jmp  6
 bf 00 00 00 00  mov  edi, 0
 e8 a1 ff ff ff  call  0x1b0
 8b 7c 24 38  mov  edi, dword ptr [rsp + 0x38]
-83 f8 00  cmp  eax, 0
+85 c0  test  eax, eax
 bd 00 00 00 00  mov  ebp, 0
 40 0f 94 c5  sete  bpl
 44 8b ff  mov  r15d, edi
 48 6b ff 01  imul  rdi, rdi, 1
 49 0f af ff  imul  rdi, r15
-e8 81 ff ff ff  call  0x1b0
+e8 82 ff ff ff  call  0x1b0
 48 8d 64 24 48  lea  rsp, [rsp + 0x48]
 c3  ret  
-00 00  add  byte ptr [rax], al
-60 00 00 00  Size of the function body: 96
+5c 00 00 00  Size of the function body: 92
 
 Initial Linear Memory Data
 00 00 00 00  Number of data segments: 0
@@ -145,7 +144,7 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 48 89 14 24  mov  qword ptr [rsp], rdx
 48 89 4c 24 20  mov  qword ptr [rsp + 0x20], rcx
 48 83 7b d8 00  cmp  qword ptr [rbx - 0x28], 0
-75 1b  jne  0x2c1
+75 1b  jne  0x2bd
 48 89 63 d8  mov  qword ptr [rbx - 0x28], rsp
 4c 8d 2d 24 00 00 00  lea  r13, [rip + 0x24]
 4c 89 6b e0  mov  qword ptr [rbx - 0x20], r13
@@ -153,11 +152,11 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 48 81 6b e8 40 42 0f 00  sub  qword ptr [rbx - 0x18], 0xf4240
 41 8b 2f  mov  ebp, dword ptr [r15]
 41 8b 7f 08  mov  edi, dword ptr [r15 + 8]
-e8 0b ff ff ff  call  0x1d8
+e8 0f ff ff ff  call  0x1d8
 4c 8b 74 24 20  mov  r14, qword ptr [rsp + 0x20]
 41 89 06  mov  dword ptr [r14], eax
 48 3b 63 d8  cmp  rsp, qword ptr [rbx - 0x28]
-75 10  jne  0x2eb
+75 10  jne  0x2e7
 48 c7 43 d8 00 00 00 00  mov  qword ptr [rbx - 0x28], 0
 48 c7 43 e0 00 00 00 00  mov  qword ptr [rbx - 0x20], 0
 48 83 c4 28  add  rsp, 0x28
@@ -188,8 +187,8 @@ WebAssembly Table
 
 More Info
 00 00 00 00  Size of link data: 0
-30 03 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 816
+2c 03 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 812
 00 00 00 00  Stacktrace records 0, debugMode: 0
 03 00 00 00  Version of this binary module: 3
-58 03 00 00  Module binary size (excl. this value): 856
+54 03 00 00  Module binary size (excl. this value): 852
 

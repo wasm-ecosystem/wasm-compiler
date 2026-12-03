@@ -689,32 +689,31 @@ e9 17 f5 ff ff  jmp  6
 74 09  je  0xb48
 0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
 e9 be f4 ff ff  jmp  6
-45 8b e9  mov  r13d, r9d
-45 01 d5  add  r13d, r10d
+47 8d 2c 11  lea  r13d, [r9 + r10]
 46 88 14 2b  mov  byte ptr [rbx + r13], r10b
 41 83 c2 01  add  r10d, 1
 41 81 fa 00 02 00 00  cmp  r10d, 0x200
 44 89 94 24 90 00 00 00  mov  dword ptr [rsp + 0x90], r10d
-0f 82 ce ff ff ff  jb  0xb39
+0f 82 d0 ff ff ff  jb  0xb39
 48 8d a4 24 80 00 00 00  lea  rsp, [rsp + 0x80]
-44 01 cd  add  ebp, r9d
-44 01 cf  add  edi, r9d
+41 8d 2c 29  lea  ebp, [r9 + rbp]
+41 8d 3c 39  lea  edi, [r9 + rdi]
 8b d6  mov  edx, esi
-81 fa 16 00 00 00  cmp  edx, 0x16
-72 0a  jb  0xb8d
+83 fa 16  cmp  edx, 0x16
+72 0a  jb  0xb8a
 b8 05 00 00 00  mov  eax, 5
-e9 79 f4 ff ff  jmp  6
+e9 7c f4 ff ff  jmp  6
 4c 8b 6b 80  mov  r13, qword ptr [rbx - 0x80]
 4d 8d 6c d5 00  lea  r13, [r13 + rdx*8]
-41 81 7d 04 00 00 00 00  cmp  dword ptr [r13 + 4], 0
-74 0a  je  0xbaa
+41 83 7d 04 00  cmp  dword ptr [r13 + 4], 0
+74 0a  je  0xba4
 b8 06 00 00 00  mov  eax, 6
-e9 5c f4 ff ff  jmp  6
+e9 62 f4 ff ff  jmp  6
 45 8b 75 00  mov  r14d, dword ptr [r13]
-41 81 fe 00 00 00 00  cmp  r14d, 0
-75 0a  jne  0xbc1
+45 85 f6  test  r14d, r14d
+75 0a  jne  0xbb7
 b8 0e 00 00 00  mov  eax, 0xe
-e9 45 f4 ff ff  jmp  6
+e9 4f f4 ff ff  jmp  6
 4c 8b ab 78 ff ff ff  mov  r13, qword ptr [rbx - 0x88]
 4d 03 ee  add  r13, r14
 41 ff d5  call  r13
@@ -727,58 +726,57 @@ e9 45 f4 ff ff  jmp  6
 44 8b 5c 24 08  mov  r11d, dword ptr [rsp + 8]
 44 8b 24 24  mov  r12d, dword ptr [rsp]
 80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0xc02
+74 09  je  0xbf8
 0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 04 f4 ff ff  jmp  6
+e9 0e f4 ff ff  jmp  6
 45 8b da  mov  r11d, r10d
 41 39 ea  cmp  r10d, ebp
 41 bd 00 00 00 00  mov  r13d, 0
 41 0f 93 c5  setae  r13b
-44 8b f5  mov  r14d, ebp
-45 01 e6  add  r14d, r12d
+46 8d 74 25 00  lea  r14d, [rbp + r12]
 45 39 f2  cmp  r10d, r14d
 41 bf 00 00 00 00  mov  r15d, 0
 41 0f 92 c7  setb  r15b
 45 21 fd  and  r13d, r15d
-41 83 fd 00  cmp  r13d, 0
+45 85 ed  test  r13d, r13d
 44 89 5c 24 08  mov  dword ptr [rsp + 8], r11d
-0f 84 0e 00 00 00  je  0xc45
+0f 84 0f 00 00 00  je  0xc3a
 45 8b da  mov  r11d, r10d
 41 29 eb  sub  r11d, ebp
-41 01 fb  add  r11d, edi
+46 8d 1c 1f  lea  r11d, [rdi + r11]
 44 89 5c 24 08  mov  dword ptr [rsp + 8], r11d
-45 8b e9  mov  r13d, r9d
-45 01 d5  add  r13d, r10d
+47 8d 2c 11  lea  r13d, [r9 + r10]
 46 0f b6 2c 2b  movzx  r13d, byte ptr [rbx + r13]
 45 8b f3  mov  r14d, r11d
 41 81 e6 ff 00 00 00  and  r14d, 0xff
 45 39 f5  cmp  r13d, r14d
-0f 84 0b 00 00 00  je  0xc6e
+0f 84 0b 00 00 00  je  0xc61
 b8 00 00 00 00  mov  eax, 0
 48 8d 64 24 38  lea  rsp, [rsp + 0x38]
 c3  ret  
 41 83 c2 01  add  r10d, 1
 41 81 fa 00 02 00 00  cmp  r10d, 0x200
 44 89 54 24 10  mov  dword ptr [rsp + 0x10], r10d
-0f 82 6f ff ff ff  jb  0xbf3
+0f 82 72 ff ff ff  jb  0xbe9
 b8 01 00 00 00  mov  eax, 1
 48 8d 64 24 38  lea  rsp, [rsp + 0x38]
 c3  ret  
-b8 01 00 00  Size of the function body: 440
+00 00  add  byte ptr [rax], al
+ac 01 00 00  Size of the function body: 428
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 68 ff ff ff  lea  rsp, [rsp - 0x98]
 80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0xcab
+74 09  je  0xc9f
 0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 5b f3 ff ff  jmp  6
+e9 67 f3 ff ff  jmp  6
 bd 00 00 00 00  mov  ebp, 0
 bf 00 00 00 00  mov  edi, 0
 89 ac 24 90 00 00 00  mov  dword ptr [rsp + 0x90], ebp
 89 bc 24 88 00 00 00  mov  dword ptr [rsp + 0x88], edi
 80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0xcd2
+74 09  je  0xcc6
 0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 34 f3 ff ff  jmp  6
+e9 40 f3 ff ff  jmp  6
 0f b6 bc 2b 00 02 00 00  movzx  edi, byte ptr [rbx + rbp + 0x200]
 89 bc 24 88 00 00 00  mov  dword ptr [rsp + 0x88], edi
 48 8d a4 24 80 00 00 00  lea  rsp, [rsp + 0x80]
@@ -786,11 +784,11 @@ e9 34 f3 ff ff  jmp  6
 bd 01 00 00 00  mov  ebp, 1
 bf 00 00 00 00  mov  edi, 0
 41 b9 00 00 00 00  mov  r9d, 0
-e8 d8 fd ff ff  call  0xad8
-83 f8 00  cmp  eax, 0
+e8 e4 fd ff ff  call  0xad8
+85 c0  test  eax, eax
 8b 6c 24 10  mov  ebp, dword ptr [rsp + 0x10]
 8b 7c 24 08  mov  edi, dword ptr [rsp + 8]
-0f 85 0b 00 00 00  jne  0xd1c
+0f 85 0b 00 00 00  jne  0xd0f
 b8 00 00 00 00  mov  eax, 0
 48 8d 64 24 18  lea  rsp, [rsp + 0x18]
 c3  ret  
@@ -798,11 +796,11 @@ c3  ret
 bd 00 00 00 00  mov  ebp, 0
 bf 01 00 00 00  mov  edi, 1
 41 b9 00 00 00 00  mov  r9d, 0
-e8 a5 fd ff ff  call  0xad8
-83 f8 00  cmp  eax, 0
+e8 b2 fd ff ff  call  0xad8
+85 c0  test  eax, eax
 8b 6c 24 10  mov  ebp, dword ptr [rsp + 0x10]
 8b 7c 24 08  mov  edi, dword ptr [rsp + 8]
-0f 85 0b 00 00 00  jne  0xd4f
+0f 85 0b 00 00 00  jne  0xd41
 b8 00 00 00 00  mov  eax, 0
 48 8d 64 24 18  lea  rsp, [rsp + 0x18]
 c3  ret  
@@ -810,11 +808,11 @@ c3  ret
 bd 01 00 00 00  mov  ebp, 1
 bf 01 00 00 00  mov  edi, 1
 41 b9 00 00 00 00  mov  r9d, 0
-e8 72 fd ff ff  call  0xad8
-83 f8 00  cmp  eax, 0
+e8 80 fd ff ff  call  0xad8
+85 c0  test  eax, eax
 8b 6c 24 10  mov  ebp, dword ptr [rsp + 0x10]
 8b 7c 24 08  mov  edi, dword ptr [rsp + 8]
-0f 85 0b 00 00 00  jne  0xd82
+0f 85 0b 00 00 00  jne  0xd73
 b8 00 00 00 00  mov  eax, 0
 48 8d 64 24 18  lea  rsp, [rsp + 0x18]
 c3  ret  
@@ -823,11 +821,11 @@ be 00 02 00 00  mov  esi, 0x200
 bf 01 00 00 00  mov  edi, 1
 41 b9 00 fe 00 00  mov  r9d, 0xfe00
 87 f5  xchg  ebp, esi
-e8 3d fd ff ff  call  0xad8
-83 f8 00  cmp  eax, 0
+e8 4c fd ff ff  call  0xad8
+85 c0  test  eax, eax
 8b 6c 24 10  mov  ebp, dword ptr [rsp + 0x10]
 8b 7c 24 08  mov  edi, dword ptr [rsp + 8]
-0f 85 0b 00 00 00  jne  0xdb7
+0f 85 0b 00 00 00  jne  0xda7
 b8 00 00 00 00  mov  eax, 0
 48 8d 64 24 18  lea  rsp, [rsp + 0x18]
 c3  ret  
@@ -837,30 +835,31 @@ be 00 02 00 00  mov  esi, 0x200
 8b f5  mov  esi, ebp
 bd 01 00 00 00  mov  ebp, 1
 41 b9 00 fe 00 00  mov  r9d, 0xfe00
-e8 06 fd ff ff  call  0xad8
-83 f8 00  cmp  eax, 0
+e8 16 fd ff ff  call  0xad8
+85 c0  test  eax, eax
 8b 6c 24 10  mov  ebp, dword ptr [rsp + 0x10]
 8b 7c 24 08  mov  edi, dword ptr [rsp + 8]
-0f 85 0b 00 00 00  jne  0xdee
+0f 85 0b 00 00 00  jne  0xddd
 b8 00 00 00 00  mov  eax, 0
 48 8d 64 24 18  lea  rsp, [rsp + 0x18]
 c3  ret  
 83 c5 01  add  ebp, 1
 83 fd 16  cmp  ebp, 0x16
 89 6c 24 10  mov  dword ptr [rsp + 0x10], ebp
-73 0a  jae  0xe04
+73 0a  jae  0xdf3
 48 8d 64 24 80  lea  rsp, [rsp - 0x80]
-e9 bf fe ff ff  jmp  0xcc3
+e9 c4 fe ff ff  jmp  0xcb7
 b8 01 00 00 00  mov  eax, 1
 48 8d 64 24 18  lea  rsp, [rsp + 0x18]
 c3  ret  
-7c 01 00 00  Size of the function body: 380
+00 00  add  byte ptr [rax], al
+78 01 00 00  Size of the function body: 376
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 58 ff ff ff  lea  rsp, [rsp - 0xa8]
 80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0xe2b
+74 09  je  0xe1b
 0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 db f1 ff ff  jmp  6
+e9 eb f1 ff ff  jmp  6
 bd 00 00 00 00  mov  ebp, 0
 bf 01 00 00 00  mov  edi, 1
 48 03 eb  add  rbp, rbx
@@ -902,9 +901,9 @@ e4 00 00 00  Size of the function body: 228
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 68 ff ff ff  lea  rsp, [rsp - 0x98]
 80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0xf13
+74 09  je  0xf03
 0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 f3 f0 ff ff  jmp  6
+e9 03 f1 ff ff  jmp  6
 f2 0f 10 c4  movsd  xmm0, xmm4
 f2 0f 10 cd  movsd  xmm1, xmm5
 48 8d a4 24 98 00 00 00  lea  rsp, [rsp + 0x98]
@@ -913,13 +912,13 @@ c3  ret
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 68 ff ff ff  lea  rsp, [rsp - 0x98]
 80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0xf3f
+74 09  je  0xf2f
 0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 c7 f0 ff ff  jmp  6
+e9 d7 f0 ff ff  jmp  6
 f2 0f 11 a4 24 90 00 00 00  movsd  qword ptr [rsp + 0x90], xmm4
 f2 0f 11 ac 24 88 00 00 00  movsd  qword ptr [rsp + 0x88], xmm5
 48 8d a4 24 80 00 00 00  lea  rsp, [rsp + 0x80]
-e8 9e ff ff ff  call  0xefc
+e8 9e ff ff ff  call  0xeec
 bd 00 00 00 00  mov  ebp, 0
 bf 01 00 00 00  mov  edi, 1
 48 03 eb  add  rbp, rbx
@@ -994,17 +993,17 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 48 89 14 24  mov  qword ptr [rsp], rdx
 48 89 4c 24 20  mov  qword ptr [rsp + 0x20], rcx
 48 83 7b d8 00  cmp  qword ptr [rbx - 0x28], 0
-75 1b  jne  0x108d
+75 1b  jne  0x107d
 48 89 63 d8  mov  qword ptr [rbx - 0x28], rsp
 4c 8d 2d 1d 00 00 00  lea  r13, [rip + 0x1d]
 4c 89 6b e0  mov  qword ptr [rbx - 0x20], r13
 48 89 63 e8  mov  qword ptr [rbx - 0x18], rsp
 48 81 6b e8 40 42 0f 00  sub  qword ptr [rbx - 0x18], 0xf4240
-e8 02 fc ff ff  call  0xc94
+e8 06 fc ff ff  call  0xc88
 4c 8b 74 24 20  mov  r14, qword ptr [rsp + 0x20]
 41 89 06  mov  dword ptr [r14], eax
 48 3b 63 d8  cmp  rsp, qword ptr [rbx - 0x28]
-75 10  jne  0x10b0
+75 10  jne  0x10a0
 48 c7 43 d8 00 00 00 00  mov  qword ptr [rbx - 0x28], 0
 48 c7 43 e0 00 00 00 00  mov  qword ptr [rbx - 0x20], 0
 48 83 c4 28  add  rsp, 0x28
@@ -1037,7 +1036,7 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 48 89 14 24  mov  qword ptr [rsp], rdx
 48 89 4c 24 20  mov  qword ptr [rsp + 0x20], rcx
 48 83 7b d8 00  cmp  qword ptr [rbx - 0x28], 0
-75 1b  jne  0x115d
+75 1b  jne  0x114d
 48 89 63 d8  mov  qword ptr [rbx - 0x28], rsp
 4c 8d 2d 67 00 00 00  lea  r13, [rip + 0x67]
 4c 89 6b e0  mov  qword ptr [rbx - 0x20], r13
@@ -1056,12 +1055,12 @@ f2 41 0f 10 7f 18  movsd  xmm7, qword ptr [r15 + 0x18]
 4c 89 6c 24 08  mov  qword ptr [rsp + 8], r13
 4d 8b 6f 38  mov  r13, qword ptr [r15 + 0x38]
 4c 89 2c 24  mov  qword ptr [rsp], r13
-e8 71 fc ff ff  call  0xe14
+e8 71 fc ff ff  call  0xe04
 4c 8b 74 24 40  mov  r14, qword ptr [rsp + 0x40]
 f2 41 0f 11 06  movsd  qword ptr [r14], xmm0
 48 81 c4 20 00 00 00  add  rsp, 0x20
 48 3b 63 d8  cmp  rsp, qword ptr [rbx - 0x28]
-75 10  jne  0x11ca
+75 10  jne  0x11ba
 48 c7 43 d8 00 00 00 00  mov  qword ptr [rbx - 0x28], 0
 48 c7 43 e0 00 00 00 00  mov  qword ptr [rbx - 0x20], 0
 48 83 c4 28  add  rsp, 0x28
@@ -1095,7 +1094,7 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 48 89 14 24  mov  qword ptr [rsp], rdx
 48 89 4c 24 20  mov  qword ptr [rsp + 0x20], rcx
 48 83 7b d8 00  cmp  qword ptr [rbx - 0x28], 0
-75 1b  jne  0x1279
+75 1b  jne  0x1269
 48 89 63 d8  mov  qword ptr [rbx - 0x28], rsp
 4c 8d 2d 2a 00 00 00  lea  r13, [rip + 0x2a]
 4c 89 6b e0  mov  qword ptr [rbx - 0x20], r13
@@ -1103,11 +1102,11 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 48 81 6b e8 40 42 0f 00  sub  qword ptr [rbx - 0x18], 0xf4240
 f2 41 0f 10 27  movsd  xmm4, qword ptr [r15]
 f2 41 0f 10 6f 08  movsd  xmm5, qword ptr [r15 + 8]
-e8 9f fc ff ff  call  0xf28
+e8 9f fc ff ff  call  0xf18
 4c 8b 74 24 20  mov  r14, qword ptr [rsp + 0x20]
 f2 41 0f 11 06  movsd  qword ptr [r14], xmm0
 48 3b 63 d8  cmp  rsp, qword ptr [rbx - 0x28]
-75 10  jne  0x12a9
+75 10  jne  0x1299
 48 c7 43 d8 00 00 00 00  mov  qword ptr [rbx - 0x28], 0
 48 c7 43 e0 00 00 00 00  mov  qword ptr [rbx - 0x20], 0
 48 83 c4 28  add  rsp, 0x28
@@ -1134,49 +1133,49 @@ Padding for link status table
 00 00 00 00  Total number of imported functions: 0
 
 WebAssembly Table
-b0 01 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 115c): 432
+b0 01 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 114c): 432
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-f0 01 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 1124): 496
+f0 01 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 1114): 496
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-34 02 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 10e8): 564
+34 02 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 10d8): 564
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-80 02 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 10a4): 640
+80 02 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 1094): 640
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-cc 02 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 1060): 716
+cc 02 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 1050): 716
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-18 03 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 101c): 792
+18 03 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 100c): 792
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-60 03 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: fdc): 864
+60 03 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: fcc): 864
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-b4 03 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: f90): 948
+b4 03 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: f80): 948
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-08 04 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: f44): 1032
+08 04 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: f34): 1032
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-5c 04 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: ef8): 1116
+5c 04 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: ee8): 1116
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-bc 04 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: ea0): 1212
+bc 04 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: e90): 1212
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-1c 05 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: e48): 1308
+1c 05 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: e38): 1308
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-7c 05 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: df0): 1404
+7c 05 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: de0): 1404
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-dc 05 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: d98): 1500
+dc 05 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: d88): 1500
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-44 06 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: d38): 1604
+44 06 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: d28): 1604
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-ac 06 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: cd8): 1708
+ac 06 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: cc8): 1708
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-20 07 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: c6c): 1824
+20 07 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: c5c): 1824
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-b8 07 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: bdc): 1976
+b8 07 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: bcc): 1976
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-50 08 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: b4c): 2128
+50 08 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: b3c): 2128
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-e8 08 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: abc): 2280
+e8 08 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: aac): 2280
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-94 09 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: a18): 2452
+94 09 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: a08): 2452
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-54 0a 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 960): 2644
+54 0a 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 950): 2644
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
 16 00 00 00  Number of table entries: 22
 ff ff ff ff  Wrapper function offset in binary module: 4294967295
@@ -1205,8 +1204,8 @@ ff ff ff ff  Wrapper function offset in binary module: 4294967295
 
 More Info
 00 00 00 00  Size of link data: 0
-04 14 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 5124
+f4 13 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 5108
 00 00 00 00  Stacktrace records 0, debugMode: 0
 03 00 00 00  Version of this binary module: 3
-2c 14 00 00  Module binary size (excl. this value): 5164
+1c 14 00 00  Module binary size (excl. this value): 5148
 

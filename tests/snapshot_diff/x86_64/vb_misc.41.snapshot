@@ -80,16 +80,16 @@ b8 01 00 00 00  mov  eax, 1
 83 c0 02  add  eax, 2
 bf 01 00 00 00  mov  edi, 1
 83 c7 02  add  edi, 2
-8b f7  mov  esi, edi
-41 b9 00 00 00 00  mov  r9d, 0
+be 00 00 00 00  mov  esi, 0
 48 85 ed  test  rbp, rbp
-41 0f 44 f1  cmove  esi, r9d
-83 fe 00  cmp  esi, 0
+0f 45 f7  cmovne  esi, edi
+85 f6  test  esi, esi
 89 ac 24 80 00 00 00  mov  dword ptr [rsp + 0x80], ebp
-0f 85 00 00 00 00  jne  0x1f6
+0f 85 00 00 00 00  jne  0x1f1
 48 8d a4 24 88 00 00 00  lea  rsp, [rsp + 0x88]
 c3  ret  
-50 00 00 00  Size of the function body: 80
+00 00  add  byte ptr [rax], al
+4c 00 00 00  Size of the function body: 76
 
 Initial Linear Memory Data
 00 00 00 00  Number of data segments: 0
@@ -130,8 +130,8 @@ WebAssembly Table
 
 More Info
 00 00 00 00  Size of link data: 0
-2c 02 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 556
+28 02 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 552
 00 00 00 00  Stacktrace records 0, debugMode: 0
 03 00 00 00  Version of this binary module: 3
-54 02 00 00  Module binary size (excl. this value): 596
+50 02 00 00  Module binary size (excl. this value): 592
 
