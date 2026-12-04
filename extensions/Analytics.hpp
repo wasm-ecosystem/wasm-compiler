@@ -171,7 +171,8 @@ private:
     uint32_t stat = 0U; ///< Static part of the memory used, this will stay allocated after the end of the section
   };
 
-  std::array<MemoryUsage, 12> maxCompilerMemoryUsagePerSection_ = {}; ///< MemoryUsage for each Wasm section
+  std::array<MemoryUsage, static_cast<size_t>(SectionType::PLACEHOLDER)> maxCompilerMemoryUsagePerSection_ =
+      {}; ///< MemoryUsage for each Wasm section
   MemoryUsage maxMemoryUsageForSerialization_;                        ///< MemoryUsage during serialization
 
   static constexpr size_t maxRegsPerType = 32U; ///< Maximum number of registers per type for each backend
