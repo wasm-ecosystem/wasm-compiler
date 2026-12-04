@@ -421,6 +421,9 @@ constexpr OPCodeTemplate INSERT_Dc_Da_const4_pos_width{0x000000B7U};
 constexpr OPCodeTemplate EXTR_Dc_Da_pos_width{(0x2_U32 << 21_U32) | 0x37_U32};
 /// Extract bit field unsigned instruction
 constexpr OPCodeTemplate EXTRU_Dc_Da_pos_width{(0x3_U32 << 21_U32) | 0x37_U32};
+/// OR two selected bits and write the result to bit zero
+// coverity[autosar_cpp14_m3_4_1_violation]
+constexpr OPCodeTemplate OR_T_Dc_Da_pos1_Db_pos2{(0x05_U32 << 21_U32) | 0x87_U32};
 
 /// Extract from double register instruction
 constexpr OPCodeTemplate DEXTR_Dc_Da_Db_pos{0x00000077U};
@@ -868,6 +871,9 @@ constexpr OPCodeTemplate REM64U_Ec_Ea_Eb{(0x35_U32 << 20_U32) | (0x2_U32 << 16_U
 
 /// Bitwise AND of register with unsigned constant
 constexpr OPCodeTemplate AND_Dc_Da_const9zx{(0x08_U32 << 21_U32) | 0x8F_U32};
+/// Bitwise AND with inverted immediate
+// coverity[autosar_cpp14_m3_4_1_violation]
+constexpr OPCodeTemplate ANDN_Dc_Da_const9zx{(0x0E_U32 << 21_U32) | 0x8F_U32};
 /// Bitwise AND of register with register
 constexpr OPCodeTemplate AND_Dc_Da_Db{(0x08_U32 << 20_U32) | 0x0F_U32};
 /// Bitwise AND of register with register (16b instruction)
@@ -878,6 +884,9 @@ constexpr OPCodeTemplate AND_D15_const8zx{0x0016U};
 
 /// Bitwise OR of register with unsigned constant
 constexpr OPCodeTemplate OR_Dc_Da_const9zx{(0x0A_U32 << 21_U32) | 0x8F_U32};
+/// Bitwise OR with inverted immediate
+// coverity[autosar_cpp14_m3_4_1_violation]
+constexpr OPCodeTemplate ORN_Dc_Da_const9zx{(0x0F_U32 << 21_U32) | 0x8F_U32};
 /// Bitwise OR of register with register
 constexpr OPCodeTemplate OR_Dc_Da_Db{(0x0A_U32 << 20_U32) | 0x0F_U32};
 /// Bitwise OR of register with register (16b instruction)
@@ -888,6 +897,9 @@ constexpr OPCodeTemplate OR_D15_const8zx{0x0096U};
 /// Bitwise XOR of register with unsigned constant
 // coverity[autosar_cpp14_m3_4_1_violation]
 constexpr OPCodeTemplate XOR_Dc_Da_const9zx{(0x0C_U32 << 21_U32) | 0x8F_U32};
+/// Bitwise XNOR with inverted immediate
+// coverity[autosar_cpp14_m3_4_1_violation]
+constexpr OPCodeTemplate XNOR_Dc_Da_const9zx{(0x0D_U32 << 21_U32) | 0x8F_U32};
 /// Bitwise XOR of register with register
 constexpr OPCodeTemplate XOR_Dc_Da_Db{(0x0C_U32 << 20_U32) | 0x0F_U32};
 /// Bitwise XOR of register with register (16b instruction)

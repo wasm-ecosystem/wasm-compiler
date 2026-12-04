@@ -75,18 +75,17 @@ df 05 05 00  jeq  d5, #0, #0xd4
 7b 00 f8 93  movh  d9, #0x3f80
 4b 92 01 20  cmp.f  d2, d2, d9
 8f 12 00 21  and  d2, d2, #1
-8b 02 20 22  ne  d2, d2, #0
 60 2f  mov.a  a15, d2
-0e 25  jltz  d2, #0xf4
+0e 25  jltz  d2, #0xf0
 b0 4f  add.a  a15, #4
 01 f3 30 94  ge.a  d9, a3, a15
-f6 93  jnz  d9, #0xf8
-61 ff aa ff  fcall  #0x48
+f6 93  jnz  d9, #0xf4
+61 ff ac ff  fcall  #0x48
 30 2f  add.a  a15, a2
-6f 02 06 80  jnz.t  d2, #0, #0x106
+6f 02 06 80  jnz.t  d2, #0, #0x102
 19 f2 fc ff  ld.w  d2, [a15]#-4
-1d 00 12 00  j  #0x126
-1d 00 0d 00  j  #0x120
+1d 00 12 00  j  #0x122
+1d 00 0d 00  j  #0x11c
 89 a0 78 f5  st.d  [+sp]#-8, e0
 09 f0 3b f5  ld.w  d0, [+a15]#-5
 08 41  ld.bu  d1, [a15]#4
@@ -94,13 +93,13 @@ f6 93  jnz  d9, #0xf8
 60 0f  mov.a  a15, d0
 09 a0 48 01  ld.d  e0, [sp+]#8
 00 70  fret  
-61 ff f5 ff  fcall  #0x10a
+61 ff f5 ff  fcall  #0x106
 80 f2  mov.d  d2, a15
 82 03  mov  d3, #0
 d9 aa 14 20  lea  sp, [sp]#0x94
 00 70  fret  
 00 00  nop  
-80 00 00 00  Size of the function body: 128
+7c 00 00 00  Size of the function body: 124
 
 Initial Linear Memory Data
 44 33 22 11  Data segment values, padded to 4B 
@@ -139,21 +138,21 @@ b5 a6 00 00  st.a  [sp]#0, a6
 b5 a7 14 00  st.a  [sp]#0x14, a7
 99 23 e8 ff  ld.a  a3, [a2]#-0x18
 99 2c e0 ff  ld.a  a12, [a2]#-0x20
-bd 0c 0e 80  jnz.a  a12, #0x1a0
+bd 0c 0e 80  jnz.a  a12, #0x19c
 b5 2a e0 ff  st.a  [a2]#-0x20, sp
-5d 00 02 00  jl  #0x190
+5d 00 02 00  jl  #0x18c
 d9 bb 28 00  lea  a11, [a11]#0x28
 b5 2b e4 ff  st.a  [a2]#-0x1c, a11
 4d 00 e0 ef  mfcr  d14, #0xfe00
 59 2e f0 ff  st.w  [a2]#-0x10, d14
 99 2c e0 ef  ld.a  a12, [a2]#-0x60
 01 ac 30 e4  ge.a  d14, a12, sp
-6f 0e 8b ff  jnz.t  d14, #0, #0xbe
-61 ff 82 ff  fcall  #0xb0
+6f 0e 8d ff  jnz.t  d14, #0, #0xbe
+61 ff 84 ff  fcall  #0xb0
 99 a7 14 00  ld.a  a7, [sp]#0x14
 89 72 40 09  st.d  [a7]#0, e2
 99 2c e0 ff  ld.a  a12, [a2]#-0x20
-7d ca 07 80  jne.a  sp, a12, #0x1ca
+7d ca 07 80  jne.a  sp, a12, #0x1c6
 82 0f  mov  d15, #0
 59 2f e0 ff  st.w  [a2]#-0x20, d15
 59 2f e4 ff  st.w  [a2]#-0x1c, d15
@@ -179,8 +178,8 @@ WebAssembly Table
 
 More Info
 00 00 00 00  Size of link data: 0
-ff ff ff ff  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 209): 4294967295
+ff ff ff ff  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 205): 4294967295
 00 00 00 00  Stacktrace records 0, debugMode: 0
 03 00 00 00  Version of this binary module: 3
-14 02 00 00  Module binary size (excl. this value): 532
+10 02 00 00  Module binary size (excl. this value): 528
 

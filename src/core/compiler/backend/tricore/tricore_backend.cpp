@@ -2953,31 +2953,45 @@ void Backend::emitMoveImpl(VariableStorage const &dstStorage, VariableStorage co
   }
 }
 
-StackElement Backend::emitSelectImm(OPCodeTemplate const opCode, bool const is64, StackElement &regElement, StackElement const &immElement,
-                                    REG const condReg, StackElement const *const targetHint, RegAllocTracker &regAllocTracker) {
+StackElement Backend::emitSelectImm(OPCodeTemplate const opCode, bool const is64, StackElement const &regElement, StackElement const &immElement,
+                                    REG const condReg, StackElement const *const targetHint) {
+  uint64_t rawImmediate{0U};
   if (!is64) {
-    int32_t const immValue{bit_cast<int32_t>(immElement.data.constUnion.u32)};
+    if (immElement.type == StackType::CONSTANT_I32) {
+      rawImmediate = immElement.data.constUnion.u32;
+    } else if (immElement.type == StackType::CONSTANT_F32) {
+      rawImmediate = immElement.data.constUnion.rawF32();
+    } else {
+      return StackElement::invalid();
+    }
+
+    int32_t const immValue{bit_cast<int32_t>(static_cast<uint32_t>(rawImmediate))};
     SignedInRangeCheck<9U> const rangeCheck{SignedInRangeCheck<9U>::check(immValue)};
     if (rangeCheck.inRange()) {
-      REG const targetReg{common_.liftToRegInPlaceProt(regElement, true, targetHint, regAllocTracker).reg};
-      as_.INSTR(opCode).setDc(targetReg).setDa(targetReg).setConst9sx(rangeCheck.safeInt()).setDd(condReg)();
-      return regElement;
+      Assembler::PreparedArgs const prep{
+          as_.loadArgsToRegsAndPrepDest(moduleInfo_.getMachineType(&regElement), &regElement, nullptr, targetHint, mask(condReg, false))};
+      as_.INSTR(opCode).setDc(prep.dest.reg).setDa(prep.arg0.reg).setConst9sx(rangeCheck.safeInt()).setDd(condReg)();
+      return prep.dest.elem;
     }
   } else {
-    int32_t const immValueLow{bit_cast<int32_t>(static_cast<uint32_t>(immElement.data.constUnion.u64))};
-    int32_t const immValueHigh{bit_cast<int32_t>(static_cast<uint32_t>(immElement.data.constUnion.u64 >> 32LLU))};
+    if (immElement.type == StackType::CONSTANT_I64) {
+      rawImmediate = immElement.data.constUnion.u64;
+    } else if (immElement.type == StackType::CONSTANT_F64) {
+      rawImmediate = immElement.data.constUnion.rawF64();
+    } else {
+      return StackElement::invalid();
+    }
 
+    int32_t const immValueLow{bit_cast<int32_t>(static_cast<uint32_t>(rawImmediate))};
+    int32_t const immValueHigh{bit_cast<int32_t>(static_cast<uint32_t>(rawImmediate >> 32LLU))};
     SignedInRangeCheck<9U> const rangeCheckLow{SignedInRangeCheck<9U>::check(immValueLow)};
     SignedInRangeCheck<9U> const rangeCheckHigh{SignedInRangeCheck<9U>::check(immValueHigh)};
     if (rangeCheckLow.inRange() && rangeCheckHigh.inRange()) {
-      REG const targetReg{common_.liftToRegInPlaceProt(regElement, true, targetHint, regAllocTracker).reg};
-      as_.INSTR(opCode).setDc(targetReg).setDa(targetReg).setConst9sx(rangeCheckLow.safeInt()).setDd(condReg)();
-      as_.INSTR(opCode)
-          .setDc(RegUtil::getOtherExtReg(targetReg))
-          .setDa(RegUtil::getOtherExtReg(targetReg))
-          .setConst9sx(rangeCheckHigh.safeInt())
-          .setDd(condReg)();
-      return regElement;
+      Assembler::PreparedArgs const prep{
+          as_.loadArgsToRegsAndPrepDest(moduleInfo_.getMachineType(&regElement), &regElement, nullptr, targetHint, mask(condReg, false))};
+      as_.INSTR(opCode).setDc(prep.dest.reg).setDa(prep.arg0.reg).setConst9sx(rangeCheckLow.safeInt()).setDd(condReg)();
+      as_.INSTR(opCode).setDc(prep.dest.secReg).setDa(prep.arg0.secReg).setConst9sx(rangeCheckHigh.safeInt()).setDd(condReg)();
+      return prep.dest.elem;
     }
   }
   return StackElement::invalid();
@@ -2994,12 +3008,12 @@ StackElement Backend::emitSelect(StackElement &truthyResult, StackElement &falsy
 
   StackElement targetElement{StackElement::invalid()};
 
-  if ((falsyResult.type == StackType::CONSTANT_I32) || (falsyResult.type == StackType::CONSTANT_I64)) {
-    targetElement = emitSelectImm(SEL_Dc_Da_Dd_const9sx, is64, truthyResult, falsyResult, condReg.reg, targetHint, regAllocTracker);
-  } else if ((truthyResult.type == StackType::CONSTANT_I32) || (truthyResult.type == StackType::CONSTANT_I64)) {
-    targetElement = emitSelectImm(SELN_Dc_Da_Dd_const9sx, is64, falsyResult, truthyResult, condReg.reg, targetHint, regAllocTracker);
+  if (falsyResult.getBaseType() == StackType::CONSTANT) {
+    targetElement = emitSelectImm(SEL_Dc_Da_Dd_const9sx, is64, truthyResult, falsyResult, condReg.reg, targetHint);
+  } else if (truthyResult.getBaseType() == StackType::CONSTANT) {
+    targetElement = emitSelectImm(SELN_Dc_Da_Dd_const9sx, is64, falsyResult, truthyResult, condReg.reg, targetHint);
   } else {
-    // pass
+    static_cast<void>(0);
   }
   if (targetElement.type != StackType::INVALID) {
     /// imm value can be encoded in instruction
@@ -3568,17 +3582,46 @@ StackElement Backend::emitDeferredAction(OPCode const opcode, StackElement *cons
       return StackElement::scratchReg(targetReg, StackType::SCRATCHREGISTER_I32);
     }
     case OPCode::I32_AND:
-    case OPCode::I32_OR: {
+    case OPCode::I32_OR:
+    case OPCode::I32_XOR: {
+      StackElement const *constantElement{nullptr};
+      StackElement const *registerElement{nullptr};
+      if (arg0Ptr->type == StackType::CONSTANT_I32) {
+        constantElement = arg0Ptr;
+        registerElement = arg1Ptr;
+      } else if (arg1Ptr->type == StackType::CONSTANT_I32) {
+        constantElement = arg1Ptr;
+        registerElement = arg0Ptr;
+      } else {
+        static_cast<void>(0);
+      }
+
+      if ((constantElement != nullptr) && (registerElement->getBaseType() != StackType::CONSTANT)) {
+        uint32_t const complement{constantElement->data.constUnion.u32 ^ 0xFF'FF'FF'FFU};
+        UnsignedInRangeCheck<9U> const complementInRange{UnsignedInRangeCheck<9U>::check(complement)};
+        if (complementInRange.inRange()) {
+          Assembler::PreparedArgs const prep{as_.loadArgsToRegsAndPrepDest(MachineType::I32, registerElement, nullptr, targetHint)};
+          // coverity[autosar_cpp14_a8_5_2_violation]
+          constexpr auto complementOps = make_array(ANDN_Dc_Da_const9zx, ORN_Dc_Da_const9zx, XNOR_Dc_Da_const9zx);
+          as_.INSTR(complementOps[static_cast<uint32_t>(opcode) - static_cast<uint32_t>(OPCode::I32_AND)])
+              .setDc(prep.dest.reg)
+              .setDa(prep.arg0.reg)
+              .setConst9zx(complementInRange.safeInt())();
+          return prep.dest.elem;
+        }
+      }
+
+      if (opcode == OPCode::I32_XOR) {
+        // coverity[autosar_cpp14_a8_5_2_violation]
+        constexpr auto ops = make_array(I__XOR_Da_Db, I__XOR_Dc_Da_const9zx, I__XOR_Dc_Da_Db);
+        return as_.selectInstr(ops, arg0Ptr, arg1Ptr, targetHint, RegMask::none());
+      }
+
       // coverity[autosar_cpp14_a8_5_2_violation]
       constexpr auto ops = make_array(make_array(I__AND_D15_const8zx, I__AND_Da_Db, I__AND_Dc_Da_Db, I__AND_Dc_Da_const9zx),
                                       make_array(I__OR_D15_const8zx, I__OR_Da_Db, I__OR_Dc_Da_Db, I__OR_Dc_Da_const9zx));
       return as_.selectInstr(ops[static_cast<uint32_t>(opcode) - static_cast<uint32_t>(OPCode::I32_AND)], arg0Ptr, arg1Ptr, targetHint,
                              RegMask::none());
-    }
-    case OPCode::I32_XOR: {
-      // coverity[autosar_cpp14_a8_5_2_violation]
-      constexpr auto ops = make_array(I__XOR_Da_Db, I__XOR_Dc_Da_const9zx, I__XOR_Dc_Da_Db);
-      return as_.selectInstr(ops, arg0Ptr, arg1Ptr, targetHint, RegMask::none());
     }
     case OPCode::I32_SHL:
     case OPCode::I32_SHR_S:
@@ -5014,14 +5057,9 @@ RegElement Backend::emitComparisonImpl(OPCode const opcode, StackElement const *
   case OPCode::F64_LE:
   case OPCode::F64_GE: {
     bool const isf32{opcode <= OPCode::F32_GE};
-    // coverity[autosar_cpp14_a8_5_2_violation]
-    constexpr auto cmpFlags =
-        make_array(SafeUInt<9U>::fromConst<static_cast<uint32_t>(CMPFFLAGS::EQ)>(),
-                   SafeUInt<9U>::fromConst<static_cast<uint32_t>(CMPFFLAGS::LT) | static_cast<uint32_t>(CMPFFLAGS::GT) |
-                                           static_cast<uint32_t>(CMPFFLAGS::UNORD)>(),
-                   SafeUInt<9U>::fromConst<static_cast<uint32_t>(CMPFFLAGS::LT)>(), SafeUInt<9U>::fromConst<static_cast<uint32_t>(CMPFFLAGS::GT)>(),
-                   SafeUInt<9U>::fromConst<static_cast<uint32_t>(CMPFFLAGS::LT) | static_cast<uint32_t>(CMPFFLAGS::EQ)>(),
-                   SafeUInt<9U>::fromConst<static_cast<uint32_t>(CMPFFLAGS::GT) | static_cast<uint32_t>(CMPFFLAGS::EQ)>());
+    constexpr SafeUInt<9U> cmpNeFlags{SafeUInt<9U>::fromConst<static_cast<uint32_t>(CMPFFLAGS::LT) | static_cast<uint32_t>(CMPFFLAGS::GT) |
+                                                              static_cast<uint32_t>(CMPFFLAGS::UNORD)>()};
+    constexpr SafeUInt<9U> cmpLtFlags{SafeUInt<9U>::fromConst<static_cast<uint32_t>(CMPFFLAGS::LT)>()};
 
     Assembler::PreparedArgs const prep{as_.loadArgsToRegsAndPrepDest(MachineType::I32, arg0Ptr, arg1Ptr, targetHint)};
     if (isf32) {
@@ -5030,9 +5068,60 @@ RegElement Backend::emitComparisonImpl(OPCode const opcode, StackElement const *
     } else {
       as_.INSTR(CMPDF_Dc_Ea_Eb).setDc(prep.dest.reg).setEa(prep.arg0.reg).setEb(prep.arg1.reg)();
     }
-    SafeUInt<9> const immCond{cmpFlags[(static_cast<size_t>(opcode) - static_cast<size_t>(OPCode::F32_EQ)) % cmpFlags.size()]};
-    as_.andWordDcDaConst9zx(prep.dest.reg, prep.dest.reg, immCond);
-    as_.INSTR(NE_Dc_Da_const9sx).setDc(prep.dest.reg).setDa(prep.dest.reg).setConst9sx(SafeInt<9>::fromConst<0>())();
+    switch (opcode) {
+    case OPCode::F32_EQ:
+    case OPCode::F64_EQ: {
+      as_.INSTR(EXTRU_Dc_Da_pos_width)
+          .setDc(prep.dest.reg)
+          .setDa(prep.dest.reg)
+          .setPos(SafeUInt<5U>::fromConst<1U>())
+          .setWidth(SafeUInt<5U>::fromConst<1U>())();
+      break;
+    }
+    case OPCode::F32_NE:
+    case OPCode::F64_NE: {
+      as_.andWordDcDaConst9zx(prep.dest.reg, prep.dest.reg, cmpNeFlags);
+      as_.INSTR(NE_Dc_Da_const9sx).setDc(prep.dest.reg).setDa(prep.dest.reg).setConst9sx(SafeInt<9>::fromConst<0>())();
+      break;
+    }
+    case OPCode::F32_LT:
+    case OPCode::F64_LT: {
+      as_.andWordDcDaConst9zx(prep.dest.reg, prep.dest.reg, cmpLtFlags);
+      break;
+    }
+    case OPCode::F32_GT:
+    case OPCode::F64_GT: {
+      as_.INSTR(EXTRU_Dc_Da_pos_width)
+          .setDc(prep.dest.reg)
+          .setDa(prep.dest.reg)
+          .setPos(SafeUInt<5U>::fromConst<2U>())
+          .setWidth(SafeUInt<5U>::fromConst<1U>())();
+      break;
+    }
+    case OPCode::F32_LE:
+    case OPCode::F64_LE: {
+      as_.INSTR(OR_T_Dc_Da_pos1_Db_pos2)
+          .setDc(prep.dest.reg)
+          .setDa(prep.dest.reg)
+          .setPos1(SafeUInt<5U>::fromConst<0U>())
+          .setDb(prep.dest.reg)
+          .setPos2(SafeUInt<5U>::fromConst<1U>())();
+      break;
+    }
+    case OPCode::F32_GE:
+    case OPCode::F64_GE: {
+      as_.INSTR(OR_T_Dc_Da_pos1_Db_pos2)
+          .setDc(prep.dest.reg)
+          .setDa(prep.dest.reg)
+          .setPos1(SafeUInt<5U>::fromConst<2U>())
+          .setDb(prep.dest.reg)
+          .setPos2(SafeUInt<5U>::fromConst<1U>())();
+      break;
+    }
+    default: {
+      UNREACHABLE(static_cast<void>(0), "Invalid floating point comparison opcode");
+    }
+    }
     return {prep.dest.elem, prep.dest.reg};
   }
   // GCOVR_EXCL_START
@@ -5078,6 +5167,25 @@ void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCon
 
   if (targetBlockElem != nullptr) {
     // Targeting a block, loop or ifblock
+    // For a conditional loop back-edge in the same stack frame, use one disp15sx2 branch when its
+    // backward distance is aligned and in range. Otherwise, the fallback below emits a conditional
+    // branch around a long jump, using two branch instructions.
+    if (((branchCond != BC::UNCONDITIONAL) && (targetBlockElem->type == StackType::LOOP)) &&
+        (targetBlockElem->data.blockInfo.entryStackFrameSize == moduleInfo_.fnc.stackFrameSize)) {
+      uint32_t const loopStart{targetBlockElem->data.blockInfo.binaryPosition.loopStartOffset};
+      size_t const loopStartPos{static_cast<size_t>(loopStart)};
+      size_t const currentPos{output_.size()};
+      if (loopStartPos <= currentPos) {
+        size_t const backwardDistance{currentPos - loopStartPos};
+        if ((backwardDistance <= 0x8000U) && ((backwardDistance % 2U) == 0U)) {
+          OPCodeTemplate const directJmpInstr{(effectiveBC == moduleInfo_.lastBC) ? JNZA_Aa_disp15sx2 : JZA_Aa_disp15sx2};
+          RelPatchObj const branchObj{as_.INSTR(directJmpInstr).setAa(WasmABI::REGS::cmpRes).prepJmp()};
+          branchObj.linkToBinaryPos(loopStart);
+          return;
+        }
+      }
+    }
+
     if (branchCond == BC::UNCONDITIONAL) {
       as_.setStackFrameSize(targetBlockElem->data.blockInfo.entryStackFrameSize, true);
       RelPatchObj const branchObj{as_.INSTR(J_disp24sx2).prepJmp()};

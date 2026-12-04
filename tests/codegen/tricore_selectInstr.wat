@@ -117,11 +117,11 @@
 
   ;; CHECK-LABEL: Function[12] Body
   (func (param i32 i32 i32 i32 i32 i32 i32 i32)
-    i32.const -1
+    i32.const -513
     local.get 7
     i32.xor
     ;; TRICORE: ld.w  d15, [sp]#0xc8
-    ;; TRICORE-NEXT: mov d13, #-1
+    ;; TRICORE-NEXT: mov d13, #-0x201
     ;; TRICORE-NEXT: xor d13, d15
     i32.load
     drop
@@ -129,11 +129,11 @@
 
   ;; CHECK-LABEL: Function[13] Body
   (func (param i32 i32 i32 i32 i32 i32 i32 i32)
-    i32.const -1
+    i32.const -513
     local.get 7
     i32.xor
     ;; TRICORE: ld.w  d15, [sp]#0xc8
-    ;; TRICORE-NEXT: mov d13, #-1
+    ;; TRICORE-NEXT: mov d13, #-0x201
     ;; TRICORE-NEXT: xor d13, d15
     i32.load
     drop
@@ -141,11 +141,11 @@
 
   ;; CHECK-LABEL: Function[14] Body
   (func (param i32 i32 i32 i32 i32 i32 i32 i32)
-    i32.const -1
+    i32.const -513
     local.get 7
     i32.xor
     ;; TRICORE: ld.w  d15, [sp]#0xc8
-    ;; TRICORE-NEXT: mov d13, #-1
+    ;; TRICORE-NEXT: mov d13, #-0x201
     ;; TRICORE-NEXT: xor d13, d15
     i32.load
     drop

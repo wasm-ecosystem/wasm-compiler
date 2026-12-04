@@ -54,17 +54,16 @@ d9 aa 38 10  lea  sp, [sp]#0x78
 7b 00 f8 83  movh  d8, #0x3f80
 7b 00 00 94  movh  d9, #0x4000
 4b 98 01 60  cmp.f  d6, d8, d9
-8f 66 00 61  and  d6, d6, #6
-8b 06 20 62  ne  d6, d6, #0
+87 66 a2 60  or.t  d6, d6, #2, d6, #1
 60 6e  mov.a  a14, d6
-bd 0e 05 00  jz.a  a14, #0xbe
+bd 0e 05 00  jz.a  a14, #0xba
 20 78  sub.a  sp, #0x78
-1d 00 03 00  j  #0xc0
+1d 00 03 00  j  #0xbc
 20 78  sub.a  sp, #0x78
 d9 aa 04 20  lea  sp, [sp]#0x84
 00 70  fret  
 00 00  nop  
-50 00 00 00  Size of the function body: 80
+4c 00 00 00  Size of the function body: 76
 
 Initial Linear Memory Data
 00 00 00 00  Number of data segments: 0
@@ -105,8 +104,8 @@ WebAssembly Table
 
 More Info
 00 00 00 00  Size of link data: 0
-ff ff ff ff  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 111): 4294967295
+ff ff ff ff  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 10d): 4294967295
 00 00 00 00  Stacktrace records 0, debugMode: 0
 03 00 00 00  Version of this binary module: 3
-1c 01 00 00  Module binary size (excl. this value): 284
+18 01 00 00  Module binary size (excl. this value): 280
 

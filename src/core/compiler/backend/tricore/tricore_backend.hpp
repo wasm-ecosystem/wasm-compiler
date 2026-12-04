@@ -902,11 +902,9 @@ private:
   /// @param immElement stack element which will be be encoded as imm
   /// @param condReg condition register
   /// @param targetHint target hint
-  /// @param regAllocTracker A tracker to track the protected register mask which prevents the registers which
-  /// correspond to the set bits in the mask from being modified
   /// @return regElement if imm in range, invalid element if imm out of range
-  StackElement emitSelectImm(OPCodeTemplate const opCode, bool const is64, StackElement &regElement, StackElement const &immElement,
-                             REG const condReg, StackElement const *const targetHint, RegAllocTracker &regAllocTracker);
+  StackElement emitSelectImm(OPCodeTemplate const opCode, bool const is64, StackElement const &regElement, StackElement const &immElement,
+                             REG const condReg, StackElement const *const targetHint);
 
   /// @brief emit instruction of eq/ne a i64 value with imm
   /// @param opcode opcode, can be eq or ne
