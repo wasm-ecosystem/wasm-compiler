@@ -24,11 +24,15 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <iterator>
+#include <optional>
 #include <random>
 #include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
+
+#include "FuzzTools.hpp"
 
 #include "src/WasmModule/WasmModule.hpp"
 #include "src/core/common/VbExceptions.hpp"
@@ -65,11 +69,11 @@ int64_t timeTakenGeneratingBinary = 0;
 int64_t timeTakenGeneratingReferenceOutput = 0;
 int64_t timeTakenExecutingVB = 0;
 
-struct FuzzPaths {
-  fs::path fuzzWasmFilePath;
-  fs::path referenceOutputFilePath;
+struct FuzzData {
+  std::vector<uint8_t> bytecode;
+  FuzzTools::ReferenceOutput referenceOutput;
 };
-FuzzPaths fuzzPaths;
+FuzzData fuzzData;
 
 struct ExpectedData {
   std::string type;
@@ -81,55 +85,56 @@ struct ExpectedData {
 
 } // namespace
 
-void generateBinary(fs::path const seedFilePath, fs::path const fuzzWasmFilePath) {
-  std::ostringstream shellCommandGenerate;
-  shellCommandGenerate << "wasm-opt " << seedFilePath.string()
-                       << " -ttf --enable-multivalue --enable-tail-call --enable-bulk-memory-opt  -O2 --denan -o " << fuzzWasmFilePath.string();
-  int const res = system(shellCommandGenerate.str().c_str());
-
-  if (res == -1) {
-    std::cout << "run command failed: " << shellCommandGenerate.str() << std::endl;
-    std::exit(-1);
+void generateBinary() {
+  try {
+    fuzzData.bytecode = FuzzTools::generateBinary(seed);
+  } catch (FuzzTools::Error const &error) {
+    std::cerr << "Binaryen generation failed: " << error.what() << std::endl;
+    std::exit(EXIT_FAILURE);
   }
-  fuzzPaths.fuzzWasmFilePath = fuzzWasmFilePath;
 }
 
-void generateReferenceOutput(fs::path const fuzzWasmFilePath, fs::path const referenceOutputFilePath) {
-  std::ostringstream shellCommandReferenceRun;
-  shellCommandReferenceRun << "wasm-interp" << " --run-all-exports --dummy-import-func " << fuzzWasmFilePath.string() << " > "
-                           << referenceOutputFilePath.string();
-  int const res = system(shellCommandReferenceRun.str().c_str());
-
-  if (res == -1) {
-    std::cout << "run command failed: " << shellCommandReferenceRun.str() << std::endl;
-    std::exit(-1);
+void generateReferenceOutput() {
+  try {
+    fuzzData.referenceOutput = FuzzTools::generateReferenceOutput(fuzzData.bytecode);
+  } catch (FuzzTools::Error const &error) {
+    std::cerr << "WABT reference execution failed: " << error.what() << std::endl;
+    std::exit(EXIT_FAILURE);
   }
-  fuzzPaths.referenceOutputFilePath = referenceOutputFilePath;
+}
+
+static void saveWasmFile(fs::path const &path, std::vector<uint8_t> const &bytecode) {
+  std::ofstream output{path, std::ios::binary};
+  output.write(vb::pCast<char const *>(bytecode.data()), static_cast<std::streamsize>(bytecode.size()));
+  output.close();
+  if (!output) {
+    std::cerr << "Cannot write Wasm report: " << path << std::endl;
+    std::exit(EXIT_FAILURE);
+  }
 }
 
 void generate() {
-  fs::path const seedFilePath = tempDirPath / "seed.txt";
-
-  std::ofstream out = std::ofstream(seedFilePath.string());
-  out << seed;
-  out.close();
-
-  fs::path const fuzzWasmFilePath = tempDirPath / "fuzz.wasm";
   auto const binaryClockStart = std::chrono::system_clock::now();
-  generateBinary(seedFilePath, fuzzWasmFilePath);
+  generateBinary();
+  saveWasmFile(tempDirPath / "fuzz.wasm", fuzzData.bytecode);
   timeTakenGeneratingBinary += std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now() - binaryClockStart).count();
 
   auto const referenceClockStart = std::chrono::system_clock::now();
-  fs::path const referenceOutputFilePath = tempDirPath / "refOut.txt";
-  generateReferenceOutput(fuzzWasmFilePath, referenceOutputFilePath);
+  generateReferenceOutput();
   timeTakenGeneratingReferenceOutput +=
       std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now() - referenceClockStart).count();
 }
 
-static std::vector<uint8_t> loadWasmFile(char const *path) {
+static std::vector<uint8_t> loadWasmFile(fs::path const &path) {
   std::ifstream jobStream{path, std::ios::binary};
-  assert(jobStream.good());
-  return std::vector<uint8_t>{std::istreambuf_iterator<char>{jobStream}, {}};
+  if (!jobStream) {
+    throw std::runtime_error("Cannot open Wasm file: " + path.string());
+  }
+  std::vector<uint8_t> bytecode{std::istreambuf_iterator<char>{jobStream}, {}};
+  if (jobStream.bad()) {
+    throw std::runtime_error("Cannot read Wasm file: " + path.string());
+  }
+  return bytecode;
 }
 
 void executionFailed() {
@@ -159,7 +164,7 @@ void executionFailed() {
     newFileName = "fuzz_" + std::to_string(i) + ".wasm";
   }
   if (!isExitOnFirstError) {
-    fs::copy_file(fuzzPaths.fuzzWasmFilePath, failedModulesDirectory / newFileName);
+    saveWasmFile(failedModulesDirectory / newFileName, fuzzData.bytecode);
   }
 
   std::ofstream file;
@@ -231,9 +236,9 @@ void logF64(double value, void *const ctx) {
   logValueImpl(value, "f64");
 }
 
-void callExport(uint32_t param1, void *const ctx) {
+void callExport(uint32_t param1, uint32_t flags, void *const ctx) {
   static_cast<void>(ctx);
-  std::string const actualLine = "called host fuzzing-support.call-export(i32:" + std::to_string(param1) + ") =>";
+  std::string const actualLine = "called host fuzzing-support.call-export(i32:" + std::to_string(param1) + ", i32:" + std::to_string(flags) + ") =>";
   validateAndLogCall(actualLine, "call-export");
 }
 
@@ -254,7 +259,7 @@ uint32_t callExportCatch(uint32_t param1, void *const ctx) {
 } // namespace FuzzingSupport
 
 void fuzz() {
-  std::vector<uint8_t> const bytecode = loadWasmFile(fuzzPaths.fuzzWasmFilePath.string().c_str());
+  std::vector<uint8_t> const &bytecode = fuzzData.bytecode;
 
   const auto staticallyLinkedSymbols = vb::make_array(
       DYNAMIC_LINK("fuzzing-support", "log-i32", FuzzingSupport::logI32), DYNAMIC_LINK("fuzzing-support", "log-i64", FuzzingSupport::logI64),
@@ -269,7 +274,8 @@ void fuzz() {
 #else
   highRegisterPressure = false;
 #endif
-  std::ifstream refOutput = std::ifstream(fuzzPaths.referenceOutputFilePath.string());
+  std::istringstream refOutput{fuzzData.referenceOutput.text};
+  std::optional<std::string> const &expectedStartTrap = fuzzData.referenceOutput.startTrap;
 
   auto const executionClockStart = std::chrono::system_clock::now();
   try {
@@ -278,20 +284,38 @@ void fuzz() {
     vb::WasmModule::CompileResult const compileResult = wasmModule.compile(bytecodeSpan, symbolSpan, highRegisterPressure);
 
     wasmModule.initFromCompiledBinary(compileResult.getModule().span(), symbolSpan, compileResult.getDebugSymbol().span());
-    if (!reproduceWithModule) {
-      generate();
-    }
-
     if (isLogDetails) {
       std::cout << "Executing module with seed: " << seed << "\n";
     }
 
     // Create runtime
-    fuzzPaths.fuzzWasmFilePath = fs::canonical(fuzzPaths.fuzzWasmFilePath);
     uint8_t const *const stackTop{vb::pCast<uint8_t const *>(vb::getStackTop())};
-    wasmModule.start(stackTop);
 
-    for (std::string line; getline(refOutput, line);) {
+    // Start callbacks precede export callbacks in the reference output.
+    std::string line;
+    bool hasReferenceLine = static_cast<bool>(getline(refOutput, line));
+    while (hasReferenceLine && line.find("called host", 0) == 0) {
+      deferredLines.push_back(line);
+      hasReferenceLine = static_cast<bool>(getline(refOutput, line));
+    }
+    bool startTrapped = false;
+    try {
+      wasmModule.start(stackTop);
+    } catch (vb::TrapException const &trapException) {
+      if (!expectedStartTrap || trapException.getTrapCode() == vb::TrapCode::STACKFENCEBREACHED) {
+        throw;
+      }
+      startTrapped = true;
+    }
+    if (expectedStartTrap && !startTrapped) {
+      std::cout << "Start trap expected (" << *expectedStartTrap << "), but did not occur.\n";
+      executionFailed();
+    }
+    if (isLogDetails && startTrapped) {
+      std::cout << "start() => error: " << *expectedStartTrap << "\n";
+    }
+
+    for (; hasReferenceLine; hasReferenceLine = static_cast<bool>(getline(refOutput, line))) {
       if (next) {
         next = false;
         break;
@@ -411,6 +435,10 @@ void fuzz() {
         }
       }
     }
+    if (!hasReferenceLine && !next && !deferredLines.empty()) {
+      std::cout << "Non-consumed lines in buffer. Exiting.\n";
+      executionFailed();
+    }
   } catch (vb::ImplementationLimitationException const &implementationLimitationException) {
     // skip due to implement limitation
     std::cout << "WARN: " << implementationLimitationException.what() << "\n";
@@ -429,6 +457,7 @@ void fuzz() {
     executionFailed();
   }
   deferredLines.clear();
+  next = false;
 
   timeTakenExecutingVB += std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now() - executionClockStart).count();
 }
@@ -512,20 +541,16 @@ int main(int argc, char *argv[]) {
         std::cerr << "Input file must be a .wasm or .wat file" << std::endl;
         std::exit(-1);
       }
-      fs::path const refOutDir = fs::temp_directory_path() / "vb_fuzz_reproduce";
-      create_directory(refOutDir);
-      fuzzPaths.fuzzWasmFilePath = wasmFilePath;
-      fs::path const referenceOutputFilePath{refOutDir / "refOut.txt"};
-      generateReferenceOutput(fuzzPaths.fuzzWasmFilePath, referenceOutputFilePath);
+      fuzzData.bytecode = loadWasmFile(wasmFilePath);
+      generateReferenceOutput();
       fuzz();
       return 0;
     } else if (fs::is_directory(tempDirPath)) {
-      fs::path const referenceOutputFilePath{fs::temp_directory_path() / "refOut.txt"};
       for (const fs::directory_entry &entry : fs::directory_iterator(tempDirPath)) {
         if (entry.path().extension() == ".wasm") {
-          fuzzPaths.fuzzWasmFilePath = entry.path();
-          std::cout << "\nStarting fuzzer with fuzzAssets: " << fuzzPaths.fuzzWasmFilePath << "\n" << std::endl;
-          generateReferenceOutput(fuzzPaths.fuzzWasmFilePath, referenceOutputFilePath);
+          fuzzData.bytecode = loadWasmFile(entry.path());
+          std::cout << "\nStarting fuzzer with fuzzAssets: " << entry.path() << "\n" << std::endl;
+          generateReferenceOutput();
           fuzz();
         }
       }

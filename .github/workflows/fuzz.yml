@@ -3,7 +3,7 @@ name: Fuzz
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 21 * * *"
+    - cron: "0 19,22 * * *" # 03:00 and 06:00 UTC+8
 
 env:
   upload_script: |
@@ -66,7 +66,6 @@ jobs:
       max-parallel: 16
       matrix:
         branch: ${{ fromJSON(needs.resolve-branches.outputs.branch_matrix) }}
-        build_type: ["-DCMAKE_BUILD_TYPE=Debug", "-DCMAKE_BUILD_TYPE=Release"]
         reg_mode: ["-DVB_FORCE_HIGH_REGISTER_PRESSURE", ""]
         active_mode:
           [
@@ -95,8 +94,7 @@ jobs:
       - uses: ./.github/actions/fuzz-unix
         id: fuzz
         with:
-          timeout: 3600
-          cmake_flags: ${{ matrix.build_type }}
+          timeout: 7200
           cpp_flags: ${{ matrix.reg_mode }} ${{ matrix.active_mode }}
       - uses: actions/github-script@v7
         if: failure()
@@ -132,7 +130,7 @@ jobs:
       - uses: ./.github/actions/fuzz-qemu
         id: fuzz
         with:
-          timeout: 3600
+          timeout: 7200
           cpp_flags: ${{ matrix.reg_mode }}
       - uses: actions/github-script@v7
         if: failure()

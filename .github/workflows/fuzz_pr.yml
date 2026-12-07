@@ -41,12 +41,10 @@ jobs:
         if: matrix.runner != 'ubuntu-latest'
       - uses: ./.github/actions/fuzz-assets
         with:
-          cmake_flags: -DCMAKE_BUILD_TYPE=Debug
           cpp_flags: ${{ matrix.flags }}
       - uses: ./.github/actions/fuzz-unix
         with:
           timeout: 900
-          cmake_flags: -DCMAKE_BUILD_TYPE=Debug
           cpp_flags: ${{ matrix.flags }}
 
   qemu-fuzz:

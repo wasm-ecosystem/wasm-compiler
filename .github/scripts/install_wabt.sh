@@ -58,3 +58,7 @@ if [ -n "${GITHUB_PATH:-}" ]; then
   fi
   echo "$TARGET_PATH" >> "$GITHUB_PATH"
 fi
+
+if [ -n "${GITHUB_ENV:-}" ]; then
+  echo "CMAKE_PREFIX_PATH=$PWD/wabt${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}" >> "$GITHUB_ENV"
+fi

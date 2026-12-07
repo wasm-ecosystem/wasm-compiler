@@ -8,8 +8,8 @@
 ### Install Dependencies
 
 - python3
-- wabt@1.0.42: https://github.com/WebAssembly/wabt/releases/download/1.0.42/, add build_target_dir to PATH
-- binaryen@122: https://github.com/WebAssembly/binaryen/releases/download/version_122, add build_target_dir to PATH
+- wabt@1.0.42: https://github.com/WebAssembly/wabt/releases/download/1.0.42/
+- binaryen@134: use the prebuilt [version_134.a release](https://github.com/WebAssembly/binaryen/releases/tag/version_134.a)
 
 ### Build Spectest
 

@@ -69,6 +69,7 @@ class FuzzModuleManager:
                     "--enable-bulk-memory-opt",
                     "--denan",
                     "-O2",
+                    "--remove-start",
                     "-o",
                     self.__targetWasmPath,
                 ],

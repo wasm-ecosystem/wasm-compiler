@@ -19,6 +19,7 @@ option(ENABLE_CLANG_TIDY "Enable clang-tidy static analysis" OFF)
 option(ENABLE_WERROR "Treat warnings as errors in clang-tidy" OFF)
 option(ENABLE_SANITIZE "Enable address, undefined, and pointer-compare sanitizers" OFF)
 option(ENABLE_COVERAGE "Enable code coverage flags" OFF)
+option(VB_ENABLE_ASSERTIONS "Enable assertions in optimized builds" OFF)
 
 # dev features
 option(ENABLE_BINDING "Enable Python binding and related features" OFF)
@@ -175,6 +176,14 @@ else()
 	if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 		# using regular Clang or AppleClang
 		set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-unknown-warning-option")
+	endif()
+endif()
+
+if(VB_ENABLE_ASSERTIONS)
+	if(MSVC)
+		add_compile_options(/UNDEBUG)
+	else()
+		add_compile_options(-UNDEBUG)
 	endif()
 endif()
 

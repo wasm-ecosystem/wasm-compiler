@@ -1,22 +1,18 @@
 project(vb_fuzz)
-file(GLOB SRC_FILES *.cpp)
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
+find_package(Binaryen REQUIRED)
+find_package(wabt 1.0.42 EXACT CONFIG REQUIRED)
 
-add_executable(${PROJECT_NAME} ${SRC_FILES})
+add_executable(${PROJECT_NAME} EXCLUDE_FROM_ALL main.cpp FuzzTools.cpp)
 
 target_link_libraries(${PROJECT_NAME}
 	vb_libWasmModule
+	Binaryen::Binaryen
+	wabt::wabt
 )
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "QCC")
 	target_link_libraries(${PROJECT_NAME} c++fs)
-endif()
-
-if(CMAKE_CXX_CLANG_TIDY)
-	set_target_properties(
-			${PROJECT_NAME}
-			PROPERTIES
-			CXX_CLANG_TIDY "clang-tidy;-checks=-cert-err58-cpp"
-	)
 endif()
 
 EnableClangTidyMSVS(${PROJECT_NAME})
