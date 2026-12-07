@@ -731,9 +731,27 @@ private:
   /// @param fncIndex Index of the imported function to call (NOTE: Must be an imported function)
   void emitV2ImportAdapterImpl(uint32_t const fncIndex);
 
-  /// @brief Emits the mainline constant-size copy loops without compile-time alignment optimizations
-  /// @note With canOverlap false, only the forward path is emitted.
-  /// @note All sizes use a separate counter and the same overlap-direction check.
+  static constexpr uint32_t memcpyUnrollingThreshold{1U}; ///< Unroll one copy; a two-copy loop is smaller by 2 bytes
+
+  /// @brief Emits a constant-size reverse copy using 8-byte loads and stores without bounds or alignment checks
+  /// @param dstAReg Address register holding the exclusive destination end (will be decremented during copying)
+  /// @param srcAReg Address register holding the exclusive source end (will be decremented during copying)
+  /// @param copySize Constant number of bytes to copy (nonzero and a multiple of 8)
+  /// @param scratchReg Even data register identifying the scratch pair used by 8-byte loads and stores
+  /// @param scratchReg2 Data scratch register used as the block counter for loops
+  /// @note Both end addresses must be 2-byte aligned. Counts up to memcpyUnrollingThreshold are unrolled; larger counts use a loop.
+  void emitDwordMemcpyInReverseWithConstSize(REG const dstAReg, REG const srcAReg, uint32_t const copySize, REG const scratchReg,
+                                             REG const scratchReg2) const;
+
+  /// @brief Emits constant-size copy loops without bounds checks or compile-time alignment optimizations
+  /// @param dstAReg Address register holding the absolute destination address (will be written to)
+  /// @param srcAReg Address register holding the absolute source address (will be written to)
+  /// @param sizeReg Data register initialized to sizeToCopy, reused as the remaining byte counter (will be written to)
+  /// @param sizeToCopy Constant number of bytes to copy
+  /// @param scratchReg Even data register identifying the scratch pair used for address comparison and copying (will be written to)
+  /// @param canOverlap Whether the regions may overlap; true emits a direction check, false emits only forward copying
+  /// @note With overlap possible, src >= dst copies forward and src < dst copies backward.
+  /// @note Runtime alignment checks select 8-byte copying when possible, otherwise bytewise copying.
   void emitMemcpyWithConstSizeFallback(REG const dstAReg, REG const srcAReg, REG const sizeReg, uint32_t const sizeToCopy, REG const scratchReg,
                                        bool const canOverlap) const;
 
@@ -793,6 +811,15 @@ private:
   /// @return ALIGNED or UNALIGNED for a constant address, otherwise UNKNOWN
   /// @note The linear-memory base is 2-byte aligned. This checks parity only, not bounds or stronger alignment.
   static AddressAlignment getConstAddressAlignment(VariableStorage const &addressStorage, uint32_t const offset = 0U) VB_NOEXCEPT;
+
+  /// @brief Emits a constant-source, constant-size copy without bounds checks, with a specialized reverse path
+  /// @param dstAReg Address register holding the destination address (will be advanced during copying)
+  /// @param srcAReg Address register holding the source address (will be advanced during copying)
+  /// @param sizeReg Counter already initialized to sizeToCopy by the caller (will be written to)
+  /// @param sizeToCopy Constant number of bytes to copy (at least 8)
+  /// @param scratchReg Data-register pair used for address comparison and copy scratch data (will be written to)
+  /// @note The caller must ensure src + sizeToCopy is 2-byte aligned; other cases use the constant-size fallback.
+  void emitMemcpyWithConstSrcAndConstSize(REG const dstAReg, REG const srcAReg, REG const sizeReg, uint32_t const sizeToCopy, REG const scratchReg);
 
   /// @brief Uses an encodable linear-memory displacement, or accesses from the checked exclusive end offset
   /// @tparam range Signed displacement width: 10U for 8-byte accesses, 16U otherwise

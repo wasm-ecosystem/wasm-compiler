@@ -99,33 +99,30 @@ ff 88 fb ff  jge.u  d8, #8, #0x10a
 04 d6  ld.bu  d6, [a13+]
 24 c6  st.b  [a12+], d6
 9f 18 fe ff  jned  d8, #1, #0x11a
-1d 00 18 00  j  #0x152
-42 86  add  d6, d8
-60 6d  mov.a  a13, d6
-42 87  add  d7, d8
-60 7c  mov.a  a12, d7
-a6 76  or  d6, d7
-6f 06 09 80  jnz.t  d6, #0, #0x142
+1d 00 15 00  j  #0x14c
+d9 dd 08 00  lea  a13, [a13]#8
+d9 cc 08 00  lea  a12, [a12]#8
+80 c6  mov.d  d6, a12
+6f 06 08 80  jnz.t  d6, #0, #0x140
 09 d6 78 f5  ld.d  e6, [+a13]#-8
-c2 88  add  d8, #-8
 89 c6 78 f5  st.d  [+a12]#-8, e6
-ff 88 fb ff  jge.u  d8, #8, #0x134
-bf 18 08 80  jlt.u  d8, #1, #0x152
+1d 00 08 00  j  #0x14c
 09 d6 7f f4  ld.bu  d6, [+a13]#-1
 89 c6 3f f4  st.b  [+a12]#-1, d6
-9f 18 fc ff  jned  d8, #1, #0x146
+9f 18 fc ff  jned  d8, #1, #0x140
 d9 aa 04 20  lea  sp, [sp]#0x84
 00 70  fret  
-a8 00 00 00  Size of the function body: 168
+00 00  nop  
+a4 00 00 00  Size of the function body: 164
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 20 84  sub.a  sp, #0x84
 99 2c e0 ef  ld.a  a12, [a2]#-0x60
 01 ac 30 e4  ge.a  d14, a12, sp
-6f 0e ac ff  jnz.t  d14, #0, #0xbe
+6f 0e ae ff  jnz.t  d14, #0, #0xbe
 39 25 f8 ff  ld.bu  d5, [a2]#-8
-df 05 05 00  jeq  d5, #0, #0x178
+df 05 05 00  jeq  d5, #0, #0x174
 02 50  mov  d0, d5
-1d ff a7 ff  j  #0xc2
+1d ff a9 ff  j  #0xc2
 bb 90 00 80  mov.u  d8, #9
 a0 bc  mov.a  a12, #0xb
 a0 1d  mov.a  a13, #1
@@ -133,62 +130,55 @@ a0 1d  mov.a  a13, #1
 80 c7  mov.d  d7, a12
 0b 76 b0 61  max.u  d6, d6, d7
 42 86  add  d6, d8
-3f 86 7e ff  jlt.u  d6, d8, #0x86
+3f 86 80 ff  jlt.u  d6, d8, #0x86
 60 6f  mov.a  a15, d6
-0e 64  jltz  d6, #0x198
+0e 64  jltz  d6, #0x194
 01 f3 30 64  ge.a  d6, a3, a15
-f6 63  jnz  d6, #0x19c
-61 ff 58 ff  fcall  #0x48
+f6 63  jnz  d6, #0x198
+61 ff 5a ff  fcall  #0x48
 30 2d  add.a  a13, a2
 30 2c  add.a  a12, a2
 80 d6  mov.d  d6, a13
 80 c7  mov.d  d7, a12
-3f 76 18 80  jlt.u  d6, d7, #0x1d4
+3f 76 18 80  jlt.u  d6, d7, #0x1d0
 c6 76  xor  d6, d7
-6f 06 0e 80  jnz.t  d6, #0, #0x1c6
-6f 07 05 00  jz.t  d7, #0, #0x1b8
+6f 06 0e 80  jnz.t  d6, #0, #0x1c2
+6f 07 05 00  jz.t  d7, #0, #0x1b4
 04 d6  ld.bu  d6, [a13+]
 c2 f8  add  d8, #-1
 24 c6  st.b  [a12+], d6
 09 d6 48 01  ld.d  e6, [a13+]#8
 c2 88  add  d8, #-8
 89 c6 48 01  st.d  [a12+]#8, e6
-ff 88 fb ff  jge.u  d8, #8, #0x1b8
-76 85  jz  d8, #0x1d0
+ff 88 fb ff  jge.u  d8, #8, #0x1b4
+76 85  jz  d8, #0x1cc
 04 d6  ld.bu  d6, [a13+]
 24 c6  st.b  [a12+], d6
-9f 18 fe ff  jned  d8, #1, #0x1c8
-1d 00 1f 00  j  #0x20e
-42 86  add  d6, d8
-60 6d  mov.a  a13, d6
-42 87  add  d7, d8
-60 7c  mov.a  a12, d7
-c6 76  xor  d6, d7
-6f 06 10 80  jnz.t  d6, #0, #0x1fe
-6f 07 07 00  jz.t  d7, #0, #0x1f0
-09 d6 7f f4  ld.bu  d6, [+a13]#-1
-c2 f8  add  d8, #-1
-89 c6 3f f4  st.b  [+a12]#-1, d6
+9f 18 fe ff  jned  d8, #1, #0x1c4
+1d 00 14 00  j  #0x1f4
+d9 dd 09 00  lea  a13, [a13]#9
+d9 cc 09 00  lea  a12, [a12]#9
+80 c6  mov.d  d6, a12
+6f 06 07 80  jnz.t  d6, #0, #0x1e8
 09 d6 78 f5  ld.d  e6, [+a13]#-8
-c2 88  add  d8, #-8
 89 c6 78 f5  st.d  [+a12]#-8, e6
-ff 88 fb ff  jge.u  d8, #8, #0x1f0
-bf 18 08 80  jlt.u  d8, #1, #0x20e
+82 18  mov  d8, #1
 09 d6 7f f4  ld.bu  d6, [+a13]#-1
 89 c6 3f f4  st.b  [+a12]#-1, d6
-9f 18 fc ff  jned  d8, #1, #0x202
+9f 18 fc ff  jned  d8, #1, #0x1e8
 d9 aa 04 20  lea  sp, [sp]#0x84
 00 70  fret  
-b8 00 00 00  Size of the function body: 184
+00 00  nop  
+a4 00 00 00  Size of the function body: 164
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 20 84  sub.a  sp, #0x84
 99 2c e0 ef  ld.a  a12, [a2]#-0x60
 01 ac 30 e4  ge.a  d14, a12, sp
-6f 0e 4e ff  jnz.t  d14, #0, #0xbe
+6f 0e 5a ff  jnz.t  d14, #0, #0xbe
 39 25 f8 ff  ld.bu  d5, [a2]#-8
-df 05 05 00  jeq  d5, #0, #0x234
+df 05 05 00  jeq  d5, #0, #0x21c
 02 50  mov  d0, d5
-1d ff 49 ff  j  #0xc2
+1d ff 55 ff  j  #0xc2
 bb a0 00 80  mov.u  d8, #0xa
 a0 bc  mov.a  a12, #0xb
 a0 2d  mov.a  a13, #2
@@ -196,68 +186,61 @@ a0 2d  mov.a  a13, #2
 80 c7  mov.d  d7, a12
 0b 76 b0 61  max.u  d6, d6, d7
 42 86  add  d6, d8
-3f 86 20 ff  jlt.u  d6, d8, #0x86
+3f 86 2c ff  jlt.u  d6, d8, #0x86
 60 6f  mov.a  a15, d6
-0e 64  jltz  d6, #0x254
+0e 64  jltz  d6, #0x23c
 01 f3 30 64  ge.a  d6, a3, a15
-f6 63  jnz  d6, #0x258
-61 ff fa fe  fcall  #0x48
+f6 63  jnz  d6, #0x240
+61 ff 06 ff  fcall  #0x48
 30 2d  add.a  a13, a2
 30 2c  add.a  a12, a2
 80 d6  mov.d  d6, a13
 80 c7  mov.d  d7, a12
-3f 76 18 80  jlt.u  d6, d7, #0x290
+3f 76 18 80  jlt.u  d6, d7, #0x278
 c6 76  xor  d6, d7
-6f 06 0e 80  jnz.t  d6, #0, #0x282
-6f 07 05 00  jz.t  d7, #0, #0x274
+6f 06 0e 80  jnz.t  d6, #0, #0x26a
+6f 07 05 00  jz.t  d7, #0, #0x25c
 04 d6  ld.bu  d6, [a13+]
 c2 f8  add  d8, #-1
 24 c6  st.b  [a12+], d6
 09 d6 48 01  ld.d  e6, [a13+]#8
 c2 88  add  d8, #-8
 89 c6 48 01  st.d  [a12+]#8, e6
-ff 88 fb ff  jge.u  d8, #8, #0x274
-76 85  jz  d8, #0x28c
+ff 88 fb ff  jge.u  d8, #8, #0x25c
+76 85  jz  d8, #0x274
 04 d6  ld.bu  d6, [a13+]
 24 c6  st.b  [a12+], d6
-9f 18 fe ff  jned  d8, #1, #0x284
-1d 00 1f 00  j  #0x2ca
-42 86  add  d6, d8
-60 6d  mov.a  a13, d6
-42 87  add  d7, d8
-60 7c  mov.a  a12, d7
-c6 76  xor  d6, d7
-6f 06 10 80  jnz.t  d6, #0, #0x2ba
-6f 07 07 00  jz.t  d7, #0, #0x2ac
-09 d6 7f f4  ld.bu  d6, [+a13]#-1
-c2 f8  add  d8, #-1
-89 c6 3f f4  st.b  [+a12]#-1, d6
+9f 18 fe ff  jned  d8, #1, #0x26c
+1d 00 14 00  j  #0x29c
+d9 dd 0a 00  lea  a13, [a13]#0xa
+d9 cc 0a 00  lea  a12, [a12]#0xa
+80 c6  mov.d  d6, a12
+6f 06 07 80  jnz.t  d6, #0, #0x290
 09 d6 78 f5  ld.d  e6, [+a13]#-8
-c2 88  add  d8, #-8
 89 c6 78 f5  st.d  [+a12]#-8, e6
-ff 88 fb ff  jge.u  d8, #8, #0x2ac
-bf 18 08 80  jlt.u  d8, #1, #0x2ca
+82 28  mov  d8, #2
 09 d6 7f f4  ld.bu  d6, [+a13]#-1
 89 c6 3f f4  st.b  [+a12]#-1, d6
-9f 18 fc ff  jned  d8, #1, #0x2be
+9f 18 fc ff  jned  d8, #1, #0x290
 d9 aa 04 20  lea  sp, [sp]#0x84
 00 70  fret  
-b8 00 00 00  Size of the function body: 184
+00 00  nop  
+a4 00 00 00  Size of the function body: 164
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 20 94  sub.a  sp, #0x94
 99 2c e0 ef  ld.a  a12, [a2]#-0x60
 01 ac 30 e4  ge.a  d14, a12, sp
-6f 0e f0 fe  jnz.t  d14, #0, #0xbe
+6f 0e 06 ff  jnz.t  d14, #0, #0xbe
 39 25 f8 ff  ld.bu  d5, [a2]#-8
-df 05 05 00  jeq  d5, #0, #0x2f0
+df 05 05 00  jeq  d5, #0, #0x2c4
 02 50  mov  d0, d5
-1d ff eb fe  j  #0xc2
+1d ff 01 ff  j  #0xc2
 60 8f  mov.a  a15, d8
-0e 85  jltz  d8, #0x2fc
+0e 85  jltz  d8, #0x2d0
 b0 1f  add.a  a15, #1
 01 f3 30 94  ge.a  d9, a3, a15
-f6 93  jnz  d9, #0x300
-61 ff a6 fe  fcall  #0x48
+f6 93  jnz  d9, #0x2d4
+61 ff bc fe  fcall  #0x48
 30 2f  add.a  a15, a2
 39 f2 ff ff  ld.bu  d2, [a15]#-1
 d9 aa 14 20  lea  sp, [sp]#0x94
@@ -306,19 +289,19 @@ b5 a6 00 00  st.a  [sp]#0, a6
 b5 a7 14 00  st.a  [sp]#0x14, a7
 99 23 e8 ff  ld.a  a3, [a2]#-0x18
 99 2c e0 ff  ld.a  a12, [a2]#-0x20
-bd 0c 0e 80  jnz.a  a12, #0x398
+bd 0c 0e 80  jnz.a  a12, #0x36c
 b5 2a e0 ff  st.a  [a2]#-0x20, sp
-5d 00 02 00  jl  #0x388
+5d 00 02 00  jl  #0x35c
 d9 bb 20 00  lea  a11, [a11]#0x20
 b5 2b e4 ff  st.a  [a2]#-0x1c, a11
 4d 00 e0 ef  mfcr  d14, #0xfe00
 59 2e f0 ff  st.w  [a2]#-0x10, d14
 99 2c e0 ef  ld.a  a12, [a2]#-0x60
 01 ac 30 e4  ge.a  d14, a12, sp
-6f 0e 8f fe  jnz.t  d14, #0, #0xbe
-61 ff 86 fe  fcall  #0xb0
+6f 0e a5 fe  jnz.t  d14, #0, #0xbe
+61 ff 9c fe  fcall  #0xb0
 99 2c e0 ff  ld.a  a12, [a2]#-0x20
-7d ca 07 80  jne.a  sp, a12, #0x3ba
+7d ca 07 80  jne.a  sp, a12, #0x38e
 82 0f  mov  d15, #0
 59 2f e0 ff  st.w  [a2]#-0x20, d15
 59 2f e4 ff  st.w  [a2]#-0x1c, d15
@@ -340,19 +323,19 @@ b5 a6 00 00  st.a  [sp]#0, a6
 b5 a7 14 00  st.a  [sp]#0x14, a7
 99 23 e8 ff  ld.a  a3, [a2]#-0x18
 99 2c e0 ff  ld.a  a12, [a2]#-0x20
-bd 0c 0e 80  jnz.a  a12, #0x41c
+bd 0c 0e 80  jnz.a  a12, #0x3f0
 b5 2a e0 ff  st.a  [a2]#-0x20, sp
-5d 00 02 00  jl  #0x40c
+5d 00 02 00  jl  #0x3e0
 d9 bb 20 00  lea  a11, [a11]#0x20
 b5 2b e4 ff  st.a  [a2]#-0x1c, a11
 4d 00 e0 ef  mfcr  d14, #0xfe00
 59 2e f0 ff  st.w  [a2]#-0x10, d14
 99 2c e0 ef  ld.a  a12, [a2]#-0x60
 01 ac 30 e4  ge.a  d14, a12, sp
-6f 0e 4d fe  jnz.t  d14, #0, #0xbe
-61 ff 9a fe  fcall  #0x15c
+6f 0e 63 fe  jnz.t  d14, #0, #0xbe
+61 ff ae fe  fcall  #0x158
 99 2c e0 ff  ld.a  a12, [a2]#-0x20
-7d ca 07 80  jne.a  sp, a12, #0x43e
+7d ca 07 80  jne.a  sp, a12, #0x412
 82 0f  mov  d15, #0
 59 2f e0 ff  st.w  [a2]#-0x20, d15
 59 2f e4 ff  st.w  [a2]#-0x1c, d15
@@ -374,19 +357,19 @@ b5 a6 00 00  st.a  [sp]#0, a6
 b5 a7 14 00  st.a  [sp]#0x14, a7
 99 23 e8 ff  ld.a  a3, [a2]#-0x18
 99 2c e0 ff  ld.a  a12, [a2]#-0x20
-bd 0c 0e 80  jnz.a  a12, #0x4a0
+bd 0c 0e 80  jnz.a  a12, #0x474
 b5 2a e0 ff  st.a  [a2]#-0x20, sp
-5d 00 02 00  jl  #0x490
+5d 00 02 00  jl  #0x464
 d9 bb 20 00  lea  a11, [a11]#0x20
 b5 2b e4 ff  st.a  [a2]#-0x1c, a11
 4d 00 e0 ef  mfcr  d14, #0xfe00
 59 2e f0 ff  st.w  [a2]#-0x10, d14
 99 2c e0 ef  ld.a  a12, [a2]#-0x60
 01 ac 30 e4  ge.a  d14, a12, sp
-6f 0e 0b fe  jnz.t  d14, #0, #0xbe
-61 ff b6 fe  fcall  #0x218
+6f 0e 21 fe  jnz.t  d14, #0, #0xbe
+61 ff c0 fe  fcall  #0x200
 99 2c e0 ff  ld.a  a12, [a2]#-0x20
-7d ca 07 80  jne.a  sp, a12, #0x4c2
+7d ca 07 80  jne.a  sp, a12, #0x496
 82 0f  mov  d15, #0
 59 2f e0 ff  st.w  [a2]#-0x20, d15
 59 2f e4 ff  st.w  [a2]#-0x1c, d15
@@ -408,22 +391,22 @@ b5 a6 00 00  st.a  [sp]#0, a6
 b5 a7 14 00  st.a  [sp]#0x14, a7
 99 23 e8 ff  ld.a  a3, [a2]#-0x18
 99 2c e0 ff  ld.a  a12, [a2]#-0x20
-bd 0c 0e 80  jnz.a  a12, #0x524
+bd 0c 0e 80  jnz.a  a12, #0x4f8
 b5 2a e0 ff  st.a  [a2]#-0x20, sp
-5d 00 02 00  jl  #0x514
+5d 00 02 00  jl  #0x4e8
 d9 bb 28 00  lea  a11, [a11]#0x28
 b5 2b e4 ff  st.a  [a2]#-0x1c, a11
 4d 00 e0 ef  mfcr  d14, #0xfe00
 59 2e f0 ff  st.w  [a2]#-0x10, d14
 99 2c e0 ef  ld.a  a12, [a2]#-0x60
 01 ac 30 e4  ge.a  d14, a12, sp
-6f 0e c9 fd  jnz.t  d14, #0, #0xbe
+6f 0e df fd  jnz.t  d14, #0, #0xbe
 54 48  ld.w  d8, [a4]
-61 ff d1 fe  fcall  #0x2d4
+61 ff d1 fe  fcall  #0x2a8
 99 a7 14 00  ld.a  a7, [sp]#0x14
 74 72  st.w  [a7], d2
 99 2c e0 ff  ld.a  a12, [a2]#-0x20
-7d ca 07 80  jne.a  sp, a12, #0x54e
+7d ca 07 80  jne.a  sp, a12, #0x522
 82 0f  mov  d15, #0
 59 2f e0 ff  st.w  [a2]#-0x20, d15
 59 2f e4 ff  st.w  [a2]#-0x1c, d15
@@ -449,8 +432,8 @@ WebAssembly Table
 
 More Info
 00 00 00 00  Size of link data: 0
-ff ff ff ff  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 591): 4294967295
+ff ff ff ff  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 565): 4294967295
 00 00 00 00  Stacktrace records 0, debugMode: 0
 03 00 00 00  Version of this binary module: 3
-9c 05 00 00  Module binary size (excl. this value): 1436
+70 05 00 00  Module binary size (excl. this value): 1392
 

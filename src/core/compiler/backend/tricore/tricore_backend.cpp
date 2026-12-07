@@ -1821,6 +1821,29 @@ void Backend::execBuiltinFncCall(BuiltinFunction const builtinFunction) {
 }
 #endif
 
+void Backend::emitDwordMemcpyInReverseWithConstSize(REG const dstAReg, REG const srcAReg, uint32_t const copySize, REG const scratchReg,
+                                                    REG const scratchReg2) const {
+  assert(copySize != 0U);
+  uint32_t const copyCount{copySize / 8U};
+  // coverity[autosar_cpp14_a8_5_2_violation]
+  auto const emitCopy = [this, dstAReg, srcAReg, scratchReg]() {
+    as_.INSTR(LDD_Ea_deref_Ab_off10sx_preinc).setEa(scratchReg).setAb(srcAReg).setOff10sx(SafeInt<10U>::fromConst<-8>())();
+    as_.INSTR(STD_deref_Ab_off10sx_Ea_preinc).setAb(dstAReg).setOff10sx(SafeInt<10U>::fromConst<-8>()).setEa(scratchReg)();
+  };
+
+  if (copyCount <= memcpyUnrollingThreshold) {
+    for (uint32_t i{0U}; i < copyCount; ++i) {
+      emitCopy();
+    }
+  } else {
+    REG const counterReg{scratchReg2};
+    as_.MOVimm32(counterReg, copyCount);
+    uint32_t const copyLoop{output_.size()};
+    emitCopy();
+    as_.INSTR(JNED_Da_const4sx_disp15sx2).setDa(counterReg).setConst4sx(SafeInt<4U>::fromConst<1>()).prepJmp().linkToBinaryPos(copyLoop);
+  }
+}
+
 void Backend::emitMemcpyWithConstSizeFallback(REG const dstAReg, REG const srcAReg, REG const sizeReg, uint32_t const sizeToCopy,
                                               REG const scratchReg, bool const canOverlap) const {
   // if overlap is possible: src >= dst copies forward; src < dst copies backward; otherwise only forward code is emitted.
@@ -1940,6 +1963,59 @@ void Backend::emitMemcpyForwardWithConstSize(REG const dstAReg, REG const srcARe
   if (quickFinishedForward.isInitialized()) {
     quickFinishedForward.linkToHere();
   }
+}
+
+void Backend::emitMemcpyWithConstSrcAndConstSize(REG const dstAReg, REG const srcAReg, REG const sizeReg, uint32_t const sizeToCopy,
+                                                 REG const scratchReg) {
+  assert(sizeToCopy >= 8U);
+  // Optimization that applies only Constant source and src + size is known to be 2-byte aligned,
+  // for all other cases, simply fallback to general copy method.
+  //
+  // Reason: The primary objective of this optimization is to copy static data from wasm data section to linear memory.
+  // Since data section is located before linear memory, only reverse case(src < dst) worth optimizing.
+  // Since the src address provided by the front-end are highly likely to be 2-byte aligned, and (src + size) in
+  // typical scenarios also being 2-byte aligned, we have made a design trade-off to simplify the implementation.
+
+  REG const srcDReg{scratchReg};
+  REG const dstDReg{RegUtil::getOtherExtReg(scratchReg)};
+  as_.INSTR(MOVD_Da_Ab).setDa(srcDReg).setAb(srcAReg)();
+  as_.INSTR(MOVD_Da_Ab).setDa(dstDReg).setAb(dstAReg)();
+
+  RelPatchObj const reverse{as_.prepareJump(JumpCondition::u32LtReg(srcDReg, dstDReg))};
+  // Fallback path(src > dst)
+  emitMemcpyForwardWithConstSize(dstAReg, srcAReg, sizeToCopy, sizeReg, srcDReg, dstDReg);
+  RelPatchObj const finishedForward{as_.INSTR(J_disp24sx2).prepJmp()};
+  reverse.linkToHere();
+
+  // Optimization path(src < dst)
+  as_.addImmToReg(srcAReg, sizeToCopy);
+  as_.addImmToReg(dstAReg, sizeToCopy);
+  as_.INSTR(MOVD_Da_Ab).setDa(scratchReg).setAb(dstAReg)();
+  // When the destination is unaligned, fallback directly to a byte-loop copy.
+  RelPatchObj const dstUnaligned{as_.INSTR(JNZT_Da_n_disp15sx2).setDa(scratchReg).setN(SafeUInt<5U>::fromConst<0U>()).prepJmp()};
+
+  // Emit dword copy
+  REG const scratchReg2{sizeReg}; // reuse sizeReg as scratchReg
+  emitDwordMemcpyInReverseWithConstSize(dstAReg, srcAReg, sizeToCopy, scratchReg, scratchReg2);
+
+  RelPatchObj finishedAligned{};
+  uint32_t const tailBytes{sizeToCopy % 8_U32};
+  if (tailBytes == 0U) {
+    finishedAligned = as_.INSTR(J_disp24sx2).prepJmp();
+  } else {
+    as_.MOVimm32(sizeReg, tailBytes); // Prepare sizeReg
+  }
+
+  dstUnaligned.linkToHere();
+  // Odd destination ends fallback; aligned copies reuse this loop for tail bytes.
+  uint32_t const byteLoop{output_.size()};
+  as_.INSTR(LDBU_Da_deref_Ab_off10sx_preinc).setDa(scratchReg).setAb(srcAReg).setOff10sx(SafeInt<10U>::fromConst<-1>())();
+  as_.INSTR(STB_deref_Ab_off10sx_Da_preinc).setAb(dstAReg).setOff10sx(SafeInt<10U>::fromConst<-1>()).setDa(scratchReg)();
+  as_.INSTR(JNED_Da_const4sx_disp15sx2).setDa(sizeReg).setConst4sx(SafeInt<4U>::fromConst<1U>()).prepJmp().linkToBinaryPos(byteLoop);
+  if (finishedAligned.isInitialized()) {
+    finishedAligned.linkToHere();
+  }
+  finishedForward.linkToHere();
 }
 
 void Backend::emitMemcpyNoBoundsCheck(REG const dstReg, REG const srcReg, REG const sizeReg, REG const scratchReg, bool const canOverlap) const {
@@ -2682,6 +2758,7 @@ void Backend::executeLinearMemoryCopy(Stack::iterator const dst, Stack::iterator
   regAllocTracker.futureLifts = mask(src.unwrap()) | mask(dst.unwrap());
   uint32_t sizeValue{0U};
   bool const sizeIsConstant{moduleInfo_.getStorage(*size).type == StorageType::CONSTANT};
+  VariableStorage const srcStorage{moduleInfo_.getStorage(*src)};
   if (sizeIsConstant) {
     sizeValue = size->data.constUnion.u32;
   }
@@ -2729,6 +2806,8 @@ void Backend::executeLinearMemoryCopy(Stack::iterator const dst, Stack::iterator
     if (sizeValue == 1U) {
       as_.INSTR(LDBU_Dc_deref_Ab_postinc).setDc(scratchReg).setAb(srcReg)();
       as_.INSTR(STB_deref_Ab_Da_postinc).setAb(dstReg).setDa(scratchReg)();
+    } else if ((sizeValue >= 8U) && (getConstAddressAlignment(srcStorage, sizeValue) == AddressAlignment::ALIGNED)) {
+      emitMemcpyWithConstSrcAndConstSize(dstReg, srcReg, sizeReg, sizeValue, scratchReg);
     } else {
       emitMemcpyWithConstSizeFallback(dstReg, srcReg, sizeReg, sizeValue, scratchReg, true);
     }
