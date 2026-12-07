@@ -1,11 +1,15 @@
 # Wasm Compiler Release Notes
 
-## 5.0.0-rc2 (Unreleased)
+## 5.0.0-rc2
 
 ### Feature
 
 - Add `STACK_HEAD_ROOM` (default: 1024 bytes) for active stack overflow protection, replacing `STACKSIZE_LEFT_BEFORE_NATIVE_CALL`.
   `Runtime::setStackFence()` now takes the hard lower stack limit; the Wasm stack boundary is this limit plus the headroom, rounded up to ABI alignment.
+
+### Performance improvements
+
+- Optimized `memory.copy` with smaller code size
 
 ### Bug fix
 
