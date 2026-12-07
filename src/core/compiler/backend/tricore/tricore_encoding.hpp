@@ -374,6 +374,9 @@ constexpr OPCodeTemplate JLTZ_Db_disp4zx2{0x000EU};
 /// Jump if register is not zero (16-bit instruction)
 // coverity[autosar_cpp14_m3_4_1_violation]
 constexpr OPCodeTemplate JNZ_Db_disp4zx2{0x00F6U};
+/// Jump if register is zero (16-bit instruction)
+// coverity[autosar_cpp14_m3_4_1_violation]
+constexpr OPCodeTemplate JZ_Db_disp4zx2{0x0076U};
 
 /// Jump if address register is zero instruction
 constexpr OPCodeTemplate JZA_Aa_disp15sx2{0x000000BDU};

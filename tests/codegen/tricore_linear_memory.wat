@@ -128,25 +128,33 @@
     i32.const 7
     i32.const 9
     i32.const 3
-    ;; call into emitMemcpyWithConstSizeNoBoundsCheck, prepare and check overlap 
+    ;; Lift the constant size once for the bounds check and reuse it as the copy counter.
+    ;; TRICORE: mov [[SMALL_COUNT:d[0-9]+]], #3
+    ;; TRICORE: max.u [[MAX:d[0-9]+]], d[[#]], d[[#]]
+    ;; TRICORE-NEXT: add [[MAX]], [[SMALL_COUNT]]
+    ;; TRICORE-NEXT: jlt.u [[MAX]], [[SMALL_COUNT]], #[[#]]
+    ;; TRICORE-NOT: mov {{d[0-9]+}}, #3
+    ;; Prepare the absolute addresses and select the copy direction.
     ;; TRICORE: fcall  #0x48
     ;; TRICORE-NEXT: add.a  a[[#]], a2
     ;; TRICORE-NEXT: add.a  a[[#]], a2
-    ;; TRICORE-NEXT: mov.d  d[[#]], a[[#]]
-    ;; TRICORE-NEXT: mov.d  d[[#]], a[[#]]
-    ;; TRICORE-NEXT: jlt.u  d[[#]], d[[#]], #[[OFFSET:(0x)?[0-9a-f]+]]
+    ;; TRICORE-NEXT: mov.d [[SMALL_SRC:d[0-9]+]], a13
+    ;; TRICORE-NEXT: mov.d [[SMALL_DST:d[0-9]+]], a12
+    ;; TRICORE-NEXT: jlt.u [[SMALL_SRC]], [[SMALL_DST]], #[[OFFSET:(0x)?[0-9a-f]+]]
 
-    ;; NO MORE 8-byte-copy operations including alignment check
-    ;; TRICORE-NOT: xor  d[[#]], d[[#]]
-    ;; TRICORE-NOT: jnz.t  d[[#]], #0, 0x166
-    ;; TRICORE-NOT: jz.t  d[[#]], #0, 0x156
-
-    ;; 1-byte-copy load store
-    ;; TRICORE-NEXT: jlt.u d[[#]], #1, #0x[[label1:[0-9a-f]+]]
-    ;; TRICORE-NEXT: [[label2:[0-9a-f]+]] {{[0-9a-f][0-9a-f] [0-9a-f][0-9a-f]( [0-9a-f][0-9a-f] [0-9a-f][0-9a-f])?}} ld.bu  d[[#]], [a[[#]]+]
+    ;; Nonzero sizes below eight need neither alignment checks nor a zero-count guard.
+    ;; TRICORE-NEXT: [[label2:[0-9a-f]+]] {{.*}} ld.bu d[[#]], [a[[#]]+]
     ;; TRICORE-NEXT: st.b  [a[[#]]+], d[[#]]
-    ;; TRICORE-NEXT: jned  d[[#]], #1, #0x[[label2]]
-    ;; TRICORE: [[label1]]  {{[0-9a-f][0-9a-f] [0-9a-f][0-9a-f]( [0-9a-f][0-9a-f] [0-9a-f][0-9a-f])?}} lea sp, [sp]#[[IMM:(0x)?[0-9a-f]+]]
+    ;; TRICORE-NEXT: jned [[SMALL_COUNT]], #1, #0x[[label2]]
+    ;; TRICORE-NEXT: j
+    ;; TRICORE-NEXT: add [[SMALL_SRC]], [[SMALL_COUNT]]
+    ;; TRICORE-NEXT: mov.a a13, [[SMALL_SRC]]
+    ;; TRICORE-NEXT: add [[SMALL_DST]], [[SMALL_COUNT]]
+    ;; TRICORE-NEXT: mov.a a12, [[SMALL_DST]]
+    ;; TRICORE-NEXT: ld.bu d[[#]], [+a13]#-1
+    ;; TRICORE-NEXT: st.b [+a12]#-1, d[[#]]
+    ;; TRICORE-NEXT: jned
+    ;; TRICORE: lea sp, [sp]#[[IMM:(0x)?[0-9a-f]+]]
     ;; TRICORE-NEXT: fret
     memory.copy
   )
@@ -158,7 +166,7 @@
 
     ;; alignment code
     ;; TRICORE: ld.bu  d[[#]], [a[[#]]+]
-    ;; TRICORE-NEXT: addi  d[[#]], d[[#]], #-1
+    ;; TRICORE-NEXT: add  d[[#]], #-1
     ;; TRICORE-NEXT: st.b  [a[[#]]+], d[[#]]
 
     ;; NO MORE lessThan8Forward check, since size=9 is not less than 8 even decrement 1 by alingment
@@ -166,7 +174,18 @@
 
     ;; 8-byte-copy load store
     ;; TRICORE-NEXT: ld.d  e[[#]], [a[[#]]+]#8
-    ;; TRICORE-NEXT: addi  d[[#]], d[[#]], #-8
+    ;; TRICORE-NEXT: add  d[[#]], #-8
+    ;; TRICORE-NEXT: st.d  [a[[#]]+]#8, e[[#]]
+    memory.copy
+
+    i32.const 7
+    i32.const 9
+    i32.const 8
+    ;; For size 8, either unaligned start address skips the 8-byte copy and goes to bytewise fallback.
+    ;; TRICORE: {{[ \t]}}or [[ALIGN:d[0-9]+]], d[[#]]
+    ;; TRICORE-NEXT: jnz.t [[ALIGN]], #0, #[[#]]
+    ;; TRICORE-NEXT: ld.d  e[[#]], [a[[#]]+]#8
+    ;; TRICORE-NEXT: add  d[[#]], #-8
     ;; TRICORE-NEXT: st.d  [a[[#]]+]#8, e[[#]]
     memory.copy
   )

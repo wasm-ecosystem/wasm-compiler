@@ -730,16 +730,13 @@ private:
   ///
   /// @param fncIndex Index of the imported function to call (NOTE: Must be an imported function)
   void emitV2ImportAdapterImpl(uint32_t const fncIndex);
-  ///
-  /// @brief Emits a memcpy without a bounds check from an arbitrary absolute address to another absolute address
-  ///
-  /// @param dstReg address register holding the absolute destination address (will be written to)
-  /// @param srcReg address register holding the absolute source address (will be written to)
-  /// @param sizeReg data register holding the number of bytes to copy (will be written to)
-  /// @param sizeToCopy Number of bytes to copy
-  /// @param scratchReg data scratch register (will be written to)
-  void emitMemcpyWithConstSizeNoBoundsCheck(REG const dstReg, REG const srcReg, REG const sizeReg, uint32_t const sizeToCopy,
-                                            REG const scratchReg) const;
+
+  /// @brief Emits the mainline constant-size copy loops without compile-time alignment optimizations
+  /// @note With canOverlap false, only the forward path is emitted.
+  /// @note All sizes use a separate counter and the same overlap-direction check.
+  void emitMemcpyWithConstSizeFallback(REG const dstAReg, REG const srcAReg, REG const sizeReg, uint32_t const sizeToCopy, REG const scratchReg,
+                                       bool const canOverlap) const;
+
   ///
   /// @brief Emits a memcpy without a bounds check from an arbitrary absolute address to another absolute address
   ///
@@ -751,6 +748,10 @@ private:
   /// if there is a theoretical chance the regions can overlap. Undefined behavior otherwise. (Setting this to false
   /// makes it equivalent to memcpy, otherwise this is equivalent to memmove)
   void emitMemcpyNoBoundsCheck(REG const dstReg, REG const srcReg, REG const sizeReg, REG const scratchReg, bool const canOverlap) const;
+
+  /// @brief Emits forward constant-size copy loops; the caller must ensure forward copying is safe.
+  void emitMemcpyForwardWithConstSize(REG const dstAReg, REG const srcAReg, uint32_t const sizeToCopy, REG const sizeReg, REG const srcDReg,
+                                      REG const dstDReg) const;
 
   /// @brief Emits machine code that copies the value of a StackElement (can be in memory or in any other register) into
   /// an address register of the CPU
