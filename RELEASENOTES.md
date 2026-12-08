@@ -1,5 +1,10 @@
 # Wasm Compiler Release Notes
 
+## 4.2.8
+
+- Fix AArch64 `memory.grow` failure paths skipping register spills
+- Fix TriCore `memory.grow` accepting unsigned size overflow and shrinking memory
+
 ## 4.2.7
 
 - Fix cmake shared library build failed by removing cmake target vb_extensions to resolve cyclic dependencies
@@ -95,6 +100,7 @@
 
 ## Release v3 known issues
 
+- [Bug fixed by 4.2.8](#4.2.8)
 - [Bug fixed by 4.2.6](#4.2.6)
 - [Bug fixed by 4.2.1](#4.2.1)
 - [Bug fixed by 4.1.2](#412)
@@ -154,6 +160,7 @@ Add u32 and u64 type to WasmValue
 
 ## Release v2 known issues
 
+- [Bug fixed by 4.2.8](#4.2.8)
 - [Bug fixed by 4.2.6](#4.2.6)
 - [Bug fixed by 4.1.1](#411)
 - [Bug fixed by 3.0.10](#3010)
