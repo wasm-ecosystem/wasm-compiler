@@ -2933,16 +2933,9 @@ void Backend::executeMemGrow() {
     as_.INSTR(ADD_Da_Db).setDa(gpOutputRegElem.reg).setDb(prep.arg0.reg)();
   }
 
-  // Retrieve the PSW register from the core registers, overflow flag is signed but will also be usable for us since max
-  // is 1 << 16 anyway
-  constexpr uint16_t pswCROffset{0xFE04U};
-  as_.INSTR(MFCR_Dc_const16).setDc(intermRegElem.reg).setConst16(SafeUInt<16U>::fromConst<static_cast<uint32_t>(pswCROffset)>())();
-  // Overflow bit (V) is bit 30 in the PSW register
-  RelPatchObj const error{as_.INSTR(JNZT_Da_n_disp15sx2)
-                              .setDa(intermRegElem.reg)
-                              .setN(SafeUInt<5U>::fromConst<30U>())
-                              .setDisp15sx2(SafeInt<16U>::fromConst<2>())
-                              .prepJmp()};
+  // A wrapped unsigned sum can pass the size limit without setting signed overflow.
+  as_.loadWordDRegDerefARegDisp16sx(intermRegElem.reg, WasmABI::REGS::linMem, SafeInt<16U>::fromConst<-BD::FromEnd::linMemWasmSize>());
+  RelPatchObj const error{as_.prepareJump(JumpCondition::u32LtReg(gpOutputRegElem.reg, intermRegElem.reg))};
 
   //
   uint32_t const maxMemorySize{moduleInfo_.memoryHasSizeLimit ? moduleInfo_.memoryMaximumSize : (1_U32 << 16_U32)};

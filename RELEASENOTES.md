@@ -1,5 +1,12 @@
 # Wasm Compiler Release Notes
 
+## 5.0.0 (Unreleased)
+
+### Bug fix
+
+- Fix AArch64 `memory.grow` failure paths skipping register spills
+- Fix TriCore `memory.grow` accepting unsigned size overflow and shrinking memory
+
 ## 5.0.0-rc2
 
 ### Feature
@@ -108,6 +115,7 @@
 
 ## Release v3 known issues
 
+- [Bug fixed by 5.0.0](#5.0.0)
 - [Bug fixed by 5.0.0-rc2](#5.0.0-rc2)
 - [Bug fixed by 4.1.2](#412)
 - [Bug fixed by 4.1.1](#411)
@@ -166,6 +174,7 @@ Add u32 and u64 type to WasmValue
 
 ## Release v2 known issues
 
+- [Bug fixed by 5.0.0](#5.0.0)
 - [Bug fixed by 5.0.0-rc2](#5.0.0-rc2)
 - [Bug fixed by 5.0.0-rc1](#5.0.0-rc1)
 - [Bug fixed by 4.1.1](#411)

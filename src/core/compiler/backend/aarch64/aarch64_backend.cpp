@@ -3855,6 +3855,9 @@ void Backend::executeMemGrow() {
   gpOutputRegElem.reg =
       common_.liftToRegInPlaceProt(gpOutputRegElem.elem, true, regAllocTracker).reg; // Let's make absolutely sure it's in a register
 
+  // Allocation may spill live values; both growth paths must execute those spills.
+  REG const intermReg{common_.reqScratchRegProt(MachineType::I32, regAllocTracker, true).reg};
+
   RelPatchObj const error{as_.prepareJMP(CC::CS)};
   RelPatchObj noError{};
   if (moduleInfo_.memoryHasSizeLimit) {
@@ -3871,7 +3874,6 @@ void Backend::executeMemGrow() {
   RelPatchObj const toEnd{as_.prepareJMP()};
 
   noError.linkToHere();
-  REG const intermReg{common_.reqScratchRegProt(MachineType::I32, regAllocTracker, false).reg};
 
 // Let's use intermReg as a scratch register here
 #if !LINEAR_MEMORY_BOUNDS_CHECKS
