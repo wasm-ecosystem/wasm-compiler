@@ -20,6 +20,9 @@ else()
 
 	set(binaryen_release_tag version_134.a)
 	include(FetchContent)
+	if(POLICY CMP0135)
+		cmake_policy(SET CMP0135 NEW)
+	endif()
 	FetchContent_Declare(binaryen_prebuilt
 		URL "https://github.com/WebAssembly/binaryen/releases/download/${binaryen_release_tag}/binaryen-${binaryen_release_tag}-${binaryen_arch}-linux.tar.gz"
 	)
