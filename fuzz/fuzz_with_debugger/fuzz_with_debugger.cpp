@@ -285,8 +285,12 @@ static void handleLine(char const *const lineStart, uint32_t const lineLength, u
   } else {
     // hashMemory() => i32:3184230149
     char const *const funcNameEnd = vb::pCast<char const *>(memchr(lineStart, '(', lineLength));
+    char const *const arrowEnd = vb::pCast<char const *>(memchr(lineStart, '>', lineLength));
+    if ((funcNameEnd == nullptr) || (funcNameEnd == lineStart) || (arrowEnd == nullptr) || (arrowEnd <= funcNameEnd) || (*(arrowEnd - 1) != '=')) {
+      throw std::runtime_error("Invalid reference output line");
+    }
     size_t const funcNameLength = static_cast<size_t>(funcNameEnd - lineStart);
-    char const *const arrowPos = vb::pCast<char const *>(memchr(lineStart, '>', lineLength)) - 1;
+    char const *const arrowPos = arrowEnd - 1;
     vb::Span<char const> const functionName{vb::Span<char const>(lineStart, static_cast<size_t>(funcNameLength))};
     if (arrowPos != nullptr) {
       size_t const arrowOffset = static_cast<size_t>(arrowPos - lineStart);
@@ -413,7 +417,7 @@ static void fuzz(uint8_t const *const stackTop) noexcept {
     wasmModule.start(stackTop);
     uint32_t startOffset = 0;
 
-    while (true) {
+    while (startOffset < refOutputLength) {
       uint32_t lineLength = 0;
       while (startOffset + lineLength < refOutputLength) {
         uint8_t const currentChar = *(refOutputStart + startOffset + lineLength);

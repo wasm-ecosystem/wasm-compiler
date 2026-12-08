@@ -13,7 +13,7 @@ runs:
   steps:
     - shell: bash
       run: |
-        cmake -B build_fuzz -DVB_ENABLE_DEV_FEATURE=OFF -DENABLE_FUZZ=1 ${{ inputs.cmake_flags }} -DCMAKE_CXX_FLAGS="${{ inputs.cpp_flags }}"
+        cmake -B build_fuzz -DVB_ENABLE_DEV_FEATURE=OFF -DENABLE_FUZZ=1 ${{ inputs.cmake_flags }} -DCMAKE_BUILD_TYPE=Release -DVB_ENABLE_ASSERTIONS=ON -DCMAKE_CXX_FLAGS="${{ inputs.cpp_flags }}"
         cmake --build build_fuzz --target vb_fuzz
 
     - shell: bash

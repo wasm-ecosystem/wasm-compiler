@@ -24,7 +24,7 @@ runs:
 
     - shell: bash
       run: |
-        cmake -B build_fuzz -DVB_ENABLE_DEV_FEATURE=OFF -DENABLE_FUZZ=1 ${{ inputs.cmake_flags }} -DCMAKE_CXX_FLAGS="${{ inputs.cpp_flags }}"
+        cmake -B build_fuzz -DVB_ENABLE_DEV_FEATURE=OFF -DENABLE_FUZZ=1 ${{ inputs.cmake_flags }} -DCMAKE_BUILD_TYPE=Release -DVB_ENABLE_ASSERTIONS=ON -DCMAKE_CXX_FLAGS="${{ inputs.cpp_flags }}"
         cmake --build build_fuzz --target vb_fuzz
     - shell: bash
       run: |
@@ -35,7 +35,7 @@ runs:
       run: echo "time=$(date +%s)" >> $GITHUB_OUTPUT
 
     - shell: bash
-      run: build_fuzz/bin/vb_fuzz /dev/shm/wasm-fuzz --exit-on-first-error --timeout ${{ inputs.timeout }} 2>&1 | tee ${{ steps.set-output.outputs.log_file }}
+      run: bash .github/scripts/run_unix_fuzz.sh build_fuzz/bin/vb_fuzz /dev/shm/wasm-fuzz "${{ inputs.timeout }}" 2>&1 | tee "${{ steps.set-output.outputs.log_file }}"
 
     - uses: actions/upload-artifact@v3
       if: failure()
