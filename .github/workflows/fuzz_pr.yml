@@ -24,21 +24,22 @@ jobs:
           - ${{ contains(github.repositoryUrl, 'bmw') && 'cawe-linux-arm64-compute-small' || 'ubuntu-24.04-arm' }}
 
     runs-on: ${{ matrix.runner }}
-    container:
-      image: ubuntu:24.04
-      options: --user root
     steps:
       - name: Install Git
         run: |
-          apt-get update -y -qq
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates
+          sudo apt-get update -y -qq
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates
       - uses: actions/checkout@v4
         with:
           submodules: true
       - uses: ./.github/actions/install-deps-x86_64
         if: matrix.runner == 'ubuntu-latest'
+        with:
+          use_sudo: "true"
       - uses: ./.github/actions/install-deps-arm64
         if: matrix.runner != 'ubuntu-latest'
+        with:
+          use_sudo: "true"
       - uses: ./.github/actions/fuzz-assets
         with:
           cpp_flags: ${{ matrix.flags }}
@@ -49,18 +50,17 @@ jobs:
 
   qemu-fuzz:
     runs-on: ubuntu-latest
-    container:
-      image: ubuntu:24.04
-      options: --user root
     steps:
       - name: Install Git
         run: |
-          apt-get update -y -qq
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates
+          sudo apt-get update -y -qq
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates
       - uses: actions/checkout@v4
         with:
           submodules: true
       - uses: ./.github/actions/install-deps-tricore
+        with:
+          use_sudo: "true"
       - uses: ./.github/actions/fuzz-qemu
         with:
           timeout: 900
