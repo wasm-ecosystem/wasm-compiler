@@ -23,6 +23,22 @@ cmake --build build_tricore_gcc --parallel
 
 ## Run with GDB
 
+### Install GDB
+
+Use the GDB release asset built for your Ubuntu version. Each archive uses that release's system Python:
+
+- Ubuntu 24.04 (Python 3.12): [gdb-tricore-ubuntu-24.04-amd64.tar.gz](https://github.com/Schleifner/gdb-tricore/releases/download/release-v10.0.51/gdb-tricore-ubuntu-24.04-amd64.tar.gz)
+- Ubuntu 26.04 (Python 3.14): [gdb-tricore-ubuntu-26.04-amd64.tar.gz](https://github.com/Schleifner/gdb-tricore/releases/download/release-v10.0.51/gdb-tricore-ubuntu-26.04-amd64.tar.gz)
+
+For example, on Ubuntu 24.04:
+
+```shell
+wget https://github.com/Schleifner/gdb-tricore/releases/download/release-v10.0.51/gdb-tricore-ubuntu-24.04-amd64.tar.gz
+mkdir -p tricore-gdb
+tar -xzf gdb-tricore-ubuntu-24.04-amd64.tar.gz -C tricore-gdb
+export PATH="$PWD/tricore-gdb/bin:$PATH"
+```
+
 ### pre-condition:
 
 1. setup environment `TRICORE_QEMU_PATH` or ensure `qemu-system-tricore` in path.
