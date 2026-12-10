@@ -97,9 +97,10 @@ void DirectV2Import::iterateParams(Stack::iterator const paramsBase) {
 
   REG const regForCtx{backend_.getREGForArg(MachineType::I64, true, tracker)};
   assert(regForCtx != REG::NONE && "Should have three regs for params, rets and ctx");
-  VariableStorage const ctxStorage{
-      VariableStorage::linkData(MachineType::I64, backend_.moduleInfo_.getBasedataLength() - static_cast<uint32_t>(BD::FromEnd::customCtxOffset))};
-  backend_.emitMoveImpl(VariableStorage::reg(MachineType::I64, regForCtx), ctxStorage, false);
+  backend_.as_.INSTR(LDUR_xT_deref_xN_unscSImm9_t)
+      .setT(regForCtx)
+      .setN(WasmABI::REGS::linMem)
+      .setUnscSImm9(SafeInt<9U>::fromConst<-BD::FromEnd::customCtxOffset>())();
 }
 
 void DirectV2Import::iterateResults() {
@@ -174,14 +175,15 @@ void CallBase::emitFncCallWrapper(uint32_t const fncIndex, FunctionRef<void()> c
 
 void ImportCallV1::prepareCtx() {
   REG const targetReg{backend_.getREGForArg(MachineType::I64, true, tracker)};
-  VariableStorage const ctxStorage{
-      VariableStorage::linkData(MachineType::I64, backend_.moduleInfo_.getBasedataLength() - static_cast<uint32_t>(BD::FromEnd::customCtxOffset))};
-  if (targetReg != REG::NONE) {
-    copyResolver.push(VariableStorage::reg(MachineType::I64, targetReg), ctxStorage);
-  } else {
+  REG const ctxReg{(targetReg != REG::NONE) ? targetReg : callScrRegs[0]};
+  backend_.as_.INSTR(LDUR_xT_deref_xN_unscSImm9_t)
+      .setT(ctxReg)
+      .setN(WasmABI::REGS::linMem)
+      .setUnscSImm9(SafeInt<9U>::fromConst<-BD::FromEnd::customCtxOffset>())();
+  if (targetReg == REG::NONE) {
     uint32_t const offsetFromSP{backend_.offsetInStackArgs(true, stackParamWidth_, tracker, MachineType::I64)};
     VariableStorage const targetStorage{VariableStorage::stackMemory(MachineType::I64, backend_.moduleInfo_.fnc.stackFrameSize - offsetFromSP)};
-    backend_.emitMoveIntImpl(targetStorage, ctxStorage, false, false);
+    backend_.emitMoveIntImpl(targetStorage, VariableStorage::reg(MachineType::I64, ctxReg), false, false);
   }
 }
 // coverity[autosar_cpp14_a8_4_7_violation]

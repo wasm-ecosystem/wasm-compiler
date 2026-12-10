@@ -1753,8 +1753,8 @@ void Backend::execDirectFncCallWithoutSaveLocals(uint32_t const fncIndex, bool c
     Stack::iterator const paramsBase{common_.prepareCallParams(sigIndex, false, Common::ParamPosFunction(paramPosFunction), regUsedAsTarget)};
 
     static_cast<void>(importCallV1Impl.iterateParams(paramsBase));
-    importCallV1Impl.prepareCtx();
     importCallV1Impl.resolveRegisterCopies();
+    importCallV1Impl.prepareCtx();
     common_.markLocalsAsSpilled(spilledLocalsRegMask);
     uint32_t const jobMemoryPtrPtrOffset{importCallV1Impl.getJobMemoryPtrPtrOffset()};
     // coverity[autosar_cpp14_a5_1_9_violation]

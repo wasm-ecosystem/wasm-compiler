@@ -179,7 +179,7 @@ public:
   inline Stack::iterator iterateParams(Stack::iterator const paramsBase) {
     return V1CallBase::iterateParamsBase(paramsBase, true);
   }
-  /// @brief Prepare context for import call
+  /// @brief Load context after resolving parameter register copies
   void prepareCtx();
 };
 
