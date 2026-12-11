@@ -14,19 +14,30 @@ outputs:
   log_file:
     description: "fuzz log"
     value: ${{ steps.set-output.outputs.log_file }}
+  configure_command:
+    description: "executed CMake configuration command"
+    value: ${{ steps.configure.outputs.configure_command }}
+  artifact_name:
+    description: "failed modules artifact name"
+    value: ${{ steps.set-output.outputs.artifact_name }}
 
 runs:
   using: "composite"
   steps:
     - shell: bash
       id: set-output
-      run: echo "log_file=$(pwd)/build_fuzz/log" >> $GITHUB_OUTPUT
+      run: |
+        echo "log_file=$(pwd)/build_fuzz/log" >> "$GITHUB_OUTPUT"
+        echo "artifact_name=fuzz_failed_modules-${{ github.run_id }}-${{ github.run_attempt }}-$(date +%s%N)" >> "$GITHUB_OUTPUT"
     - uses: actions/setup-node@v3
       with:
         node-version: 18.x
     - shell: bash
+      id: configure
       run: |
-        cmake -B build_fuzz -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=/usr/bin/tricore-elf-gcc -DCMAKE_CXX_COMPILER=/usr/bin/tricore-elf-g++ -DVB_ENABLE_DEV_FEATURE=OFF -DENABLE_FUZZ=1 -DFUZZ_ONLY_WITH_DEBUGGER=1 ${{ inputs.cmake_flags }} -DCMAKE_CXX_FLAGS="${{ inputs.cpp_flags }}"
+        command=(cmake -B build_fuzz -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=/usr/bin/tricore-elf-gcc -DCMAKE_CXX_COMPILER=/usr/bin/tricore-elf-g++ -DVB_ENABLE_DEV_FEATURE=OFF -DENABLE_FUZZ=1 -DFUZZ_ONLY_WITH_DEBUGGER=1 ${{ inputs.cmake_flags }} -DCMAKE_CXX_FLAGS="${{ inputs.cpp_flags }}")
+        printf 'configure_command=%s\n' "$(printf '%q ' "${command[@]}")" >> "$GITHUB_OUTPUT"
+        "${command[@]}"
         cmake --build build_fuzz --target vb_debugger_fuzz --parallel
     - shell: bash
       run: |
@@ -40,5 +51,5 @@ runs:
     - uses: actions/upload-artifact@v3
       if: failure()
       with:
-        name: fuzz_failed_modules-${{ github.run_id }}
+        name: ${{ steps.set-output.outputs.artifact_name }}
         path: /dev/shm/wasm-fuzz

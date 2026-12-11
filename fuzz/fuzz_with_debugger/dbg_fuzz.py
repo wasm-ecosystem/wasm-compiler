@@ -63,13 +63,13 @@ class DbgFuzz:
             self.oldTime = datetime.datetime.now()
         else:
             self.__checkLastError()
-            if self.count % 20 == 0:
+            if self.count % 300 == 0:
                 functionsExecuted = self.getIntByVariableName("functionsExecuted")
 
                 newTime = datetime.datetime.now()
                 totalTime = (newTime - self.startTime).total_seconds()
                 output = (
-                    f"{functionsExecuted} function calls ({self.count} modules) executed in {round((newTime - self.startTime).total_seconds(), 1)} s ({self.__failedExecutions} failed) - {round((functionsExecuted - self.oldFunctionsExecuted)/((newTime - self.oldTime).total_seconds()), 1)} f/s (last 10 modules), {round(functionsExecuted/((newTime - self.startTime).total_seconds()), 1)} f/s (all)\n"
+                    f"{functionsExecuted} function calls ({self.count} modules) executed in {round((newTime - self.startTime).total_seconds(), 1)} s ({self.__failedExecutions} failed) - {round((functionsExecuted - self.oldFunctionsExecuted)/((newTime - self.oldTime).total_seconds()), 1)} f/s (last 300 modules), {round(functionsExecuted/((newTime - self.startTime).total_seconds()), 1)} f/s (all)\n"
                     f"{round(100 * self.timeBinaries/totalTime, 1)}% of time spent generating binaries, {round(100 * self.timeReference/totalTime, 1)}% for executing reference interpreter, {round(100 * (1 - (self.timeBinaries + self.timeReference)/totalTime), 1)}% for VB execution\n"
                 )
                 self.oldFunctionsExecuted = functionsExecuted

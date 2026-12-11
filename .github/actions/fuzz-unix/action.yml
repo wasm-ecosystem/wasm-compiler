@@ -14,25 +14,32 @@ outputs:
   log_file:
     description: "fuzz log"
     value: ${{ steps.set-output.outputs.log_file }}
+  configure_command:
+    description: "executed CMake configuration command"
+    value: ${{ steps.configure.outputs.configure_command }}
+  artifact_name:
+    description: "failed modules artifact name"
+    value: ${{ steps.set-output.outputs.artifact_name }}
 
 runs:
   using: "composite"
   steps:
     - shell: bash
       id: set-output
-      run: echo "log_file=$(pwd)/build_fuzz/log" >> $GITHUB_OUTPUT
+      run: |
+        echo "log_file=$(pwd)/build_fuzz/log" >> "$GITHUB_OUTPUT"
+        echo "artifact_name=fuzz_failed_modules-${{ github.run_id }}-${{ github.run_attempt }}-$(date +%s%N)" >> "$GITHUB_OUTPUT"
 
     - shell: bash
+      id: configure
       run: |
-        cmake -B build_fuzz -DVB_ENABLE_DEV_FEATURE=OFF -DENABLE_FUZZ=1 ${{ inputs.cmake_flags }} -DCMAKE_BUILD_TYPE=Release -DVB_ENABLE_ASSERTIONS=ON -DCMAKE_CXX_FLAGS="${{ inputs.cpp_flags }}"
+        command=(cmake -B build_fuzz -DVB_ENABLE_DEV_FEATURE=OFF -DENABLE_FUZZ=1 ${{ inputs.cmake_flags }} -DCMAKE_BUILD_TYPE=Release -DVB_ENABLE_ASSERTIONS=ON -DCMAKE_CXX_FLAGS="${{ inputs.cpp_flags }}")
+        printf 'configure_command=%s\n' "$(printf '%q ' "${command[@]}")" >> "$GITHUB_OUTPUT"
+        "${command[@]}"
         cmake --build build_fuzz --target vb_fuzz
     - shell: bash
       run: |
         mkdir -p /dev/shm/wasm-fuzz
-
-    - shell: bash
-      id: timestamp
-      run: echo "time=$(date +%s)" >> $GITHUB_OUTPUT
 
     - shell: bash
       run: bash .github/scripts/run_unix_fuzz.sh build_fuzz/bin/vb_fuzz /dev/shm/wasm-fuzz "${{ inputs.timeout }}" 2>&1 | tee "${{ steps.set-output.outputs.log_file }}"
@@ -40,5 +47,5 @@ runs:
     - uses: actions/upload-artifact@v3
       if: failure()
       with:
-        name: fuzz_failed_modules-${{ github.run_id }}-${{ steps.timestamp.outputs.time }}
+        name: ${{ steps.set-output.outputs.artifact_name }}
         path: /dev/shm/wasm-fuzz

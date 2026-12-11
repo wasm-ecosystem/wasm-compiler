@@ -594,12 +594,12 @@ int main(int argc, char *argv[]) {
     fuzz();
 
     iteration++;
-    if (iteration % 100 == 0) {
+    if (iteration % 10000 == 0) {
       int64_t const newTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - execStart).count();
       std::cout << std::fixed << std::setprecision(1) << functionsExecuted << " function calls (" << iteration << " modules) executed in "
                 << static_cast<float>(newTime) / 1000 << " s (" << failedExecutions << " failed) - "
-                << static_cast<float>(functionsExecuted - oldFunctionsExecuted) * 1000 / static_cast<float>(newTime - oldTime) << " f/s (last 100), "
-                << static_cast<float>(functionsExecuted) * 1000 / static_cast<float>(newTime) << " f/s (all)\n"
+                << static_cast<float>(functionsExecuted - oldFunctionsExecuted) * 1000 / static_cast<float>(newTime - oldTime)
+                << " f/s (last 10000), " << static_cast<float>(functionsExecuted) * 1000 / static_cast<float>(newTime) << " f/s (all)\n"
                 << std::flush;
       float const factor = 100.0F / (1000 * 1000 * static_cast<float>(newTime - oldTime));
       std::cout << static_cast<float>(timeTakenGeneratingBinary) * factor << "% of time spent generating binaries, "

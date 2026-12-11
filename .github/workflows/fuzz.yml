@@ -5,22 +5,67 @@ on:
   schedule:
     - cron: "0 13,17,21 * * *" # 21:00, 01:00, and 05:00 UTC+8
 
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
 env:
   upload_script: |
-    const log = require("fs").readFileSync(process.env["OUT_FILE"], { encoding: "utf8" });
-    if (log.length == 0) return;
+    const fs = require("fs");
+    const { OUT_FILE, TEST_BRANCH, FUZZ_MODE, TEST_RUNNER, CONFIGURE_COMMAND, ARTIFACT_NAME } = process.env;
+    const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+    const sha = (await exec.getExecOutput("git", ["rev-parse", "HEAD"])).stdout.trim();
+    const log = fs.existsSync(OUT_FILE) ? fs.readFileSync(OUT_FILE, "utf8") : "";
+    if (!log.trim()) core.warning("Fuzz log is missing or empty; see the workflow run for the failure.");
 
-    const title = `Detect Bug by Fuzz in ${new Date().toISOString()}`;
+    const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+      ...context.repo,
+      run_id: context.runId,
+      per_page: 100,
+    });
+    const artifact = artifacts.find(({ name, expired }) => name === ARTIFACT_NAME && !expired);
+    if (!artifact) core.warning(`Failed modules artifact is unavailable: ${ARTIFACT_NAME}`);
+
+    const cachePath = "build_fuzz/CMakeCache.txt";
+    const cache = fs.existsSync(cachePath) ? fs.readFileSync(cachePath, "utf8") : "";
+    const options = cache.split("\n").filter((line) =>
+      /^(CMAKE_(BUILD_TYPE|C_COMPILER|CXX_COMPILER|C_FLAGS(?:_[A-Z]+)?|CXX_FLAGS(?:_[A-Z]+)?)|VB_ENABLE_DEV_FEATURE|VB_ENABLE_ASSERTIONS|ENABLE_FUZZ|FUZZ_ONLY_WITH_DEBUGGER):/.test(line)
+    ).join("\n");
+    const title = `Fuzz failure: ${TEST_BRANCH} / ${FUZZ_MODE} / ${process.env.RUNNER_ARCH} / ${new Date().toISOString()}`;
     const body = [
-      "This issue was automatically created by [unix-fuzz action](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).",
-      "```",
-      ...log.split("\n").slice(-50),
-      "```",
+      `This issue was automatically created by [${FUZZ_MODE}-fuzz action](${runUrl}).`,
+      "",
+      "## Test configuration",
+      `- Branch: \`${TEST_BRANCH}\``,
+      `- Actual commit: [\`${sha}\`](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/commit/${sha})`,
+      `- Fuzz mode: \`${FUZZ_MODE}\``,
+      `- Runner: \`${TEST_RUNNER}\` (name: \`${process.env.RUNNER_NAME}\`)`,
+      `- Runner OS / architecture: \`${process.env.RUNNER_OS}\` / \`${process.env.RUNNER_ARCH}\``,
+      `- Target architecture: \`${FUZZ_MODE === "qemu" ? "TriCore (QEMU)" : process.env.RUNNER_ARCH}\``,
+      "",
+      "## Build options",
+      "~~~bash",
+      CONFIGURE_COMMAND || "# CMake configuration was not started.",
+      "~~~",
+      "### CMake cache",
+      "~~~text",
+      options || "CMake cache is unavailable.",
+      "~~~",
+      "",
+      "## Failed modules",
+      artifact
+        ? `[Download ${artifact.name}](${runUrl}/artifacts/${artifact.id})`
+        : `Artifact unavailable. Check [workflow logs](${runUrl}) for upload errors or a failure before fuzzing started.`,
+      "",
+      "## Fuzz log (last 50 lines)",
+      "~~~~text",
+      log.trim() ? log.split("\n").slice(-50).join("\n") : "Fuzz log is missing or empty; see the workflow logs.",
+      "~~~~",
     ].join("\n");
 
-    github.rest.issues.create({
-      owner: "${{ github.repository_owner }}",
-      repo: "${{ github.event.repository.name }}",
+    await github.rest.issues.create({
+      ...context.repo,
       title,
       body,
     });
@@ -94,12 +139,17 @@ jobs:
           timeout: 7200
           cpp_flags: ${{ matrix.reg_mode }} ${{ matrix.active_mode }}
       - uses: actions/github-script@v7
-        if: failure()
+        if: failure() && steps.fuzz.outputs.log_file != ''
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: ${{ env.upload_script }}
         env:
           OUT_FILE: ${{ steps.fuzz.outputs.log_file }}
+          TEST_BRANCH: ${{ matrix.branch }}
+          FUZZ_MODE: unix
+          TEST_RUNNER: ${{ matrix.runner }}
+          CONFIGURE_COMMAND: ${{ steps.fuzz.outputs.configure_command }}
+          ARTIFACT_NAME: ${{ steps.fuzz.outputs.artifact_name }}
 
   qemu-fuzz:
     needs: resolve-branches
@@ -129,9 +179,14 @@ jobs:
           timeout: 7200
           cpp_flags: ${{ matrix.reg_mode }}
       - uses: actions/github-script@v7
-        if: failure()
+        if: failure() && steps.fuzz.outputs.log_file != ''
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: ${{ env.upload_script }}
         env:
           OUT_FILE: ${{ steps.fuzz.outputs.log_file }}
+          TEST_BRANCH: ${{ matrix.branch }}
+          FUZZ_MODE: qemu
+          TEST_RUNNER: ubuntu-latest
+          CONFIGURE_COMMAND: ${{ steps.fuzz.outputs.configure_command }}
+          ARTIFACT_NAME: ${{ steps.fuzz.outputs.artifact_name }}

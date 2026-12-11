@@ -242,12 +242,14 @@ void logF64(double const value, void *const ctx) noexcept {
   logHelper(value, "called host fuzzing-support.log-f64(f64:%.*s) =>");
 }
 
-void callExport(uint32_t param1, void *const ctx) {
+void callExport(uint32_t param1, uint32_t flags, void *const ctx) {
   static_cast<void>(ctx);
   if (deferredLines.size() == 0) {
-    executionFailed("No log expected, but called host fuzzing-support.call-export(i32:" + std::to_string(param1) + ") =>");
+    executionFailed("No log expected, but called host fuzzing-support.call-export(i32:" + std::to_string(param1) + ", i32:" + std::to_string(flags) +
+                    ") =>");
   } else {
     serializeNumToOutput(param1);
+    serializeNumToOutput(flags);
     deferredLines.erase_begin();
   }
 }
