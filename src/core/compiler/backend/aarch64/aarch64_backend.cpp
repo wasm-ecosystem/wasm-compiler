@@ -1691,6 +1691,7 @@ void Backend::execDirectFncCallWithoutSaveLocals(uint32_t const fncIndex, bool c
     common_.moveGlobalsToLinkData();
     DirectV2Import v2ImportCall{*this, sigIndex};
     v2ImportCall.storeLR();
+    moduleInfo_.fnc.preserveStackSize();
     uint32_t paramOffset{0U};
     // coverity[autosar_cpp14_a8_5_2_violation]
     // coverity[autosar_cpp14_a5_1_9_violation]
@@ -1709,6 +1710,9 @@ void Backend::execDirectFncCallWithoutSaveLocals(uint32_t const fncIndex, bool c
     // coverity[autosar_cpp14_a5_1_9_violation]
     Stack::iterator const paramsBase{common_.prepareCallParams(sigIndex, false, Common::ParamPosFunction(paramPosFunction), regUsedAsTarget)};
     v2ImportCall.iterateParams(paramsBase);
+    updateStackFrameSizeHelper(moduleInfo_.fnc.getPreservedStackSize());
+    moduleInfo_.fnc.clearPreservedStackSize();
+    v2ImportCall.preparePointersAndCtx();
     common_.markLocalsAsSpilled(spilledLocalsRegMask);
     uint32_t const jobMemoryPtrPtrOffset{v2ImportCall.getJobMemoryPtrPtrOffset()};
     // coverity[autosar_cpp14_a5_1_9_violation]
@@ -1740,6 +1744,7 @@ void Backend::execDirectFncCallWithoutSaveLocals(uint32_t const fncIndex, bool c
     ImportCallV1 importCallV1Impl{*this, sigIndex};
 
     importCallV1Impl.storeLR();
+    moduleInfo_.fnc.preserveStackSize();
     RegStackTracker tracker{};
     uint32_t const stackParamWidth{importCallV1Impl.getStackParamWidth()};
     // coverity[autosar_cpp14_a8_5_2_violation]
@@ -1759,6 +1764,8 @@ void Backend::execDirectFncCallWithoutSaveLocals(uint32_t const fncIndex, bool c
 
     static_cast<void>(importCallV1Impl.iterateParams(paramsBase));
     importCallV1Impl.resolveRegisterCopies();
+    updateStackFrameSizeHelper(moduleInfo_.fnc.getPreservedStackSize());
+    moduleInfo_.fnc.clearPreservedStackSize();
     importCallV1Impl.prepareCtx();
     common_.markLocalsAsSpilled(spilledLocalsRegMask);
     uint32_t const jobMemoryPtrPtrOffset{importCallV1Impl.getJobMemoryPtrPtrOffset()};
@@ -1790,6 +1797,7 @@ void Backend::execDirectFncCallWithoutSaveLocals(uint32_t const fncIndex, bool c
     InternalCall directWasmCallImpl{*this, sigIndex};
 
     directWasmCallImpl.storeLR();
+    moduleInfo_.fnc.preserveStackSize();
     RegStackTracker tracker{};
     uint32_t const stackParamWidth{directWasmCallImpl.getStackParamWidth()};
     // coverity[autosar_cpp14_a8_5_2_violation]
@@ -1809,6 +1817,8 @@ void Backend::execDirectFncCallWithoutSaveLocals(uint32_t const fncIndex, bool c
     Stack::iterator const paramsBase{common_.prepareCallParams(sigIndex, false, Common::ParamPosFunction(paramPosFunction), regUsedAsTarget)};
     static_cast<void>(directWasmCallImpl.iterateParams(paramsBase));
     directWasmCallImpl.resolveRegisterCopies();
+    updateStackFrameSizeHelper(moduleInfo_.fnc.getPreservedStackSize());
+    moduleInfo_.fnc.clearPreservedStackSize();
     common_.markLocalsAsSpilled(spilledLocalsRegMask);
     // coverity[autosar_cpp14_a5_1_9_violation]
     directWasmCallImpl.emitFncCallWrapper(fncIndex, FunctionRef<void()>([this, fncIndex]() {
@@ -1830,6 +1840,7 @@ void Backend::execReturnCall(uint32_t const fncIndex) {
 
   if (Common::canTailJump(calleeStackParamWidth, callerStackParamWidth, stackReturnValuesWidth, imported)) {
     // Path A: TailJump. No need to save locals/params, only retain stack for callee params
+    moduleInfo_.fnc.preserveStackSize();
     RegStackTracker hintTracker{};
     // coverity[autosar_cpp14_a8_5_2_violation]
     // coverity[autosar_cpp14_a5_1_9_violation]
@@ -1896,6 +1907,8 @@ void Backend::execReturnCall(uint32_t const fncIndex) {
                                 ParallelMoveTempProvider{selectParallelMoveTemp});
     }
 
+    updateStackFrameSizeHelper(moduleInfo_.fnc.getPreservedStackSize());
+    moduleInfo_.fnc.clearPreservedStackSize();
     // Unwind stack to paramWidth
     as_.setStackFrameSize(moduleInfo_.fnc.paramWidth, true, true);
     emitRawFunctionCall(fncIndex, false);
@@ -1924,6 +1937,7 @@ void Backend::execReturnCallIndirect(uint32_t const sigIndex, uint32_t const tab
   uint32_t const callerStackParamWidth{moduleInfo_.fnc.paramWidth};
   uint32_t const stackReturnValuesWidth{common_.getStackReturnValueWidth(sigIndex)};
   if (Common::canTailJump(calleeStackParamWidth, callerStackParamWidth, stackReturnValuesWidth, false)) {
+    moduleInfo_.fnc.preserveStackSize();
     RegStackTracker hintTracker{};
     // coverity[autosar_cpp14_a8_5_2_violation]
     // coverity[autosar_cpp14_a5_1_9_violation]
@@ -1982,6 +1996,8 @@ void Backend::execReturnCallIndirect(uint32_t const sigIndex, uint32_t const tab
                                 }});
     }
 
+    updateStackFrameSizeHelper(moduleInfo_.fnc.getPreservedStackSize());
+    moduleInfo_.fnc.clearPreservedStackSize();
     as_.setStackFrameSize(moduleInfo_.getStackFrameSizeBeforeReturn(), true, true);
     emitIndirectWasmTargetAddress(sigIndex);
     as_.INSTR(BR_xN_t).setN(callScrRegs[0])();
@@ -2011,6 +2027,7 @@ void Backend::execIndirectWasmCallWithoutSaveLocals(uint32_t const sigIndex, Reg
 
   InternalCall indirectCallImpl{*this, sigIndex};
   indirectCallImpl.storeLR();
+  moduleInfo_.fnc.preserveStackSize();
   RegStackTracker tracker{};
   uint32_t const stackParamWidth{indirectCallImpl.getStackParamWidth()};
   // coverity[autosar_cpp14_a8_5_2_violation]
@@ -2031,6 +2048,8 @@ void Backend::execIndirectWasmCallWithoutSaveLocals(uint32_t const sigIndex, Reg
   indirectCallImpl.handleIndirectCallReg(indirectCallIndex);
 
   indirectCallImpl.resolveRegisterCopies();
+  updateStackFrameSizeHelper(moduleInfo_.fnc.getPreservedStackSize());
+  moduleInfo_.fnc.clearPreservedStackSize();
   common_.markLocalsAsSpilled(spilledLocalsRegMask);
 
   indirectCallImpl.emitFncCallWrapper(UnknownIndex, FunctionRef<void()>([this, sigIndex]() {

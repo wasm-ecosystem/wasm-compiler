@@ -86,13 +86,15 @@ void DirectV2Import::iterateParams(Stack::iterator const paramsBase) {
         VariableStorage const sourceStorage{backend_.moduleInfo_.getStorage(*currentParam)};
         uint32_t const offsetFromSP{offsetInArgs};
         offsetInArgs += 8U; // Align to 8
-        VariableStorage const targetStorage{VariableStorage::stackMemory(paramType, backend_.moduleInfo_.fnc.stackFrameSize - offsetFromSP)};
+        VariableStorage const targetStorage{VariableStorage::stackMemory(paramType, backend_.moduleInfo_.fnc.getPreservedStackSize() - offsetFromSP)};
         // (reg|stack)->stack
         backend_.emitMoveImpl(targetStorage, sourceStorage, false);
         backend_.common_.removeReference(currentParam);
         currentParam = backend_.stack_.erase(currentParam);
       }));
+}
 
+void DirectV2Import::preparePointersAndCtx() {
   RegStackTracker tracker{};
   REG const regForParamsPtr{backend_.getREGForArg(MachineType::I64, true, tracker)};
   assert(regForParamsPtr != REG::NONE && "Should have three regs for params, rets and ctx");
@@ -141,7 +143,7 @@ Stack::iterator V1CallBase::iterateParamsBase(Stack::iterator const paramsBase, 
           }
         } else {
           uint32_t const offsetFromSP{adjustNativeABIOffset(x86_64_Backend::offsetInStackArgs(isImported, stackParamWidth_, tracker))};
-          targetStorage = VariableStorage::stackMemory(paramType, backend_.moduleInfo_.fnc.stackFrameSize - offsetFromSP);
+          targetStorage = VariableStorage::stackMemory(paramType, backend_.moduleInfo_.fnc.getPreservedStackSize() - offsetFromSP);
           // (reg|stack)->stack
           backend_.emitMoveImpl(targetStorage, sourceStorage, false);
         }
@@ -189,7 +191,8 @@ void ImportCallV1::prepareCtx() {
     copyResolver.push(VariableStorage::reg(MachineType::I64, targetReg), ctxStorage);
   } else {
     uint32_t const offsetFromSP{adjustNativeABIOffset(x86_64_Backend::offsetInStackArgs(true, stackParamWidth_, tracker))};
-    VariableStorage const targetStorage{VariableStorage::stackMemory(MachineType::I64, backend_.moduleInfo_.fnc.stackFrameSize - offsetFromSP)};
+    VariableStorage const targetStorage{
+        VariableStorage::stackMemory(MachineType::I64, backend_.moduleInfo_.fnc.getPreservedStackSize() - offsetFromSP)};
     backend_.emitMoveImpl(targetStorage, ctxStorage, false, false);
   }
 }

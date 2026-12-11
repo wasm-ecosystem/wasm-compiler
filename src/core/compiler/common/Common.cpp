@@ -1470,7 +1470,6 @@ Stack::iterator Common::prepareCallParams(uint32_t const sigIndex, bool const is
   uint32_t const numParams{compiler_.moduleInfo_.getNumParamsForSignature(sigIndex)};
   uint32_t const numVBsToResolve{isIndirectCall ? (numParams + 1U) : numParams};
   uint32_t skipCount{numVBsToResolve};
-  compiler_.moduleInfo_.fnc.preserveStackSize();
   Stack::iterator paramsBase{};
   if (numVBsToResolve > 0U) {
     Stack::iterator const allParamsStart{skipValentBlock(numVBsToResolve)};
@@ -1503,8 +1502,6 @@ Stack::iterator Common::prepareCallParams(uint32_t const sigIndex, bool const is
     }
   }
 
-  compiler_.backend_.updateStackFrameSizeHelper(compiler_.moduleInfo_.fnc.getPreservedStackSize());
-  compiler_.moduleInfo_.fnc.clearPreservedStackSize();
   return paramsBase;
 }
 

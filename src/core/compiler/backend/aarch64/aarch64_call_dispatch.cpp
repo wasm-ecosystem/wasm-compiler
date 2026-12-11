@@ -78,13 +78,15 @@ void DirectV2Import::iterateParams(Stack::iterator const paramsBase) {
         VariableStorage targetStorage{};
         VariableStorage const sourceStorage{backend_.moduleInfo_.getStorage(*currentParam)};
         uint32_t const offsetFromSP{argSlotCursor.next()};
-        targetStorage = VariableStorage::stackMemory(paramType, backend_.moduleInfo_.fnc.stackFrameSize - offsetFromSP);
+        targetStorage = VariableStorage::stackMemory(paramType, backend_.moduleInfo_.fnc.getPreservedStackSize() - offsetFromSP);
         // (reg|stack)->stack
         backend_.emitMoveImpl(targetStorage, sourceStorage, false);
         backend_.common_.removeReference(currentParam);
         currentParam = backend_.stack_.erase(currentParam);
       }));
+}
 
+void DirectV2Import::preparePointersAndCtx() {
   RegStackTracker tracker{};
   REG const regForParamsPtr{backend_.getREGForArg(MachineType::I64, true, tracker)};
   assert(regForParamsPtr != REG::NONE && "Should have three regs for params, rets and ctx");
@@ -133,7 +135,7 @@ Stack::iterator V1CallBase::iterateParamsBase(Stack::iterator const paramsBase, 
           }
         } else {
           uint32_t const offsetFromSP{backend_.offsetInStackArgs(isImported, stackParamWidth_, tracker, paramType)};
-          targetStorage = VariableStorage::stackMemory(paramType, backend_.moduleInfo_.fnc.stackFrameSize - offsetFromSP);
+          targetStorage = VariableStorage::stackMemory(paramType, backend_.moduleInfo_.fnc.getPreservedStackSize() - offsetFromSP);
           // (reg|stack)->stack
           backend_.emitMoveImpl(targetStorage, sourceStorage, false);
         }

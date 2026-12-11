@@ -86,13 +86,15 @@ void DirectV2Import::iterateParams(Stack::iterator const paramsBase) {
         VariableStorage const sourceStorage{backend_.moduleInfo_.getStorage(*currentParam)};
         uint32_t const offsetFromSP{offsetInArgs};
         offsetInArgs += 8U; // Align to 8
-        VariableStorage const targetStorage{VariableStorage::stackMemory(paramType, backend_.moduleInfo_.fnc.stackFrameSize - offsetFromSP)};
+        VariableStorage const targetStorage{VariableStorage::stackMemory(paramType, backend_.moduleInfo_.fnc.getPreservedStackSize() - offsetFromSP)};
         // (reg|stack)->stack
         backend_.emitMoveImpl(targetStorage, sourceStorage, false);
         backend_.common_.removeReference(currentParam);
         currentParam = backend_.stack_.erase(currentParam);
       }));
+}
 
+void DirectV2Import::preparePointersAndCtx() {
   backend_.as_.INSTR(MOVAA_Aa_Ab).setAa(NativeABI::addrParamRegs[0]).setAb(REG::SP)();
   uint32_t const of_returnValues{stackParamWidth_};
   backend_.as_.INSTR(LEA_Aa_deref_Ab_off16sx)
@@ -152,7 +154,7 @@ Stack::iterator V1CallBase::iterateParamsBase(Stack::iterator const paramsBase, 
           }
         } else {
           uint32_t const offsetFromSP{backend_.offsetInStackArgs(isImported, stackParamWidth_, tracker, paramType)};
-          targetStorage = VariableStorage{VariableStorage::stackMemory(paramType, backend_.moduleInfo_.fnc.stackFrameSize - offsetFromSP)};
+          targetStorage = VariableStorage{VariableStorage::stackMemory(paramType, backend_.moduleInfo_.fnc.getPreservedStackSize() - offsetFromSP)};
           // (reg|stack)->stack
           backend_.emitMoveImpl(targetStorage, sourceStorage, false);
         }

@@ -111,8 +111,10 @@ public:
       : CallBase(backend, sigIndex, backend.moduleInfo_.getNumParamsForSignature(sigIndex) * 8U,
                  backend.moduleInfo_.getNumReturnValuesForSignature(sigIndex) * 8U) {
   }
-  /// @brief Iterate through function parameters
+  /// @brief Consume function parameter sources into the preserved call frame
   void iterateParams(Stack::iterator const paramsBase);
+  /// @brief Set up argument and result pointers and context after restoring the call frame
+  void preparePointersAndCtx();
   /// @brief Iterate through function results
   void iterateResults();
 };
@@ -138,13 +140,13 @@ protected:
   ~V1CallBase() = default;
 
 public:
-  /// @brief Iterate through function parameters (base implementation)
+  /// @brief Consume parameters into the preserved call frame or queue register copies
   Stack::iterator iterateParamsBase(Stack::iterator const paramsBase, bool const isImported);
   /// @brief Iterate through function results
   void iterateResults();
 
   ///
-  /// @brief Resolve register copy operations for both GPR and FPR copy resolvers
+  /// @brief Consume pending register copy sources before the caller restores the call frame
   ///
   void resolveRegisterCopies() VB_THROW;
 
@@ -179,7 +181,7 @@ public:
   inline Stack::iterator iterateParams(Stack::iterator const paramsBase) {
     return V1CallBase::iterateParamsBase(paramsBase, true);
   }
-  /// @brief Load context after resolving parameter register copies
+  /// @brief Load context after resolving parameter register copies and restoring the call frame
   void prepareCtx();
 };
 
