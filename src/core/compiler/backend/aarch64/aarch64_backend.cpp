@@ -3827,7 +3827,7 @@ StackElement Backend::emitDeferredAction(OPCode const opcode, StackElement *cons
     case OPCode::I64_EXTEND_I32_U: {
       VariableStorage const targetHintStorage{(targetHint != nullptr) ? moduleInfo_.getStorage(*targetHint) : VariableStorage{}};
       VariableStorage const sourceStorage{moduleInfo_.getStorage(*arg0Ptr)};
-      if (!targetHintStorage.inSameLocation(sourceStorage)) {
+      if ((sourceStorage.type != StorageType::REGISTER) || !targetHintStorage.inSameLocation(sourceStorage)) {
         if (isWritableScratchReg(arg0Ptr)) {
           return StackElement::scratchReg(arg0Ptr->data.variableData.location.reg, StackType::I64);
         } else {

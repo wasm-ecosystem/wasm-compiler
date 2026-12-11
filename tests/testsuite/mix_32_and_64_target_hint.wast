@@ -113,3 +113,20 @@
     local.set 6
   )
 )
+
+(module
+  (global $wide (mut i64) (i64.const 4294967297))
+  (global $pad (mut i32) (i32.const 0))
+  (global $target (export "target") (mut i32) (i32.const 0))
+
+  (func (export "i64HitFromWrapExtend")
+    global.get $wide
+    i32.wrap_i64
+    i64.extend_i32_u
+    i64.eqz ;; use the original i64 $wide storage as targetHit is incorrect
+    global.set $target
+  )
+)
+
+(assert_return (invoke "i64HitFromWrapExtend"))
+(assert_return (get "target") (i32.const 0))
