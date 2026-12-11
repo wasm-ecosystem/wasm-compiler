@@ -65,20 +65,14 @@ bb 83 58 f8  ldur  x27, [x29, #-0x78]
 d0 00 00 00  Size of the function body: 208
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 83 02 d1  sub  sp, sp, #0xa0
-ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x10c
-e0 03 0b 2a  mov  w0, w11
-c0 ff ff 17  b  8
+9f f3 5f 38  ldurb  wzr, [x28, #-1]
 00 00 80 d2  mov  x0, #0
 ff 83 02 91  add  sp, sp, #0xa0
 c0 03 5f d6  ret  
-20 00 00 00  Size of the function body: 32
+14 00 00 00  Size of the function body: 20
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 83 02 d1  sub  sp, sp, #0xa0
-ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x130
-e0 03 0b 2a  mov  w0, w11
-f7 ff ff 17  b  0x108
+9f f3 5f 38  ldurb  wzr, [x28, #-1]
 13 00 80 d2  mov  x19, #0
 08 00 80 52  mov  w8, #0
 01 00 80 52  mov  w1, #0
@@ -86,10 +80,10 @@ f7 ff ff 17  b  0x108
 f3 4f 00 f9  str  x19, [sp, #0x98]
 e8 93 00 b9  str  w8, [sp, #0x90]
 e1 8b 00 b9  str  w1, [sp, #0x88]
-81 00 00 54  b.ne  0x15c
+81 00 00 54  b.ne  0x144
 e0 87 85 d2  mov  x0, #0x2c3f
 00 cb a7 f2  movk  x0, #0x3e58, lsl #16
-02 00 00 14  b  0x160
+02 00 00 14  b  0x148
 00 00 80 d2  mov  x0, #0
 ff 03 02 91  add  sp, sp, #0x80
 fe 03 00 f9  str  x30, [sp]
@@ -103,27 +97,27 @@ fa 03 00 aa  mov  x26, x0
 e0 03 08 2a  mov  w0, w8
 e8 03 1a aa  mov  x8, x26
 1f 0c 00 71  cmp  w0, #3
-63 00 00 54  b.lo  0x19c
+63 00 00 54  b.lo  0x184
 a0 00 80 52  mov  w0, #5
-9c ff ff 17  b  8
+a2 ff ff 17  b  8
 a9 83 57 f8  ldur  x9, [x29, #-0x88]
 29 0d 00 8b  add  x9, x9, x0, lsl #3
 2a 05 40 b9  ldr  w10, [x9, #4]
 5f 05 00 71  cmp  w10, #1
-60 00 00 54  b.eq  0x1b8
+60 00 00 54  b.eq  0x1a0
 c0 00 80 52  mov  w0, #6
-95 ff ff 17  b  8
+9b ff ff 17  b  8
 2a 01 40 b9  ldr  w10, [x9]
-6a 00 00 35  cbnz  w10, 0x1c8
+6a 00 00 35  cbnz  w10, 0x1b0
 c0 01 80 52  mov  w0, #0xe
-91 ff ff 17  b  8
+97 ff ff 17  b  8
 a9 03 57 f8  ldur  x9, [x29, #-0x90]
 29 01 0a 8b  add  x9, x9, x10
 20 01 3f d6  blr  x9
 fe 03 40 f9  ldr  x30, [sp]
 ff 83 00 91  add  sp, sp, #0x20
 c0 03 5f d6  ret  
-c4 00 00 00  Size of the function body: 196
+b8 00 00 00  Size of the function body: 184
 
 Initial Linear Memory Data
 00 00 00 00  Number of data segments: 0
@@ -171,21 +165,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-2a 01 00 b5  cbnz  x10, 0x280
+2a 01 00 b5  cbnz  x10, 0x268
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x28c
+29 01 00 10  adr  x9, 0x274
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-a7 ff ff 97  bl  0x11c
+aa ff ff 97  bl  0x110
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 f9  str  x0, [x10]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x2a0
+61 00 00 54  b.ne  0x288
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -215,11 +209,11 @@ Padding for link status table
 00 00 00 00  Total number of imported functions: 0
 
 WebAssembly Table
-f8 00 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 200): 248
+f8 00 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 1e8): 248
 01 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 1
-f8 00 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 208): 248
+f8 00 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 1f0): 248
 01 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 1
-ff ff ff ff  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 309): 4294967295
+ff ff ff ff  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 2f1): 4294967295
 ff ff ff ff  Function signature index (0xFFFF'FFFF = undefined): 4294967295
 03 00 00 00  Number of table entries: 3
 ff ff ff ff  Wrapper function offset in binary module: 4294967295
@@ -229,9 +223,9 @@ ff ff ff ff  Wrapper function offset in binary module: 4294967295
 
 More Info
 00 00 00 00  Size of link data: 0
-04 03 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 24): 772
+ec 02 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 24): 748
 00 00 00 00  Stacktrace records 0, debugMode: 0
 00 10 00 00  OS memory page size (0 = active protection): 4096
 04 00 00 00  Version of this binary module: 4
-38 03 00 00  Module binary size (excl. this value): 824
+20 03 00 00  Module binary size (excl. this value): 800
 

@@ -5,12 +5,14 @@ Runtime memory consists of basedata followed by WebAssembly linear memory. Based
 Passive linear memory protection uses this layout:
 
 ```text
-[8B binary-end slot][linkData][OS page alignment padding][metadata][linear memory]
-^                                                                ^
-virtualMemoryStart = jobMem                                       linMem
+[interruption page][8B binary-end slot][linkData][padding][metadata][linear memory]
+^                 ^                                             ^
+reservation       jobMem                                        linMem
 ```
 
-The basedata span from jobMem to linMem is rounded up to the actual OS page size. The allocator reserves and commits this page-aligned span. The binary-end slot and link data start at the reservation base; metadata is addressed backwards from linMem. Compiler and Runtime use the same OS page size when calculating this span.
+The basedata span from jobMem to linMem is rounded up to the actual OS page size, with padding between linkData and metadata; metadata is addressed backwards from linMem.
+
+Checkpoints read the interruption page to detect interruption requests: revoking its read permission triggers a trap, and reset restores read permission.
 
 Active linear memory protection use this layout:
 

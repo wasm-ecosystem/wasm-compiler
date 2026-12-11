@@ -9,7 +9,7 @@
 ;; AARCH64_PASSIVE:         [[@LINE-1]]: 7f 02 00 71  cmp  w19, #0
 ;; AARCH64_PASSIVE-NEXT:    [[@LINE-2]]: f3 8b 00 b9  str  w19, [sp, #0x88]
 ;; AARCH64_PASSIVE-NEXT:    [[@LINE-3]]: e8 83 00 b9  str  w8, [sp, #0x80]
-;; AARCH64_PASSIVE-NEXT:    [[@LINE-4]]: 60 00 00 54  b.eq  0x158
+;; AARCH64_PASSIVE-NEXT:    [[@LINE-4]]: 60 00 00 54  b.eq  0x14c
 ;; AARCH64_ACTIVE:          [[@LINE-5]]: 7f 02 00 71  cmp  w19, #0
 ;; AARCH64_ACTIVE-NEXT:     [[@LINE-6]]: f3 8b 00 b9  str  w19, [sp, #0x88]
 ;; AARCH64_ACTIVE-NEXT:     [[@LINE-7]]: e8 83 00 b9  str  w8, [sp, #0x80]
@@ -17,7 +17,7 @@
 ;; X86_64_PASSIVE:          [[@LINE-9]]: 85 ed  test  ebp, ebp
 ;; X86_64_PASSIVE-NEXT:     [[@LINE-10]]: 89 ac 24 90 00 00 00  mov  dword ptr [rsp + 0x90], ebp
 ;; X86_64_PASSIVE-NEXT:     [[@LINE-11]]: 89 bc 24 88 00 00 00  mov  dword ptr [rsp + 0x88], edi
-;; X86_64_PASSIVE-NEXT:     [[@LINE-12]]: 0f 84 07 00 00 00  je  0x21f
+;; X86_64_PASSIVE-NEXT:     [[@LINE-12]]: 0f 84 07 00 00 00  je  0x216
 ;; X86_64_ACTIVE:           [[@LINE-13]]: 85 ed  test  ebp, ebp
 ;; X86_64_ACTIVE-NEXT:      [[@LINE-14]]: 89 ac 24 90 00 00 00  mov  dword ptr [rsp + 0x90], ebp
 ;; X86_64_ACTIVE-NEXT:      [[@LINE-15]]: 89 bc 24 88 00 00 00  mov  dword ptr [rsp + 0x88], edi
@@ -33,11 +33,11 @@
 
     else
 ;; AARCH64_PASSIVE-NEXT:    [[@LINE-1]]: e0 03 08 2a  mov  w0, w8
-;; AARCH64_PASSIVE-NEXT:    [[@LINE-2]]: 02 00 00 14  b  0x15c
+;; AARCH64_PASSIVE-NEXT:    [[@LINE-2]]: 02 00 00 14  b  0x150
 ;; AARCH64_ACTIVE-NEXT:     [[@LINE-3]]: e0 03 08 2a  mov  w0, w8
 ;; AARCH64_ACTIVE-NEXT:     [[@LINE-4]]: 02 00 00 14  b  0x9c
 ;; X86_64_PASSIVE-NEXT:     [[@LINE-5]]: 8b c7  mov  eax, edi
-;; X86_64_PASSIVE-NEXT:     [[@LINE-6]]: e9 05 00 00 00  jmp  0x224
+;; X86_64_PASSIVE-NEXT:     [[@LINE-6]]: e9 05 00 00 00  jmp  0x21b
 ;; X86_64_ACTIVE-NEXT:      [[@LINE-7]]: 8b c7  mov  eax, edi
 ;; X86_64_ACTIVE-NEXT:      [[@LINE-8]]: e9 05 00 00 00  jmp  0xa0
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-9]]: 02 92  mov  d2, d9
@@ -84,14 +84,14 @@
 ;; DWO_AARCH64_PASSIVE-EMPTY:
 ;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000d:   DW_TAG_subprogram
 ;; DWO_AARCH64_PASSIVE-NEXT:                 DW_AT_low_pc	(0x0000000000000120)
-;; DWO_AARCH64_PASSIVE-NEXT:                 DW_AT_high_pc	(0x0000000000000164)
+;; DWO_AARCH64_PASSIVE-NEXT:                 DW_AT_high_pc	(0x0000000000000158)
 ;; DWO_AARCH64_PASSIVE-EMPTY:
 ;; DWO_AARCH64_PASSIVE-NEXT: 0x0000001e:   NULL
 ;; DWO_AARCH64_PASSIVE-EMPTY:
 ;; DWO_AARCH64_PASSIVE-NEXT: .debug_line contents:
 ;; DWO_AARCH64_PASSIVE-NEXT: debug_line[0x00000000]
 ;; DWO_AARCH64_PASSIVE-NEXT: Line table prologue:
-;; DWO_AARCH64_PASSIVE-NEXT:     total_length: 0x00000067
+;; DWO_AARCH64_PASSIVE-NEXT:     total_length: 0x0000005e
 ;; DWO_AARCH64_PASSIVE-NEXT:           format: DWARF32
 ;; DWO_AARCH64_PASSIVE-NEXT:          version: 5
 ;; DWO_AARCH64_PASSIVE-NEXT:     address_size: 8
@@ -119,19 +119,16 @@
 ;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000128     26      0      1   0             0       0  is_stmt
 ;; DWO_AARCH64_PASSIVE-NEXT: 0x000000000000012c     26      0      1   0             0       0  is_stmt
 ;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000130     26      0      1   0             0       0  is_stmt
-;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000134     26      0      1   0             0       0  is_stmt
-;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000138     26      0      1   0             0       0  is_stmt
-;; DWO_AARCH64_PASSIVE-NEXT: 0x000000000000013c     26      0      1   0             0       0  is_stmt
+;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000134     29      0      1   0             0       0  is_stmt
+;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000138     29      0      1   0             0       0  is_stmt
+;; DWO_AARCH64_PASSIVE-NEXT: 0x000000000000013c     29      0      1   0             0       0  is_stmt
 ;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000140     29      0      1   0             0       0  is_stmt
-;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000144     29      0      1   0             0       0  is_stmt
-;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000148     29      0      1   0             0       0  is_stmt
-;; DWO_AARCH64_PASSIVE-NEXT: 0x000000000000014c     29      0      1   0             0       0  is_stmt
-;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000150     33      0      1   0             0       0  is_stmt
-;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000154     33      0      1   0             0       0  is_stmt
-;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000158     36      0      1   0             0       0  is_stmt
-;; DWO_AARCH64_PASSIVE-NEXT: 0x000000000000015c     37      0      1   0             0       0  is_stmt
-;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000160     37      0      1   0             0       0  is_stmt
-;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000160     37      0      1   0             0       0  is_stmt end_sequence
+;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000144     33      0      1   0             0       0  is_stmt
+;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000148     33      0      1   0             0       0  is_stmt
+;; DWO_AARCH64_PASSIVE-NEXT: 0x000000000000014c     36      0      1   0             0       0  is_stmt
+;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000150     37      0      1   0             0       0  is_stmt
+;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000154     37      0      1   0             0       0  is_stmt
+;; DWO_AARCH64_PASSIVE-NEXT: 0x0000000000000154     37      0      1   0             0       0  is_stmt end_sequence
 ;; DWO_AARCH64_PASSIVE-EMPTY:
 ;; DWO_AARCH64_PASSIVE-EMPTY:
 
@@ -227,14 +224,14 @@
 ;; DWO_X86_64_PASSIVE-EMPTY:
 ;; DWO_X86_64_PASSIVE-NEXT: 0x0000000d:   DW_TAG_subprogram
 ;; DWO_X86_64_PASSIVE-NEXT:                 DW_AT_low_pc	(0x00000000000001dc)
-;; DWO_X86_64_PASSIVE-NEXT:                 DW_AT_high_pc	(0x000000000000022d)
+;; DWO_X86_64_PASSIVE-NEXT:                 DW_AT_high_pc	(0x0000000000000224)
 ;; DWO_X86_64_PASSIVE-EMPTY:
 ;; DWO_X86_64_PASSIVE-NEXT: 0x0000001e:   NULL
 ;; DWO_X86_64_PASSIVE-EMPTY:
 ;; DWO_X86_64_PASSIVE-NEXT: .debug_line contents:
 ;; DWO_X86_64_PASSIVE-NEXT: debug_line[0x00000000]
 ;; DWO_X86_64_PASSIVE-NEXT: Line table prologue:
-;; DWO_X86_64_PASSIVE-NEXT:     total_length: 0x00000064
+;; DWO_X86_64_PASSIVE-NEXT:     total_length: 0x0000005b
 ;; DWO_X86_64_PASSIVE-NEXT:           format: DWARF32
 ;; DWO_X86_64_PASSIVE-NEXT:          version: 5
 ;; DWO_X86_64_PASSIVE-NEXT:     address_size: 8
@@ -261,19 +258,16 @@
 ;; DWO_X86_64_PASSIVE-NEXT: 0x00000000000001e4     26      0      1   0             0       0  is_stmt
 ;; DWO_X86_64_PASSIVE-NEXT: 0x00000000000001eb     26      0      1   0             0       0  is_stmt
 ;; DWO_X86_64_PASSIVE-NEXT: 0x00000000000001f3     26      0      1   0             0       0  is_stmt
-;; DWO_X86_64_PASSIVE-NEXT: 0x00000000000001f7     26      0      1   0             0       0  is_stmt
-;; DWO_X86_64_PASSIVE-NEXT: 0x00000000000001f9     26      0      1   0             0       0  is_stmt
-;; DWO_X86_64_PASSIVE-NEXT: 0x00000000000001fd     26      0      1   0             0       0  is_stmt
+;; DWO_X86_64_PASSIVE-NEXT: 0x00000000000001f9     29      0      1   0             0       0  is_stmt
+;; DWO_X86_64_PASSIVE-NEXT: 0x00000000000001fb     29      0      1   0             0       0  is_stmt
 ;; DWO_X86_64_PASSIVE-NEXT: 0x0000000000000202     29      0      1   0             0       0  is_stmt
-;; DWO_X86_64_PASSIVE-NEXT: 0x0000000000000204     29      0      1   0             0       0  is_stmt
-;; DWO_X86_64_PASSIVE-NEXT: 0x000000000000020b     29      0      1   0             0       0  is_stmt
-;; DWO_X86_64_PASSIVE-NEXT: 0x0000000000000212     29      0      1   0             0       0  is_stmt
-;; DWO_X86_64_PASSIVE-NEXT: 0x0000000000000218     33      0      1   0             0       0  is_stmt
-;; DWO_X86_64_PASSIVE-NEXT: 0x000000000000021a     33      0      1   0             0       0  is_stmt
-;; DWO_X86_64_PASSIVE-NEXT: 0x000000000000021f     36      0      1   0             0       0  is_stmt
-;; DWO_X86_64_PASSIVE-NEXT: 0x0000000000000224     37      0      1   0             0       0  is_stmt
-;; DWO_X86_64_PASSIVE-NEXT: 0x000000000000022c     37      0      1   0             0       0  is_stmt
-;; DWO_X86_64_PASSIVE-NEXT: 0x000000000000022c     37      0      1   0             0       0  is_stmt end_sequence
+;; DWO_X86_64_PASSIVE-NEXT: 0x0000000000000209     29      0      1   0             0       0  is_stmt
+;; DWO_X86_64_PASSIVE-NEXT: 0x000000000000020f     33      0      1   0             0       0  is_stmt
+;; DWO_X86_64_PASSIVE-NEXT: 0x0000000000000211     33      0      1   0             0       0  is_stmt
+;; DWO_X86_64_PASSIVE-NEXT: 0x0000000000000216     36      0      1   0             0       0  is_stmt
+;; DWO_X86_64_PASSIVE-NEXT: 0x000000000000021b     37      0      1   0             0       0  is_stmt
+;; DWO_X86_64_PASSIVE-NEXT: 0x0000000000000223     37      0      1   0             0       0  is_stmt
+;; DWO_X86_64_PASSIVE-NEXT: 0x0000000000000223     37      0      1   0             0       0  is_stmt end_sequence
 ;; DWO_X86_64_PASSIVE-EMPTY:
 ;; DWO_X86_64_PASSIVE-EMPTY:
 

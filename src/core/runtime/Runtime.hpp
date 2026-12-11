@@ -379,7 +379,13 @@ public:
   /// execution by unwinding the stack and throwing a trap with the given trapCode (RUNTIME_INTERRUPT_REQUESTED by
   /// default) NOTE: TrapCode::NONE will not lead to a trap
   ///
-  NO_THREAD_SANITIZE void requestInterruption(TrapCode const trapCode = TrapCode::RUNTIME_INTERRUPT_REQUESTED) const VB_NOEXCEPT;
+  /// @throws RuntimeError Changing interruption page permissions failed in passive interruption mode
+  NO_THREAD_SANITIZE void requestInterruption(TrapCode const trapCode = TrapCode::RUNTIME_INTERRUPT_REQUESTED) const;
+
+#if PASSIVE_INTERRUPTION_REQUEST
+  /// @brief Identify this runtime's interruption page without accessing its contents
+  bool isInterruptionPage(void const *const address) const VB_NOEXCEPT;
+#endif
 #endif
 
 #if BUILTIN_FUNCTIONS
@@ -668,6 +674,7 @@ private:
   /// @param dynamicallyLinkedSymbols List of dynamically linked functions
   /// @param ctx Custom context for import functions
   /// @param defaultDynamicallyLinkedSymbols Default import symbols injected by the runtime
+  /// @throws RuntimeError Restoring interruption page permissions failed in passive interruption mode
   void init(Span<NativeSymbol const> const &dynamicallyLinkedSymbols, void *const ctx,
             Span<NativeSymbol const> const &defaultDynamicallyLinkedSymbols = Span<NativeSymbol const>());
 
@@ -680,6 +687,7 @@ private:
   /// @param defaultDynamicallyLinkedSymbols Default import symbols injected by the runtime
   /// @return uint32_t Offset from the end of the binary where the body of the start section function is located
   /// (0xFFFF'FFFF if this WebAssembly module does not have a start section)
+  /// @throws RuntimeError Restoring interruption page permissions failed in passive interruption mode
   uint32_t initializeModule(Span<NativeSymbol const> const &dynamicallyLinkedSymbols, void *const ctx,
                             Span<NativeSymbol const> const &defaultDynamicallyLinkedSymbols = Span<NativeSymbol const>());
 
@@ -710,9 +718,8 @@ private:
   ///
   /// @brief Reset the status flags (e.g. the interruption flag set by requestInterruption)
   ///
-  inline void resetStatusFlags() const VB_NOEXCEPT {
-    writeToPtr<uint32_t>(pSubI(getLinearMemoryBase(), Basedata::FromEnd::statusFlags), 0_U32);
-  }
+  /// @throws RuntimeError Restoring interruption page permissions failed in passive interruption mode
+  void resetStatusFlags() const;
 #endif
 
 #if !LINEAR_MEMORY_BOUNDS_CHECKS
@@ -807,7 +814,8 @@ private:
   ///
   /// @brief Reset the pointer for stack unwinds during traps
   ///
-  void resetTrapInfo() const VB_NOEXCEPT;
+  /// @throws RuntimeError Restoring interruption page permissions failed in passive interruption mode
+  void resetTrapInfo() const;
 
   ///
   /// @brief Prepare the status of the runtime for execution of a WebAssembly function
@@ -830,6 +838,7 @@ private:
   /// Will do nothing if TrapCode::NONE is passed
   ///
   /// @throw vb::TrapException If the TrapCode is not NONE, this function will throw a TrapException with the given TrapCode
+  /// @throws RuntimeError Restoring interruption page permissions failed in passive interruption mode
   /// @param trapCode TrapCode which should be handled
   void handleTrapCode(TrapCode const trapCode) const;
 

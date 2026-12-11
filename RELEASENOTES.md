@@ -2,6 +2,10 @@
 
 ## 5.0.0 (Unreleased)
 
+### Performance improvements
+
+-  Shrink passive interruption checkpoints overhead with a dedicated guard page
+
 ### Bug fix
 
 - Fix unsafe memory target-hint reuse in AArch64 `i64.extend_i32_u` that causes incorrect zero-extension

@@ -72,37 +72,31 @@ c3  ret
 8d 01 00 00  Size of the function body: 397
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 78 ff ff ff  lea  rsp, [rsp - 0x88]
-80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0x1c7
-0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 3f fe ff ff  jmp  6
+84 83 ff ef ff ff  test  byte ptr [rbx - 0x1001], al
 48 8d a4 24 88 00 00 00  lea  rsp, [rsp + 0x88]
 c3  ret  
-20 00 00 00  Size of the function body: 32
+18 00 00 00  Size of the function body: 24
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 78 ff ff ff  lea  rsp, [rsp - 0x88]
-80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0x1eb
-0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 1b fe ff ff  jmp  6
+84 83 ff ef ff ff  test  byte ptr [rbx - 0x1001], al
 48 8d a4 24 80 00 00 00  lea  rsp, [rsp + 0x80]
-e8 b8 ff ff ff  call  0x1b0
+e8 c9 ff ff ff  call  0x1b0
 b8 01 00 00 00  mov  eax, 1
-eb 04  jmp  0x203
+eb 04  jmp  0x1f2
 00 00 80 3f  byte[3f800000]  
 f3 0f 10 25 f4 ff ff ff  movss  xmm4, dword ptr [rip - 0xc]
-eb 04  jmp  0x211
+eb 04  jmp  0x200
 00 00 00 40  byte[40000000]  
 f3 0f 10 2d f4 ff ff ff  movss  xmm5, dword ptr [rip - 0xc]
 0f 2e e5  ucomiss  xmm4, xmm5
-7a 02  jp  0x220
-74 0a  je  0x22a
+7a 02  jp  0x20f
+74 0a  je  0x219
 48 8d 64 24 80  lea  rsp, [rsp - 0x80]
-e9 05 00 00 00  jmp  0x22f
+e9 05 00 00 00  jmp  0x21e
 48 8d 64 24 80  lea  rsp, [rsp - 0x80]
 48 8d a4 24 88 00 00 00  lea  rsp, [rsp + 0x88]
 c3  ret  
-64 00 00 00  Size of the function body: 100
+5c 00 00 00  Size of the function body: 92
 
 Initial Linear Memory Data
 00 00 00 00  Number of data segments: 0
@@ -143,9 +137,9 @@ WebAssembly Table
 
 More Info
 00 00 00 00  Size of link data: 0
-64 02 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 612
+54 02 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 596
 00 00 00 00  Stacktrace records 0, debugMode: 0
 00 10 00 00  OS memory page size (0 = active protection): 4096
 04 00 00 00  Version of this binary module: 4
-90 02 00 00  Module binary size (excl. this value): 656
+80 02 00 00  Module binary size (excl. this value): 640
 

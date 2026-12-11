@@ -72,21 +72,14 @@ c3  ret
 8d 01 00 00  Size of the function body: 397
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 58 ff ff ff  lea  rsp, [rsp - 0xa8]
-80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0x1c7
-0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 3f fe ff ff  jmp  6
+84 83 ff ef ff ff  test  byte ptr [rbx - 0x1001], al
 b8 00 00 00 00  mov  eax, 0
 48 8d a4 24 a8 00 00 00  lea  rsp, [rsp + 0xa8]
 c3  ret  
-00 00  add  byte ptr [rax], al
-28 00 00 00  Size of the function body: 40
+1c 00 00 00  Size of the function body: 28
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 68 ff ff ff  lea  rsp, [rsp - 0x98]
-80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0x1f3
-0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 13 fe ff ff  jmp  6
+84 83 ff ef ff ff  test  byte ptr [rbx - 0x1001], al
 bd 00 00 00 00  mov  ebp, 0
 bf 00 00 00 00  mov  edi, 0
 be 00 00 00 00  mov  esi, 0
@@ -94,9 +87,9 @@ be 00 00 00 00  mov  esi, 0
 48 89 ac 24 90 00 00 00  mov  qword ptr [rsp + 0x90], rbp
 89 bc 24 88 00 00 00  mov  dword ptr [rsp + 0x88], edi
 89 b4 24 80 00 00 00  mov  dword ptr [rsp + 0x80], esi
-0f 85 0a 00 00 00  jne  0x22b
+0f 85 0a 00 00 00  jne  0x216
 b8 3f 2c 58 3e  mov  eax, 0x3e582c3f
-e9 05 00 00 00  jmp  0x230
+e9 05 00 00 00  jmp  0x21b
 b8 00 00 00 00  mov  eax, 0
 48 8d a4 24 80 00 00 00  lea  rsp, [rsp + 0x80]
 41 b9 00 00 00 00  mov  r9d, 0
@@ -106,26 +99,27 @@ b8 00 00 00 00  mov  eax, 0
 48 8b f8  mov  rdi, rax
 4c 87 cd  xchg  rbp, r9
 83 fa 03  cmp  edx, 3
-72 0a  jb  0x25b
+72 0a  jb  0x246
 b8 05 00 00 00  mov  eax, 5
-e9 ab fd ff ff  jmp  6
+e9 c0 fd ff ff  jmp  6
 4c 8b 6b 80  mov  r13, qword ptr [rbx - 0x80]
 4d 8d 6c d5 00  lea  r13, [r13 + rdx*8]
 41 83 7d 04 01  cmp  dword ptr [r13 + 4], 1
-74 0a  je  0x275
+74 0a  je  0x260
 b8 06 00 00 00  mov  eax, 6
-e9 91 fd ff ff  jmp  6
+e9 a6 fd ff ff  jmp  6
 45 8b 75 00  mov  r14d, dword ptr [r13]
 45 85 f6  test  r14d, r14d
-75 0a  jne  0x288
+75 0a  jne  0x273
 b8 0e 00 00 00  mov  eax, 0xe
-e9 7e fd ff ff  jmp  6
+e9 93 fd ff ff  jmp  6
 4c 8b ab 78 ff ff ff  mov  r13, qword ptr [rbx - 0x88]
 4d 03 ee  add  r13, r14
 41 ff d5  call  r13
 48 8d 64 24 18  lea  rsp, [rsp + 0x18]
 c3  ret  
-c0 00 00 00  Size of the function body: 192
+00 00  add  byte ptr [rax], al
+b8 00 00 00  Size of the function body: 184
 
 Initial Linear Memory Data
 00 00 00 00  Number of data segments: 0
@@ -167,17 +161,17 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 48 89 14 24  mov  qword ptr [rsp], rdx
 48 89 4c 24 20  mov  qword ptr [rsp + 0x20], rcx
 48 83 7b d8 00  cmp  qword ptr [rbx - 0x28], 0
-75 1b  jne  0x325
+75 1b  jne  0x311
 48 89 63 d8  mov  qword ptr [rbx - 0x28], rsp
 4c 8d 2d 1d 00 00 00  lea  r13, [rip + 0x1d]
 4c 89 6b e0  mov  qword ptr [rbx - 0x20], r13
 48 89 63 e8  mov  qword ptr [rbx - 0x18], rsp
 48 81 6b e8 40 42 0f 00  sub  qword ptr [rbx - 0x18], 0xf4240
-e8 b2 fe ff ff  call  0x1dc
+e8 ba fe ff ff  call  0x1d0
 4c 8b 74 24 20  mov  r14, qword ptr [rsp + 0x20]
 49 89 06  mov  qword ptr [r14], rax
 48 3b 63 d8  cmp  rsp, qword ptr [rbx - 0x28]
-75 10  jne  0x348
+75 10  jne  0x334
 48 c7 43 d8 00 00 00 00  mov  qword ptr [rbx - 0x28], 0
 48 c7 43 e0 00 00 00 00  mov  qword ptr [rbx - 0x20], 0
 48 83 c4 28  add  rsp, 0x28
@@ -203,11 +197,11 @@ Padding for link status table
 00 00 00 00  Total number of imported functions: 0
 
 WebAssembly Table
-b0 01 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 1e8): 432
+b0 01 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 1d4): 432
 01 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 1
-b0 01 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 1f0): 432
+b0 01 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 1dc): 432
 01 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 1
-ff ff ff ff  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 3a9): 4294967295
+ff ff ff ff  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 395): 4294967295
 ff ff ff ff  Function signature index (0xFFFF'FFFF = undefined): 4294967295
 03 00 00 00  Number of table entries: 3
 ff ff ff ff  Wrapper function offset in binary module: 4294967295
@@ -217,9 +211,9 @@ ff ff ff ff  Wrapper function offset in binary module: 4294967295
 
 More Info
 00 00 00 00  Size of link data: 0
-ac 03 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 940
+98 03 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 920
 00 00 00 00  Stacktrace records 0, debugMode: 0
 00 10 00 00  OS memory page size (0 = active protection): 4096
 04 00 00 00  Version of this binary module: 4
-d8 03 00 00  Module binary size (excl. this value): 984
+c4 03 00 00  Module binary size (excl. this value): 964
 

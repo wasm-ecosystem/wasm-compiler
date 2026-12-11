@@ -179,6 +179,11 @@ long SignalFunctionWrapperWin::memorySignalHandler(PEXCEPTION_POINTERS pExceptio
     assert(pExceptionInfo->ExceptionRecord->NumberParameters >= 2 && "Too few arguments in ExceptionInformation, should never happen");
     void *const faultAddr = numToP<void *>(pExceptionInfo->ExceptionRecord->ExceptionInformation[1]);
 
+#if PASSIVE_INTERRUPTION_REQUEST
+    if ((pExceptionInfo->ExceptionRecord->ExceptionInformation[0] == 0U) && SignalFunctionWrapper::pRuntime_->isInterruptionPage(faultAddr)) {
+      return handleTrap(pExceptionInfo, static_cast<uint32_t>(TrapCode::RUNTIME_INTERRUPT_REQUESTED));
+    }
+#endif
     // Check if this a linear memory fault
     int64_t const offsetInLinMemAllocation = SignalFunctionWrapper::getOffsetInLinearMemoryAllocation(faultAddr);
     if (offsetInLinMemAllocation >= 0) {

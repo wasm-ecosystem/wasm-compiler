@@ -27,12 +27,13 @@
 #include "src/core/common/WasmConstants.hpp"
 #include "src/core/common/util.hpp"
 #include "src/core/runtime/IMemoryManager.hpp"
+#include "src/core/runtime/PassiveMemoryManager.hpp"
 
 namespace vb {
 ///
 /// @brief Allocator of Wasm Linear memory in passive linear memory protection mode
 ///
-class LinearMemoryAllocator : public IMemoryManager {
+class LinearMemoryAllocator : public PassiveMemoryManager {
 public:
   ///
   /// @brief Construct a new LinearMemoryAllocator
@@ -62,6 +63,7 @@ public:
     if (&lhs != &rhs) {
       lhs.virtualMemoryAllocator_ = std::move(rhs.virtualMemoryAllocator_);
       lhs.basedataStart_ = rhs.basedataStart_;
+      rhs.basedataStart_ = nullptr;
       lhs.pagedBasedataSize_ = rhs.pagedBasedataSize_;
       lhs.linMemPages_ = rhs.linMemPages_;
       lhs.pagedMemoryLimit_.store(std::move(rhs.pagedMemoryLimit_));

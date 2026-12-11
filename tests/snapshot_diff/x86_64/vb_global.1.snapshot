@@ -72,29 +72,25 @@ c3  ret
 8d 01 00 00  Size of the function body: 397
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 78 ff ff ff  lea  rsp, [rsp - 0x88]
-80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0x1c7
-0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 3f fe ff ff  jmp  6
+84 83 ff ef ff ff  test  byte ptr [rbx - 0x1001], al
 c7 83 0c f0 ff ff 0a 00 00 00  mov  dword ptr [rbx - 0xff4], 0xa
 bd 14 00 00 00  mov  ebp, 0x14
 48 8d a4 24 88 00 00 00  lea  rsp, [rsp + 0x88]
 c3  ret  
-30 00 00 00  Size of the function body: 48
+00 00  add  byte ptr [rax], al
+28 00 00 00  Size of the function body: 40
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 78 ff ff ff  lea  rsp, [rsp - 0x88]
-80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0x1fb
-0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 0b fe ff ff  jmp  6
+84 83 ff ef ff ff  test  byte ptr [rbx - 0x1001], al
 89 ac 24 80 00 00 00  mov  dword ptr [rsp + 0x80], ebp
 48 8d a4 24 80 00 00 00  lea  rsp, [rsp + 0x80]
-e8 a1 ff ff ff  call  0x1b0
+e8 b2 ff ff ff  call  0x1b0
 8b 04 24  mov  eax, dword ptr [rsp]
 83 c0 0a  add  eax, 0xa
 48 8d 64 24 08  lea  rsp, [rsp + 8]
 c3  ret  
-38 00 00 00  Size of the function body: 56
+00 00  add  byte ptr [rax], al
+30 00 00 00  Size of the function body: 48
 
 Initial Linear Memory Data
 00 00 00 00  Number of data segments: 0
@@ -145,18 +141,18 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 48 89 14 24  mov  qword ptr [rsp], rdx
 48 89 4c 24 20  mov  qword ptr [rsp + 0x20], rcx
 48 83 7b d8 00  cmp  qword ptr [rbx - 0x28], 0
-75 1b  jne  0x2c3
+75 1b  jne  0x2b3
 48 89 63 d8  mov  qword ptr [rbx - 0x28], rsp
 4c 8d 2d 1d 00 00 00  lea  r13, [rip + 0x1d]
 4c 89 6b e0  mov  qword ptr [rbx - 0x20], r13
 48 89 63 e8  mov  qword ptr [rbx - 0x18], rsp
 48 81 6b e8 40 42 0f 00  sub  qword ptr [rbx - 0x18], 0xf4240
-e8 1c ff ff ff  call  0x1e4
+e8 24 ff ff ff  call  0x1dc
 4c 8b 74 24 20  mov  r14, qword ptr [rsp + 0x20]
 41 89 06  mov  dword ptr [r14], eax
 89 ab 08 f0 ff ff  mov  dword ptr [rbx - 0xff8], ebp
 48 3b 63 d8  cmp  rsp, qword ptr [rbx - 0x28]
-75 10  jne  0x2ec
+75 10  jne  0x2dc
 48 c7 43 d8 00 00 00 00  mov  qword ptr [rbx - 0x28], 0
 48 c7 43 e0 00 00 00 00  mov  qword ptr [rbx - 0x20], 0
 48 83 c4 28  add  rsp, 0x28
@@ -188,9 +184,9 @@ WebAssembly Table
 
 More Info
 08 00 00 00  Size of link data: 8
-34 03 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 820
+24 03 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 804
 00 00 00 00  Stacktrace records 0, debugMode: 0
 00 10 00 00  OS memory page size (0 = active protection): 4096
 04 00 00 00  Version of this binary module: 4
-60 03 00 00  Module binary size (excl. this value): 864
+50 03 00 00  Module binary size (excl. this value): 848
 

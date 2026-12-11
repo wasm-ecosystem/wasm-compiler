@@ -103,6 +103,22 @@ int32_t setPermissionRX(uint8_t *const start, size_t const len) VB_NOEXCEPT;
 ///
 int32_t setPermissionRW(uint8_t *const start, size_t const len) VB_NOEXCEPT;
 ///
+/// @brief Set read-only permission to memory
+///
+/// @param start start address
+/// @param len length
+/// @return error code. Return 0 if success, otherwise return non-zero
+///
+int32_t setPermissionR(uint8_t *const start, size_t const len) VB_NOEXCEPT;
+///
+/// @brief Remove all access permissions from memory
+///
+/// @param start start address
+/// @param len length
+/// @return error code. Return 0 if success, otherwise return non-zero
+///
+int32_t setPermissionNone(uint8_t *const start, size_t const len) VB_NOEXCEPT;
+///
 /// @brief Meta info of memory allocated by mmap
 ///
 struct MmapMemory final {

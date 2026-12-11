@@ -65,27 +65,21 @@ bb 83 58 f8  ldur  x27, [x29, #-0x78]
 d0 00 00 00  Size of the function body: 208
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 03 02 d1  sub  sp, sp, #0x80
-ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x10c
-e0 03 0b 2a  mov  w0, w11
-c0 ff ff 17  b  8
+9f f3 5f 38  ldurb  wzr, [x28, #-1]
 e8 07 80 12  mov  w8, #-0x40
 08 11 00 91  add  x8, x8, #4
 a8 6b e8 38  ldrsb  w8, [x29, x8]
 f3 03 08 2a  mov  w19, w8
 ff 03 02 91  add  sp, sp, #0x80
 c0 03 5f d6  ret  
-2c 00 00 00  Size of the function body: 44
+20 00 00 00  Size of the function body: 32
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 ff 43 02 d1  sub  sp, sp, #0x90
-ab 83 5f 38  ldurb  w11, [x29, #-8]
-6b 00 00 34  cbz  w11, 0x13c
-e0 03 0b 2a  mov  w0, w11
-f4 ff ff 17  b  0x108
+9f f3 5f 38  ldurb  wzr, [x28, #-1]
 e0 03 13 2a  mov  w0, w19
 ff 43 02 91  add  sp, sp, #0x90
 c0 03 5f d6  ret  
-20 00 00 00  Size of the function body: 32
+14 00 00 00  Size of the function body: 20
 
 Initial Linear Memory Data
 00 00 00 00  Number of data segments: 0
@@ -138,21 +132,21 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-2a 01 00 b5  cbnz  x10, 0x1f8
+2a 01 00 b5  cbnz  x10, 0x1e0
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-09 01 00 10  adr  x9, 0x200
+09 01 00 10  adr  x9, 0x1e8
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-c0 ff ff 97  bl  0xf8
+c6 ff ff 97  bl  0xf8
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 93 0b 00 b9  str  w19, [x28, #8]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x218
+61 00 00 54  b.ne  0x200
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -196,22 +190,22 @@ ff c3 00 d1  sub  sp, sp, #0x30
 e2 03 00 f9  str  x2, [sp]
 e3 13 00 f9  str  x3, [sp, #0x20]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
-2a 01 00 b5  cbnz  x10, 0x2e0
+2a 01 00 b5  cbnz  x10, 0x2c8
 e9 03 00 91  mov  x9, sp
 a9 83 1d f8  stur  x9, [x29, #-0x28]
-29 01 00 10  adr  x9, 0x2ec
+29 01 00 10  adr  x9, 0x2d4
 a9 03 1e f8  stur  x9, [x29, #-0x20]
 09 48 88 52  mov  w9, #0x4240
 e9 01 a0 72  movk  w9, #0xf, lsl #16
 e9 63 29 cb  sub  x9, sp, x9
 a9 83 1e f8  stur  x9, [x29, #-0x18]
-92 ff ff 97  bl  0x128
+95 ff ff 97  bl  0x11c
 ea 13 40 f9  ldr  x10, [sp, #0x20]
 40 01 00 b9  str  w0, [x10]
 93 0b 00 b9  str  w19, [x28, #8]
 aa 83 5d f8  ldur  x10, [x29, #-0x28]
 ff 63 2a eb  cmp  sp, x10
-61 00 00 54  b.ne  0x304
+61 00 00 54  b.ne  0x2ec
 bf 83 1d f8  stur  xzr, [x29, #-0x28]
 bf 03 1e f8  stur  xzr, [x29, #-0x20]
 ff c3 00 91  add  sp, sp, #0x30
@@ -246,9 +240,9 @@ WebAssembly Table
 
 More Info
 08 00 00 00  Size of link data: 8
-48 03 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 24): 840
+30 03 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 24): 816
 00 00 00 00  Stacktrace records 0, debugMode: 0
 00 10 00 00  OS memory page size (0 = active protection): 4096
 04 00 00 00  Version of this binary module: 4
-7c 03 00 00  Module binary size (excl. this value): 892
+64 03 00 00  Module binary size (excl. this value): 868
 

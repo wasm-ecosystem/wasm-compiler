@@ -748,6 +748,9 @@ constexpr AbstrInstr CVTSD2SS_rf_rmf{{0xF2U, REX::NONE, B8F::NONE, OPCodeExt::R,
 
 /// @brief TEST r/m64, r64: AND r64 with r/m64; set SF, ZF, PF according to result.
 constexpr OPCodeTemplate TEST_rm64_r64_t{0U, REX::W, B8F::NONE, OPCodeExt::R, 0x85U};
+/// @brief TEST r/m8, r8: AND r8 with r/m8; set SF, ZF, PF according to result.
+// coverity[autosar_cpp14_m3_4_1_violation]
+constexpr OPCodeTemplate TEST_rm8_r8_t{0U, REX::NONE, B8F::NONE, OPCodeExt::R, 0x84U};
 
 /// @brief TEST r/m32, r32: AND r32 with r/m32; set SF, ZF, PF according to result.
 constexpr AbstrInstr TEST_rm32_r32{{0U, REX::NONE, B8F::NONE, OPCodeExt::R, 0x85U}, ArgType::rm32, ArgType::r32, false, false};

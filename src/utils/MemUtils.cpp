@@ -126,6 +126,16 @@ struct MEMORY_PERMISSION final {
   ///
   // coverity[autosar_cpp14_a16_2_3_violation]
   static constexpr uint32_t MEMORY_READ_WRITE{static_cast<uint32_t>(PROT_READ) | static_cast<uint32_t>(PROT_WRITE)};
+  ///
+  /// @brief read-only permission
+  ///
+  // coverity[autosar_cpp14_a16_2_3_violation]
+  static constexpr uint32_t MEMORY_READ{static_cast<uint32_t>(PROT_READ)};
+  ///
+  /// @brief no access permission
+  ///
+  // coverity[autosar_cpp14_a16_2_3_violation]
+  static constexpr uint32_t MEMORY_NONE{static_cast<uint32_t>(PROT_NONE)};
 };
 ///
 /// @brief get OS memory page size on unix
@@ -222,6 +232,14 @@ struct MEMORY_PERMISSION final {
   /// @brief read+write permission
   ///
   static constexpr int32_t MEMORY_READ_WRITE = PAGE_READWRITE;
+  ///
+  /// @brief read-only permission
+  ///
+  static constexpr int32_t MEMORY_READ = PAGE_READONLY;
+  ///
+  /// @brief no access permission
+  ///
+  static constexpr int32_t MEMORY_NONE = PAGE_NOACCESS;
 };
 ///
 /// @brief get OS memory page size on window
@@ -288,6 +306,12 @@ int32_t setPermissionRX(uint8_t *const start, size_t const len) VB_NOEXCEPT {
 }
 int32_t setPermissionRW(uint8_t *const start, size_t const len) VB_NOEXCEPT {
   return setPagePermission(start, len, static_cast<int32_t>(MEMORY_PERMISSION::MEMORY_READ_WRITE));
+}
+int32_t setPermissionR(uint8_t *const start, size_t const len) VB_NOEXCEPT {
+  return setPagePermission(start, len, static_cast<int32_t>(MEMORY_PERMISSION::MEMORY_READ));
+}
+int32_t setPermissionNone(uint8_t *const start, size_t const len) VB_NOEXCEPT {
+  return setPagePermission(start, len, static_cast<int32_t>(MEMORY_PERMISSION::MEMORY_NONE));
 }
 
 ///

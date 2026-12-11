@@ -306,6 +306,12 @@ void SignalFunctionWrapperUnix::memorySignalHandler(int32_t const signalId, sigi
 #endif
 
   if ((signalId == SIGSEGV) || (signalId == SIGBUS)) {
+#if PASSIVE_INTERRUPTION_REQUEST
+    if (SignalFunctionWrapper::pRuntime_->isInterruptionPage(si->si_addr)) {
+      handleTrap(uc, static_cast<uint32_t>(TrapCode::RUNTIME_INTERRUPT_REQUESTED));
+      return;
+    }
+#endif
 #if !LINEAR_MEMORY_BOUNDS_CHECKS
     // Check if this a linear memory fault
     int64_t const offsetInLinMemAllocation{SignalFunctionWrapper::getOffsetInLinearMemoryAllocation(si->si_addr)};

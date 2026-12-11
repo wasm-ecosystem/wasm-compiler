@@ -13,7 +13,8 @@
   (func $case1_first_scratch_reg (param i32 i32) (result i32)
     local.get 1
     local.get 0
-    ;; AARCH64:       cbz
+    ;; AARCH64_ACTIVE: cbz
+    ;; AARCH64_PASSIVE: ldurb  wzr, [x28, #-1]
     ;; AARCH64:       mov  [[TMP:w26]], w8
     ;; AARCH64-NEXT:  mov  w8, w19
     ;; AARCH64-NEXT:  mov  w19, [[TMP]]
@@ -37,7 +38,8 @@
   (func $case2_first_float_scratch_reg (param f32 f32) (result f32)
     local.get 1
     local.get 0
-    ;; AARCH64:       cbz
+    ;; AARCH64_ACTIVE: cbz
+    ;; AARCH64_PASSIVE: ldurb  wzr, [x28, #-1]
     ;; AARCH64:       fmov  [[TMP:s0]], s1
     ;; AARCH64-NEXT:  fmov  s1, s8
     ;; AARCH64-NEXT:  fmov  s8, [[TMP]]
@@ -132,7 +134,8 @@
     local.get 0
     local.get 0
     local.get 0
-    ;; AARCH64:       cbz
+    ;; AARCH64_ACTIVE: cbz
+    ;; AARCH64_PASSIVE: ldurb  wzr, [x28, #-1]
     ;; AARCH64:       mov  w8, w19
     ;; AARCH64-NEXT:  mov  w1, w19
     ;; AARCH64-NOT:   str  {{w[0-9]+}}, [sp

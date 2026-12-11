@@ -12,13 +12,10 @@ vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B
 48 8b 7b b0  mov  rdi, qword ptr [rbx - 0x50]
 b8 0e 00 00 00  mov  eax, 0xe
 e9 d5 ff ff ff  jmp  6
-80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0x40
-0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 c6 ff ff ff  jmp  6
+84 83 ff ef ff ff  test  byte ptr [rbx - 0x1001], al
 48 81 c4 08 00 00 00  add  rsp, 8
 c3  ret  
-2c 00 00 00  Size of the function body: 44
+23 00 00 00  Size of the function body: 35
 
 Initial Linear Memory Data
 00 00 00 00  Number of data segments: 0
@@ -42,7 +39,7 @@ vv vv vv vv vv vv vv vv vv vv  Start function call wrapper, padded to 4B
 48 89 14 24  mov  qword ptr [rsp], rdx
 48 89 4c 24 20  mov  qword ptr [rsp + 0x20], rcx
 48 83 7b d8 00  cmp  qword ptr [rbx - 0x28], 0
-75 1b  jne  0xb1
+75 1b  jne  0xa9
 48 89 63 d8  mov  qword ptr [rbx - 0x28], rsp
 4c 8d 2d 23 00 00 00  lea  r13, [rip + 0x23]
 4c 89 6b e0  mov  qword ptr [rbx - 0x20], r13
@@ -50,10 +47,10 @@ vv vv vv vv vv vv vv vv vv vv  Start function call wrapper, padded to 4B
 48 81 6b e8 40 42 0f 00  sub  qword ptr [rbx - 0x18], 0xf4240
 48 8b 7b b0  mov  rdi, qword ptr [rbx - 0x50]
 b8 0e 00 00 00  mov  eax, 0xe
-e9 47 ff ff ff  jmp  6
+e9 4f ff ff ff  jmp  6
 4c 8b 74 24 20  mov  r14, qword ptr [rsp + 0x20]
 48 3b 63 d8  cmp  rsp, qword ptr [rbx - 0x28]
-75 10  jne  0xda
+75 10  jne  0xd2
 48 c7 43 d8 00 00 00 00  mov  qword ptr [rbx - 0x28], 0
 48 c7 43 e0 00 00 00 00  mov  qword ptr [rbx - 0x20], 0
 48 83 c4 28  add  rsp, 0x28
@@ -100,9 +97,9 @@ WebAssembly Table
 
 More Info
 00 00 00 00  Size of link data: 0
-4d 01 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: ffffffff): 333
+45 01 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: ffffffff): 325
 00 00 00 00  Stacktrace records 0, debugMode: 0
 00 10 00 00  OS memory page size (0 = active protection): 4096
 04 00 00 00  Version of this binary module: 4
-5c 01 00 00  Module binary size (excl. this value): 348
+54 01 00 00  Module binary size (excl. this value): 340
 

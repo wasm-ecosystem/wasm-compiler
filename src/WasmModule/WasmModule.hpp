@@ -207,8 +207,9 @@ public:
   /// @brief Requests termination of a running Wasm module as soon as possible (this will take a few 10s to a few 100s of CPU instructions)
   /// @param trapCode requested trap code of the interruption
   /// @note This does nothing if the module is not currently executing
+  /// @throws vb::RuntimeError Changing interruption page permissions failed in passive interruption mode
   ///
-  void requestInterruption(vb::TrapCode const trapCode) VB_NOEXCEPT;
+  void requestInterruption(vb::TrapCode const trapCode) const;
 
   /// @brief start a Wasm module
   /// @param stackTop Pointer to the top of the stack
@@ -633,7 +634,8 @@ private:
 
 #if LINEAR_MEMORY_BOUNDS_CHECKS
 #ifndef JIT_TARGET_TRICORE
-  std::mutex linearMemoryMutex_; ///< The mutex to protect linear memory realloc. Avoid raise condition when kill Wasm Module from other thread
+  mutable std::mutex
+      linearMemoryMutex_; ///< The mutex to protect linear memory realloc. Avoid raise condition when kill Wasm Module from other thread
 #endif
   vb::ActiveMemoryManager runtimeMemoryManager_; ///< The allocator for linear memory in active linear memory protection mode
 #else

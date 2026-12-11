@@ -615,6 +615,14 @@ void Backend::spillAllVariables(Stack::iterator const below) const {
 
 #if INTERRUPTION_REQUEST
 void Backend::checkForInterruptionRequest() const {
+#if PASSIVE_INTERRUPTION_REQUEST
+  uint32_t const basedataLength{moduleInfo_.getBasedataLength()};
+  if (basedataLength > static_cast<uint32_t>(INT32_MAX)) {
+    throw ImplementationLimitationException(ErrorCode::Maximum_offset_reached);
+  }
+  int32_t const displacement{-static_cast<int32_t>(basedataLength) - 1};
+  as_.INSTR(TEST_rm8_r8_t).setR(REG::A).setM4RM(WasmABI::REGS::linMem, displacement)();
+#else
   as_.INSTR(CMP_rm8_imm8).setM4RM(WasmABI::REGS::linMem, -BD::FromEnd::statusFlags).setImm8(0x0U)();
 
   RelPatchObj const relPatchObj{as_.prepareJMP(true, CC::E)};
@@ -622,6 +630,7 @@ void Backend::checkForInterruptionRequest() const {
   as_.INSTR(MOVZX_r32_rm8_t).setR(WasmABI::REGS::trapReg).setM4RM(WasmABI::REGS::linMem, -BD::FromEnd::statusFlags)();
   as_.TRAP(TrapCode::NONE, false);
   relPatchObj.linkToHere();
+#endif
 }
 #endif
 

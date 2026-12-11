@@ -23,11 +23,16 @@
 #include "LinearMemoryAllocator.hpp"
 #include "MemUtils.hpp"
 
+#if PASSIVE_INTERRUPTION_REQUEST
+#include "OSAPIChecker.hpp"
+#endif
+
 #include "src/config.hpp"
 #include "src/core/common/VbExceptions.hpp"
 #include "src/core/common/WasmConstants.hpp"
 #include "src/core/common/util.hpp"
 #include "src/core/runtime/IMemoryManager.hpp"
+#include "src/core/runtime/PassiveMemoryManager.hpp"
 #include "src/utils/VirtualMemoryAllocator.hpp"
 
 namespace vb {
@@ -50,6 +55,7 @@ LinearMemoryAllocator::LinearMemoryAllocator(LinearMemoryAllocator &&other) VB_N
       // coverity[autosar_cpp14_a12_8_4_violation]
       pagedMemoryLimit_(other.pagedMemoryLimit_.load()),
       maxDesiredRamOnMemoryExtendFailed_(other.maxDesiredRamOnMemoryExtendFailed_) {
+  other.basedataStart_ = nullptr;
 }
 
 // coverity[autosar_cpp14_a6_2_1_violation]
@@ -64,6 +70,9 @@ void LinearMemoryAllocator::init(uint32_t const basedataSize, uint32_t const ini
   basedataStart_ = nullptr;
 
   pagedBasedataSize_ = MemUtils::roundUpToOSMemoryPageSize(static_cast<size_t>(basedataSize));
+#if PASSIVE_INTERRUPTION_REQUEST
+  pagedBasedataSize_ += MemUtils::getOSMemoryPageSize();
+#endif
   linMemPages_ = initialLinMemPages;
 
   // Explicitly destruct the allocator and construct a new one in its place with maximum total size the job memory can
@@ -88,13 +97,47 @@ void LinearMemoryAllocator::init(uint32_t const basedataSize, uint32_t const ini
   uint8_t *const virtualMemoryStart{pCast<uint8_t *>(virtualMemoryAllocator_.data())};
   assert(pToNum(pAddI(virtualMemoryStart, pagedBasedataSize_)) % 8 == 0 && "Linear memory must be 8B aligned");
 
+#if PASSIVE_INTERRUPTION_REQUEST
+  checkSysCallReturn("Set interruption page read-only", MemUtils::setPermissionR(virtualMemoryStart, MemUtils::getOSMemoryPageSize()));
+  basedataStart_ = pAddI(virtualMemoryStart, MemUtils::getOSMemoryPageSize());
+#else
   basedataStart_ = virtualMemoryStart;
+#endif
   assert(pToNum(basedataStart_) % 8 == 0 && "Module memory must be 8B aligned");
 }
 
 uint8_t *LinearMemoryAllocator::getBasedataStart() const VB_NOEXCEPT {
   return basedataStart_;
 }
+
+#if PASSIVE_INTERRUPTION_REQUEST
+/// @brief Get the interruption page preceding basedata, or nullptr before initialization
+static uint8_t *getInterruptionPage(PassiveMemoryManager const &manager) VB_NOEXCEPT {
+  uint8_t *const basedataStart{manager.getBasedataStart()};
+  return (basedataStart != nullptr) ? pSubI(basedataStart, MemUtils::getOSMemoryPageSize()) : nullptr;
+}
+
+void PassiveMemoryManager::setInterruptionRequested() const {
+  uint8_t *const page{getInterruptionPage(*this)};
+  if (page == nullptr) {
+    throw RuntimeError(ErrorCode::Memory_allocation_failed);
+  }
+  checkSysCallReturn("Could not change interruption page permissions", MemUtils::setPermissionNone(page, MemUtils::getOSMemoryPageSize()));
+}
+void PassiveMemoryManager::resetInterruptionRequest() const {
+  uint8_t *const page{getInterruptionPage(*this)};
+  if (page == nullptr) {
+    throw RuntimeError(ErrorCode::Memory_allocation_failed);
+  }
+  checkSysCallReturn("Could not restore interruption page permissions", MemUtils::setPermissionR(page, MemUtils::getOSMemoryPageSize()));
+}
+
+bool PassiveMemoryManager::isInterruptionPage(void const *const address) const VB_NOEXCEPT {
+  uintptr_t const page{pToNum(getInterruptionPage(*this))};
+  uintptr_t const fault{pToNum(address)};
+  return ((page != 0U) && (fault >= page)) && ((fault - page) < MemUtils::getOSMemoryPageSize());
+}
+#endif
 
 bool LinearMemoryAllocator::extend(uint32_t const newTotalLinMemPages) VB_NOEXCEPT {
   linMemPages_ = newTotalLinMemPages;

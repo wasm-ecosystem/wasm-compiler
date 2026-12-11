@@ -85,7 +85,11 @@ TEST(TestRuntimeAPI, testGetMemoryUsage) {
   vb::LinearMemoryAllocator linearMemoryAllocator;
   vb::Runtime const runtime(executableMemory, linearMemoryAllocator, nullptr, vb::MemUtils::getModuleOSMemoryPageSize());
   uint64_t const mem = linearMemoryAllocator.getMemoryUsage();
-  ASSERT_EQ(mem, Basedata::length(0U, 0U, compiler.getOSMemoryPageSize()));
+  uint64_t expectedMemory{Basedata::length(0U, 0U, compiler.getOSMemoryPageSize())};
+#if PASSIVE_INTERRUPTION_REQUEST
+  expectedMemory += vb::MemUtils::getOSMemoryPageSize();
+#endif
+  ASSERT_EQ(mem, expectedMemory);
 #endif
 }
 
@@ -191,6 +195,7 @@ TEST(TestRuntimeAPI, CallWithFuncIndex) {
 
 #if !LINEAR_MEMORY_BOUNDS_CHECKS
 TEST(TestRuntimeAPI, landingPadCommitsMemoryAndPreservesFaultingFrame) {
+  vb::SignalFunctionWrapper::setPersistentHandler();
   std::vector<uint8_t> const wasmFileContent{vb::test::WabtCmd::loadWasmFromWat(R"(
     (module
       (memory 1 2)

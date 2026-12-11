@@ -1013,6 +1013,10 @@ void Backend::spillAllVariables(Stack::iterator const below) const {
 
 #if INTERRUPTION_REQUEST
 void Backend::checkForInterruptionRequest(REG const scrReg) const {
+#if PASSIVE_INTERRUPTION_REQUEST
+  static_cast<void>(scrReg);
+  as_.INSTR(LDURB_wT_deref_xN_unscSImm9_t).setT(REG::ZR).setN(WasmABI::REGS::jobMem).setUnscSImm9(SafeInt<9>::fromConst<-1>())();
+#else
   as_.INSTR(LDURB_wT_deref_xN_unscSImm9_t)
       .setT(scrReg)
       .setN(WasmABI::REGS::linMem)
@@ -1025,6 +1029,7 @@ void Backend::checkForInterruptionRequest(REG const scrReg) const {
   }
   as_.TRAP(TrapCode::NONE);
   statusFlagIsZero.linkToHere();
+#endif
 }
 #endif
 

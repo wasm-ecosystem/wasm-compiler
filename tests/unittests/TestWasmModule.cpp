@@ -207,7 +207,7 @@ TEST(TestWasmModule, testRequestInterrupt) {
 
   std::atomic<bool> stopped{false};
 
-  std::thread interruptThread([&module, &stopped]() VB_NOEXCEPT {
+  std::thread interruptThread([&module, &stopped]() {
     while (!stopped.load()) {
       module.requestInterruption(vb::TrapCode::RUNTIME_INTERRUPT_REQUESTED);
       std::this_thread::sleep_for(std::chrono::milliseconds(10));

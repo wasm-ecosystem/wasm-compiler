@@ -597,11 +597,11 @@ public:
   }
 
 #if INTERRUPTION_REQUEST
-  static inline void requestInterruption(void *const ctx) noexcept {
+  static inline void requestInterruption(void *const ctx) {
     vb::WasmModule *const wasmModule{vb::pCast<vb::WasmModule *>(ctx)};
     wasmModule->requestInterruption(vb::TrapCode::RUNTIME_INTERRUPT_REQUESTED);
   }
-  static inline void requestInterruptionTrapCodeNone(void *const ctx) noexcept {
+  static inline void requestInterruptionTrapCodeNone(void *const ctx) {
     vb::WasmModule *const wasmModule{vb::pCast<vb::WasmModule *>(ctx)};
     wasmModule->requestInterruption(vb::TrapCode::NONE);
   }

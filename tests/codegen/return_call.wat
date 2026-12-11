@@ -15,7 +15,8 @@
   ;; Path A: calleeParams (1) <= callerParams (1) → tail jump (b), no call (bl), no ret
   (func $tail_call_same_params (param i32) (result i32)
     local.get 0
-    ;; AARCH64: cbz
+    ;; AARCH64_ACTIVE: cbz
+    ;; AARCH64_PASSIVE: ldurb  wzr, [x28, #-1]
     ;; AARCH64-NOT:  bl
     ;; AARCH64-NOT:  ret
     ;; AARCH64: add  sp, sp,
@@ -42,7 +43,8 @@
     local.get 0
     i32.const 2
     i32.const 3
-    ;; AARCH64: cbz
+    ;; AARCH64_ACTIVE: cbz
+    ;; AARCH64_PASSIVE: ldurb  wzr, [x28, #-1]
     ;; AARCH64-NOT:  bl
     ;; AARCH64-NOT:  ret
     ;; AARCH64: add  sp, sp,
@@ -68,7 +70,8 @@
     local.get 0 local.get 1 local.get 2 local.get 3
     local.get 4 local.get 5 local.get 6 local.get 7
     local.get 8 local.get 9
-    ;; AARCH64: cbz
+    ;; AARCH64_ACTIVE: cbz
+    ;; AARCH64_PASSIVE: ldurb  wzr, [x28, #-1]
     ;; AARCH64-NOT:  bl
     ;; AARCH64-NOT:  ret
     ;; AARCH64: add  sp, sp,
@@ -123,7 +126,8 @@
     local.get 0 local.get 1 local.get 2 local.get 3
     local.get 4 local.get 5 local.get 6 local.get 7
     local.get 8 local.get 9
-    ;; AARCH64: cbz
+    ;; AARCH64_ACTIVE: cbz
+    ;; AARCH64_PASSIVE: ldurb  wzr, [x28, #-1]
     ;; stack param relocation: ldr + str pairs for stack-passed params
     ;; AARCH64:  ldr
     ;; AARCH64-NEXT:  str

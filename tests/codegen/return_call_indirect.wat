@@ -16,7 +16,8 @@
   (func $tail_call_indirect (param i32 i32) (result i32)
     local.get 1
     local.get 0
-    ;; AARCH64: cbz
+    ;; AARCH64_ACTIVE: cbz
+    ;; AARCH64_PASSIVE: ldurb  wzr, [x28, #-1]
     ;; AARCH64: cmp
     ;; AARCH64: ldur
     ;; AARCH64: ldr

@@ -267,7 +267,7 @@ void WasmModule::runtimeMemoryAllocFnc(ExtendableMemory &currentObject, uint32_t
 }
 #endif
 
-void WasmModule::requestInterruption(vb::TrapCode const trapCode) VB_NOEXCEPT {
+void WasmModule::requestInterruption(vb::TrapCode const trapCode) const {
   if (runtime_.hasBinaryModule()) {
 #if LINEAR_MEMORY_BOUNDS_CHECKS && !(defined JIT_TARGET_TRICORE)
     std::unique_lock<std::mutex> const lock(linearMemoryMutex_);

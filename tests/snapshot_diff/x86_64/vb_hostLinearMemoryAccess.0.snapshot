@@ -72,51 +72,43 @@ c3  ret
 8d 01 00 00  Size of the function body: 397
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 68 ff ff ff  lea  rsp, [rsp - 0x98]
-80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0x1c7
-0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 3f fe ff ff  jmp  6
+84 83 ff ef ff ff  test  byte ptr [rbx - 0x1001], al
 89 3c 2b  mov  dword ptr [rbx + rbp], edi
 48 8d a4 24 98 00 00 00  lea  rsp, [rsp + 0x98]
 c3  ret  
-24 00 00 00  Size of the function body: 36
+00 00  add  byte ptr [rax], al
+1c 00 00 00  Size of the function body: 28
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 78 ff ff ff  lea  rsp, [rsp - 0x88]
-80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0x1ef
-0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 17 fe ff ff  jmp  6
+84 83 ff ef ff ff  test  byte ptr [rbx - 0x1001], al
 89 ac 24 80 00 00 00  mov  dword ptr [rsp + 0x80], ebp
 48 8d a4 24 80 00 00 00  lea  rsp, [rsp + 0x80]
 ba 00 00 00 00  mov  edx, 0
 83 fa 02  cmp  edx, 2
-72 0a  jb  0x212
+72 0a  jb  0x201
 b8 05 00 00 00  mov  eax, 5
-e9 f4 fd ff ff  jmp  6
+e9 05 fe ff ff  jmp  6
 4c 8b 6b 80  mov  r13, qword ptr [rbx - 0x80]
 4d 8d 6c d5 00  lea  r13, [r13 + rdx*8]
 41 83 7d 04 00  cmp  dword ptr [r13 + 4], 0
-74 0a  je  0x22c
+74 0a  je  0x21b
 b8 06 00 00 00  mov  eax, 6
-e9 da fd ff ff  jmp  6
+e9 eb fd ff ff  jmp  6
 45 8b 75 00  mov  r14d, dword ptr [r13]
 45 85 f6  test  r14d, r14d
-75 0a  jne  0x23f
+75 0a  jne  0x22e
 b8 0e 00 00 00  mov  eax, 0xe
-e9 c7 fd ff ff  jmp  6
+e9 d8 fd ff ff  jmp  6
 4c 8b ab 78 ff ff ff  mov  r13, qword ptr [rbx - 0x88]
 4d 03 ee  add  r13, r14
 41 ff d5  call  r13
 48 8d 64 24 08  lea  rsp, [rsp + 8]
 c3  ret  
 00 00  add  byte ptr [rax], al
-7c 00 00 00  Size of the function body: 124
+74 00 00 00  Size of the function body: 116
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 78 ff ff ff  lea  rsp, [rsp - 0x88]
-80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0x26f
-0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 97 fd ff ff  jmp  6
+84 83 ff ef ff ff  test  byte ptr [rbx - 0x1001], al
 89 ac 24 80 00 00 00  mov  dword ptr [rsp + 0x80], ebp
 48 8d 64 24 50  lea  rsp, [rsp + 0x50]
 c7 44 24 20 05 00 00 00  mov  dword ptr [rsp + 0x20], 5
@@ -129,33 +121,30 @@ be 05 00 00 00  mov  esi, 5
 41 b9 05 00 00 00  mov  r9d, 5
 ba 01 00 00 00  mov  edx, 1
 83 fa 02  cmp  edx, 2
-72 0a  jb  0x2c6
+72 0a  jb  0x2ad
 b8 05 00 00 00  mov  eax, 5
-e9 40 fd ff ff  jmp  6
+e9 59 fd ff ff  jmp  6
 4c 8b 6b 80  mov  r13, qword ptr [rbx - 0x80]
 4d 8d 6c d5 00  lea  r13, [r13 + rdx*8]
 41 83 7d 04 01  cmp  dword ptr [r13 + 4], 1
-74 0a  je  0x2e0
+74 0a  je  0x2c7
 b8 06 00 00 00  mov  eax, 6
-e9 26 fd ff ff  jmp  6
+e9 3f fd ff ff  jmp  6
 45 8b 75 00  mov  r14d, dword ptr [r13]
 45 85 f6  test  r14d, r14d
-75 0a  jne  0x2f3
+75 0a  jne  0x2da
 b8 0e 00 00 00  mov  eax, 0xe
-e9 13 fd ff ff  jmp  6
+e9 2c fd ff ff  jmp  6
 4c 8b ab 78 ff ff ff  mov  r13, qword ptr [rbx - 0x88]
 4d 03 ee  add  r13, r14
 41 ff d5  call  r13
 48 8d 64 24 38  lea  rsp, [rsp + 0x38]
 c3  ret  
 00 00  add  byte ptr [rax], al
-b0 00 00 00  Size of the function body: 176
+a8 00 00 00  Size of the function body: 168
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 78 ff ff ff  lea  rsp, [rsp - 0x88]
-80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0x323
-0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 e3 fc ff ff  jmp  6
+84 83 ff ef ff ff  test  byte ptr [rbx - 0x1001], al
 48 8d 64 24 60  lea  rsp, [rsp + 0x60]
 c7 04 24 05 00 00 00  mov  dword ptr [rsp], 5
 c7 44 24 08 05 00 00 00  mov  dword ptr [rsp + 8], 5
@@ -169,14 +158,12 @@ b9 05 00 00 00  mov  ecx, 5
 41 b8 05 00 00 00  mov  r8d, 5
 41 b9 05 00 00 00  mov  r9d, 5
 b8 0e 00 00 00  mov  eax, 0xe
-e9 93 fc ff ff  jmp  6
-80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0x382
-0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 84 fc ff ff  jmp  6
+e9 b4 fc ff ff  jmp  6
+84 83 ff ef ff ff  test  byte ptr [rbx - 0x1001], al
 48 8d 64 24 28  lea  rsp, [rsp + 0x28]
 c3  ret  
-7c 00 00 00  Size of the function body: 124
+00 00  add  byte ptr [rax], al
+6c 00 00 00  Size of the function body: 108
 
 Initial Linear Memory Data
 61 62 63 64  Data segment values, padded to 4B 
@@ -221,7 +208,7 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 48 89 14 24  mov  qword ptr [rsp], rdx
 48 89 4c 24 20  mov  qword ptr [rsp + 0x20], rcx
 48 83 7b d8 00  cmp  qword ptr [rbx - 0x28], 0
-75 1b  jne  0x41d
+75 1b  jne  0x3f5
 48 89 63 d8  mov  qword ptr [rbx - 0x28], rsp
 4c 8d 2d 29 00 00 00  lea  r13, [rip + 0x29]
 4c 89 6b e0  mov  qword ptr [rbx - 0x20], r13
@@ -230,11 +217,11 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 41 8b 3f  mov  edi, dword ptr [r15]
 48 8b 73 b0  mov  rsi, qword ptr [rbx - 0x50]
 b8 0e 00 00 00  mov  eax, 0xe
-e9 d8 fb ff ff  jmp  6
+e9 00 fc ff ff  jmp  6
 4c 8b 74 24 20  mov  r14, qword ptr [rsp + 0x20]
 41 89 06  mov  dword ptr [r14], eax
 48 3b 63 d8  cmp  rsp, qword ptr [rbx - 0x28]
-75 10  jne  0x44c
+75 10  jne  0x424
 48 c7 43 d8 00 00 00 00  mov  qword ptr [rbx - 0x28], 0
 48 c7 43 e0 00 00 00 00  mov  qword ptr [rbx - 0x20], 0
 48 83 c4 28  add  rsp, 0x28
@@ -267,7 +254,7 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 48 89 14 24  mov  qword ptr [rsp], rdx
 48 89 4c 24 20  mov  qword ptr [rsp + 0x20], rcx
 48 83 7b d8 00  cmp  qword ptr [rbx - 0x28], 0
-75 1b  jne  0x4fd
+75 1b  jne  0x4d5
 48 89 63 d8  mov  qword ptr [rbx - 0x28], rsp
 4c 8d 2d 6a 00 00 00  lea  r13, [rip + 0x6a]
 4c 89 6b e0  mov  qword ptr [rbx - 0x20], r13
@@ -289,12 +276,12 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 4c 8b 6b b0  mov  r13, qword ptr [rbx - 0x50]
 4c 89 6c 24 18  mov  qword ptr [rsp + 0x18], r13
 b8 0e 00 00 00  mov  eax, 0xe
-e9 be fa ff ff  jmp  6
+e9 e6 fa ff ff  jmp  6
 4c 8b 74 24 40  mov  r14, qword ptr [rsp + 0x40]
 41 89 06  mov  dword ptr [r14], eax
 48 81 c4 20 00 00 00  add  rsp, 0x20
 48 3b 63 d8  cmp  rsp, qword ptr [rbx - 0x28]
-75 10  jne  0x56d
+75 10  jne  0x545
 48 c7 43 d8 00 00 00 00  mov  qword ptr [rbx - 0x28], 0
 48 c7 43 e0 00 00 00 00  mov  qword ptr [rbx - 0x20], 0
 48 83 c4 28  add  rsp, 0x28
@@ -328,7 +315,7 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 48 89 14 24  mov  qword ptr [rsp], rdx
 48 89 4c 24 20  mov  qword ptr [rsp + 0x20], rcx
 48 83 7b d8 00  cmp  qword ptr [rbx - 0x28], 0
-75 1b  jne  0x631
+75 1b  jne  0x609
 48 89 63 d8  mov  qword ptr [rbx - 0x28], rsp
 4c 8d 2d 21 00 00 00  lea  r13, [rip + 0x21]
 4c 89 6b e0  mov  qword ptr [rbx - 0x20], r13
@@ -336,10 +323,10 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 48 81 6b e8 40 42 0f 00  sub  qword ptr [rbx - 0x18], 0xf4240
 41 8b 2f  mov  ebp, dword ptr [r15]
 41 8b 7f 08  mov  edi, dword ptr [r15 + 8]
-e8 73 fb ff ff  call  0x1b0
+e8 9b fb ff ff  call  0x1b0
 4c 8b 74 24 20  mov  r14, qword ptr [rsp + 0x20]
 48 3b 63 d8  cmp  rsp, qword ptr [rbx - 0x28]
-75 10  jne  0x658
+75 10  jne  0x630
 48 c7 43 d8 00 00 00 00  mov  qword ptr [rbx - 0x28], 0
 48 c7 43 e0 00 00 00 00  mov  qword ptr [rbx - 0x20], 0
 48 83 c4 28  add  rsp, 0x28
@@ -372,18 +359,18 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 48 89 14 24  mov  qword ptr [rsp], rdx
 48 89 4c 24 20  mov  qword ptr [rsp + 0x20], rcx
 48 83 7b d8 00  cmp  qword ptr [rbx - 0x28], 0
-75 1b  jne  0x709
+75 1b  jne  0x6e1
 48 89 63 d8  mov  qword ptr [rbx - 0x28], rsp
 4c 8d 2d 20 00 00 00  lea  r13, [rip + 0x20]
 4c 89 6b e0  mov  qword ptr [rbx - 0x20], r13
 48 89 63 e8  mov  qword ptr [rbx - 0x18], rsp
 48 81 6b e8 40 42 0f 00  sub  qword ptr [rbx - 0x18], 0xf4240
 41 8b 2f  mov  ebp, dword ptr [r15]
-e8 c7 fa ff ff  call  0x1d8
+e8 e7 fa ff ff  call  0x1d0
 4c 8b 74 24 20  mov  r14, qword ptr [rsp + 0x20]
 41 89 06  mov  dword ptr [r14], eax
 48 3b 63 d8  cmp  rsp, qword ptr [rbx - 0x28]
-75 10  jne  0x72f
+75 10  jne  0x707
 48 c7 43 d8 00 00 00 00  mov  qword ptr [rbx - 0x28], 0
 48 c7 43 e0 00 00 00 00  mov  qword ptr [rbx - 0x20], 0
 48 83 c4 28  add  rsp, 0x28
@@ -416,18 +403,18 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 48 89 14 24  mov  qword ptr [rsp], rdx
 48 89 4c 24 20  mov  qword ptr [rsp + 0x20], rcx
 48 83 7b d8 00  cmp  qword ptr [rbx - 0x28], 0
-75 1b  jne  0x7ed
+75 1b  jne  0x7c5
 48 89 63 d8  mov  qword ptr [rbx - 0x28], rsp
 4c 8d 2d 20 00 00 00  lea  r13, [rip + 0x20]
 4c 89 6b e0  mov  qword ptr [rbx - 0x20], r13
 48 89 63 e8  mov  qword ptr [rbx - 0x18], rsp
 48 81 6b e8 40 42 0f 00  sub  qword ptr [rbx - 0x18], 0xf4240
 41 8b 2f  mov  ebp, dword ptr [r15]
-e8 63 fa ff ff  call  0x258
+e8 7b fa ff ff  call  0x248
 4c 8b 74 24 20  mov  r14, qword ptr [rsp + 0x20]
 41 89 06  mov  dword ptr [r14], eax
 48 3b 63 d8  cmp  rsp, qword ptr [rbx - 0x28]
-75 10  jne  0x813
+75 10  jne  0x7eb
 48 c7 43 d8 00 00 00 00  mov  qword ptr [rbx - 0x28], 0
 48 c7 43 e0 00 00 00 00  mov  qword ptr [rbx - 0x20], 0
 48 83 c4 28  add  rsp, 0x28
@@ -460,18 +447,18 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 48 89 14 24  mov  qword ptr [rsp], rdx
 48 89 4c 24 20  mov  qword ptr [rsp + 0x20], rcx
 48 83 7b d8 00  cmp  qword ptr [rbx - 0x28], 0
-75 1b  jne  0x8dd
+75 1b  jne  0x8b5
 48 89 63 d8  mov  qword ptr [rbx - 0x28], rsp
 4c 8d 2d 20 00 00 00  lea  r13, [rip + 0x20]
 4c 89 6b e0  mov  qword ptr [rbx - 0x20], r13
 48 89 63 e8  mov  qword ptr [rbx - 0x18], rsp
 48 81 6b e8 40 42 0f 00  sub  qword ptr [rbx - 0x18], 0xf4240
 41 8b 2f  mov  ebp, dword ptr [r15]
-e8 27 fa ff ff  call  0x30c
+e8 37 fa ff ff  call  0x2f4
 4c 8b 74 24 20  mov  r14, qword ptr [rsp + 0x20]
 41 89 06  mov  dword ptr [r14], eax
 48 3b 63 d8  cmp  rsp, qword ptr [rbx - 0x28]
-75 10  jne  0x903
+75 10  jne  0x8db
 48 c7 43 d8 00 00 00 00  mov  qword ptr [rbx - 0x28], 0
 48 c7 43 e0 00 00 00 00  mov  qword ptr [rbx - 0x20], 0
 48 83 c4 28  add  rsp, 0x28
@@ -500,9 +487,9 @@ WebAssembly Link Status of Imported Functions
 02 00 00 00  Total number of imported functions: 2
 
 WebAssembly Table
-00 00 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 97c): 0
+00 00 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 954): 0
 00 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 0
-00 00 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 984): 0
+00 00 00 00  Offset from here for the function body (0xFFFF'FFFF = undefined, pos: 95c): 0
 01 00 00 00  Function signature index (0xFFFF'FFFF = undefined): 1
 02 00 00 00  Number of table entries: 2
 ff ff ff ff  Wrapper function offset in binary module: 4294967295
@@ -511,9 +498,9 @@ ff ff ff ff  Wrapper function offset in binary module: 4294967295
 
 More Info
 00 00 00 00  Size of link data: 0
-84 09 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 2436
+5c 09 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 2396
 00 00 00 00  Stacktrace records 0, debugMode: 0
 00 10 00 00  OS memory page size (0 = active protection): 4096
 04 00 00 00  Version of this binary module: 4
-b0 09 00 00  Module binary size (excl. this value): 2480
+88 09 00 00  Module binary size (excl. this value): 2440
 

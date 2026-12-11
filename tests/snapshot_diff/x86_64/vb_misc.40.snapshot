@@ -72,32 +72,27 @@ c3  ret
 8d 01 00 00  Size of the function body: 397
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 78 ff ff ff  lea  rsp, [rsp - 0x88]
-80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0x1c7
-0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 3f fe ff ff  jmp  6
+84 83 ff ef ff ff  test  byte ptr [rbx - 0x1001], al
 48 8d a4 24 80 00 00 00  lea  rsp, [rsp + 0x80]
-e8 28 00 00 00  call  0x1fc
+e8 29 00 00 00  call  0x1f4
 f3 0f 11 04 24  movss  dword ptr [rsp], xmm0
-eb 08  jmp  0x1e3
+eb 08  jmp  0x1da
 00 00 00 00  byte[0]  
 00 00 f0 3f  byte[3ff00000]  
 f2 0f 10 05 f0 ff ff ff  movsd  xmm0, qword ptr [rip - 0x10]
-e9 00 00 00 00  jmp  0x1f0
+e9 00 00 00 00  jmp  0x1e7
 48 8d 64 24 08  lea  rsp, [rsp + 8]
 c3  ret  
 00 00  add  byte ptr [rax], al
-48 00 00 00  Size of the function body: 72
+40 00 00 00  Size of the function body: 64
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 78 ff ff ff  lea  rsp, [rsp - 0x88]
-80 7b f8 00  cmp  byte ptr [rbx - 8], 0
-74 09  je  0x213
-0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
-e9 f3 fd ff ff  jmp  6
+84 83 ff ef ff ff  test  byte ptr [rbx - 0x1001], al
 0f 57 c0  xorps  xmm0, xmm0
 48 8d a4 24 88 00 00 00  lea  rsp, [rsp + 0x88]
 c3  ret  
-24 00 00 00  Size of the function body: 36
+00 00  add  byte ptr [rax], al
+1c 00 00 00  Size of the function body: 28
 
 Initial Linear Memory Data
 00 00 00 00  Number of data segments: 0
@@ -138,9 +133,9 @@ WebAssembly Table
 
 More Info
 00 00 00 00  Size of link data: 0
-4c 02 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 588
+3c 02 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 572
 00 00 00 00  Stacktrace records 0, debugMode: 0
 00 10 00 00  OS memory page size (0 = active protection): 4096
 04 00 00 00  Version of this binary module: 4
-78 02 00 00  Module binary size (excl. this value): 632
+68 02 00 00  Module binary size (excl. this value): 616
 

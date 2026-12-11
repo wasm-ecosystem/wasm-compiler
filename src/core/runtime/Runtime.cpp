@@ -46,6 +46,9 @@
 #include "src/core/compiler/common/MachineType.hpp"
 #include "src/core/runtime/IMemoryManager.hpp"
 #include "src/core/runtime/MemoryHelper.hpp"
+#if PASSIVE_INTERRUPTION_REQUEST
+#include "src/core/runtime/PassiveMemoryManager.hpp"
+#endif
 
 #if LINEAR_MEMORY_BOUNDS_CHECKS
 #include "src/core/runtime/ActiveMemoryManager.hpp"
@@ -104,6 +107,17 @@ static ErrorCode mapProbeResultToErrorCode(IMemoryManager::ProbeResult const pro
 static ActiveMemoryManager const *asActiveMemoryManager(IMemoryManager const *const manager) VB_NOEXCEPT {
   // LINEAR_MEMORY_BOUNDS_CHECKS can only use ActiveMemoryManager
   return pCast<ActiveMemoryManager const *>(manager);
+}
+#endif
+
+#if PASSIVE_INTERRUPTION_REQUEST
+/// @brief Cast generic memory-manager interface to passive implementation.
+/// @param manager Runtime memory-manager instance.
+/// @return PassiveMemoryManager pointer used by passive interruption build.
+static PassiveMemoryManager const *asPassiveMemoryManager(IMemoryManager const *const manager) VB_NOEXCEPT {
+  assert(manager != nullptr);
+  // PASSIVE_INTERRUPTION_REQUEST requires PassiveMemoryManager
+  return pCast<PassiveMemoryManager const *>(manager);
 }
 #endif
 
@@ -590,7 +604,19 @@ void Runtime::setMemoryHelperPtr() const VB_NOEXCEPT {
 
 #if INTERRUPTION_REQUEST
 
-void Runtime::requestInterruption(TrapCode const trapCode) const VB_NOEXCEPT {
+#if PASSIVE_INTERRUPTION_REQUEST
+bool Runtime::isInterruptionPage(void const *const address) const VB_NOEXCEPT {
+  return asPassiveMemoryManager(memoryManager_)->isInterruptionPage(address);
+}
+#endif
+
+// coverity[autosar_cpp14_a15_4_4_violation]
+void Runtime::requestInterruption(TrapCode const trapCode) const {
+#if PASSIVE_INTERRUPTION_REQUEST
+  if (trapCode != TrapCode::NONE) {
+    asPassiveMemoryManager(memoryManager_)->setInterruptionRequested();
+  }
+#else
   // Cannot use writeToPtr because NO_THREAD_SANITIZE will still complain about other functions called here
   // Can also not use memcpy here for the same reason (even though it's inlined most of the time)
   // Because of this we will simply write a single byte, since the uint32_t only needs to be != 0 (Writing a single byte
@@ -599,10 +625,20 @@ void Runtime::requestInterruption(TrapCode const trapCode) const VB_NOEXCEPT {
 
   uint8_t const rawTrapCode{static_cast<uint8_t>(static_cast<uint32_t>(trapCode))};
   *ptr = rawTrapCode;
+#endif
+}
+
+// coverity[autosar_cpp14_a15_4_4_violation]
+void Runtime::resetStatusFlags() const {
+#if PASSIVE_INTERRUPTION_REQUEST
+  asPassiveMemoryManager(memoryManager_)->resetInterruptionRequest();
+#else
+  writeToPtr<uint32_t>(pSubI(getLinearMemoryBase(), Basedata::FromEnd::statusFlags), 0_U32);
+#endif
 }
 #endif
 
-void Runtime::resetTrapInfo() const VB_NOEXCEPT {
+void Runtime::resetTrapInfo() const {
 #if INTERRUPTION_REQUEST
   resetStatusFlags();
 #endif

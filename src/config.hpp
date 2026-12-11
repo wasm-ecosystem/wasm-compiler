@@ -252,6 +252,13 @@ static_assert(false, "This target must enable active stack overflow check.");
 #if !TARGET_SUPPORTS_PASSIVE_LINEAR_MEMORY_PROTECTION && !LINEAR_MEMORY_BOUNDS_CHECKS
 static_assert(false, "This target must enable linear memory bounds check.");
 #endif
+
+#if !LINEAR_MEMORY_BOUNDS_CHECKS && INTERRUPTION_REQUEST && (JIT_TARGET != ISA_TRICORE)
+#define PASSIVE_INTERRUPTION_REQUEST 1
+#else
+#define PASSIVE_INTERRUPTION_REQUEST 0
+#endif
+
 // ----------------------------------------------------------------------------
 
 #if (defined __cplusplus) && (__cplusplus >= 201703L)

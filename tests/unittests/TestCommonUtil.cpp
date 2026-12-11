@@ -14,8 +14,10 @@
  * limitations under the License.
  */
 
+#include <array>
 #include <gtest/gtest.h>
 
+#include "src/core/common/basedataoffsets.hpp"
 #include "src/core/common/util.hpp"
 
 namespace vb {
@@ -43,5 +45,50 @@ TEST(TestCommonUtil, testCTZ) {
   ASSERT_EQ(ctzImpl(uint32_t{0x1U}), 0);         // trailing zeros: 0
   ASSERT_EQ(ctzImpl(uint32_t{0xFFF0U}), 4);      // trailing zeros: 4
   ASSERT_EQ(ctzImpl(uint32_t{0xFFFFFFFFU}), 0);  // all bits set
+}
+
+// NOLINTNEXTLINE(cert-err58-cpp, cppcoreguidelines-special-member-functions)
+TEST(TestCommonUtil, basedataLengthAndOffsetsAtPageBoundaries) {
+  uint32_t constexpr stacktraceRecordCount{0U};
+  uint32_t constexpr metadataLength{static_cast<uint32_t>(Basedata::FromEnd::lastFrameRefPtr)};
+  uint32_t constexpr fixedLength{Basedata::FromStart::linkData + metadataLength};
+  for (uint32_t const pageSize : {4096U, 16384U, 65536U}) {
+    ASSERT_LT(fixedLength, pageSize);
+    struct TestCase {
+      uint32_t linkDataLength;
+      uint32_t passiveLength;
+    };
+    std::array<TestCase, 9U> const cases{{
+        {0U, pageSize},
+        {1U, pageSize},
+        {pageSize - 1U, 2U * pageSize},
+        {pageSize, 2U * pageSize},
+        {pageSize + 1U, 2U * pageSize},
+        {2U * pageSize, 3U * pageSize},
+        {pageSize - fixedLength - 1U, pageSize},
+        {pageSize - fixedLength, pageSize},
+        {pageSize - fixedLength + 1U, 2U * pageSize},
+    }};
+    for (TestCase const &testCase : cases) {
+      SCOPED_TRACE(::testing::Message() << "pageSize=" << pageSize << ", linkDataLength=" << testCase.linkDataLength);
+#if LINEAR_MEMORY_BOUNDS_CHECKS
+      uint32_t const expectedLength{fixedLength + testCase.linkDataLength};
+#else
+      uint32_t const expectedLength{testCase.passiveLength};
+#endif
+      uint32_t const length{Basedata::length(testCase.linkDataLength, stacktraceRecordCount, pageSize)};
+      ASSERT_EQ(length, expectedLength);
+      uint32_t const metadataOffset{length - static_cast<uint32_t>(Basedata::FromEnd::getLast(stacktraceRecordCount))};
+      EXPECT_EQ(metadataOffset, expectedLength - metadataLength);
+      uint32_t const linkDataEnd{Basedata::FromStart::linkData + testCase.linkDataLength};
+      ASSERT_GE(metadataOffset, linkDataEnd);
+#if LINEAR_MEMORY_BOUNDS_CHECKS
+      EXPECT_EQ(metadataOffset, linkDataEnd);
+      EXPECT_EQ(Basedata::length(testCase.linkDataLength, stacktraceRecordCount, 0U), expectedLength);
+#else
+      EXPECT_LT(metadataOffset - linkDataEnd, pageSize);
+#endif
+    }
+  }
 }
 } // namespace vb
