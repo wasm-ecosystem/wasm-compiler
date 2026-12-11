@@ -4,6 +4,7 @@
 
 ### Bug fix
 
+- Fix unsafe memory target-hint reuse in AArch64 `i64.extend_i32_u` that causes incorrect zero-extension
 - Fix AArch64 `memory.grow` failure paths skipping register spills
 - Fix TriCore `memory.grow` accepting unsigned size overflow and shrinking memory
 
