@@ -1233,6 +1233,7 @@ void Common::emitBranchDivergePoint(bool const isReachable, uint32_t const targe
 }
 
 uint32_t Common::findFreeTempStackSlot(uint32_t const slotSize) const VB_NOEXCEPT {
+  uint32_t const minimalStackFrameSize{compiler_.moduleInfo_.fnc.getMinimalStackFrameSize()};
   // coverity[autosar_cpp14_a7_1_2_violation] C++ 14 does not eval constexpr of union, need p1330r0 of C++20
   Stack::iterator currentElem{compiler_.moduleInfo_.getReferenceToLastOccurrenceOnStackForStackMemory()};
   while (true) {
@@ -1242,19 +1243,20 @@ uint32_t Common::findFreeTempStackSlot(uint32_t const slotSize) const VB_NOEXCEP
     Stack::iterator const nextElement{currentElem->data.variableData.indexData.nextLowerTempStack};
     uint32_t nextUsedOffset;
     if (!nextElement.isEmpty()) {
-      nextUsedOffset = nextElement->data.variableData.location.calculationResult.resultLocation.stackFramePosition;
+      nextUsedOffset = std::max(minimalStackFrameSize, nextElement->data.variableData.location.calculationResult.resultLocation.stackFramePosition);
     } else {
-      nextUsedOffset = compiler_.moduleInfo_.fnc.getFixedStackFrameWidth();
+      nextUsedOffset = minimalStackFrameSize;
     }
 
-    uint32_t const delta{currentElem->data.variableData.location.calculationResult.resultLocation.stackFramePosition - nextUsedOffset};
+    uint32_t const currentUsedOffset{currentElem->data.variableData.location.calculationResult.resultLocation.stackFramePosition};
+    // Tail-call arguments can occupy slots inside the fixed frame.
+    if (currentUsedOffset <= nextUsedOffset) {
+      break;
+    }
+    uint32_t const delta{currentUsedOffset - nextUsedOffset};
     if (delta >= (StackElement::tempStackSlotSize + slotSize)) {
       uint32_t const freeSlotOffset{nextUsedOffset + slotSize};
       assert(freeSlotOffset > compiler_.moduleInfo_.fnc.getFixedStackFrameWidth());
-
-      if (freeSlotOffset < (compiler_.moduleInfo_.fnc.getMinimalStackFrameSize() + StackElement::tempStackSlotSize)) {
-        break;
-      }
       return freeSlotOffset;
     }
 
