@@ -211,12 +211,21 @@ constexpr uint32_t linkData{8U};
 
 ///
 /// @brief Calculate the length of the basedata for a link data length
+/// Passive AArch64 and x86_64 layouts place OS page alignment padding between link data and metadata.
 ///
 /// @param linkDataLength Length of the link data
 /// @param stacktraceRecordCount Number of stack trace entries to record
+/// @param pageSize OS memory page size for passive protection
 /// @return uint32_t Length of the basedata
-constexpr uint32_t length(uint32_t const linkDataLength, uint32_t const stacktraceRecordCount) VB_NOEXCEPT {
-  return (FromStart::linkData + linkDataLength) + static_cast<uint32_t>(FromEnd::getLast(stacktraceRecordCount));
+inline uint32_t length(uint32_t const linkDataLength, uint32_t const stacktraceRecordCount, uint32_t const pageSize) VB_NOEXCEPT {
+  uint32_t const rawLength{(FromStart::linkData + linkDataLength) + static_cast<uint32_t>(FromEnd::getLast(stacktraceRecordCount))};
+#if !LINEAR_MEMORY_BOUNDS_CHECKS
+  static_assert(JIT_TARGET != ISA_TRICORE, "Only active protection is supported for TriCore");
+  return static_cast<uint32_t>(vb::roundUp(static_cast<size_t>(rawLength), static_cast<size_t>(pageSize)));
+#else
+  static_cast<void>(pageSize);
+  return rawLength;
+#endif
 }
 
 } // namespace Basedata

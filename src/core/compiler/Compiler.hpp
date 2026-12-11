@@ -56,11 +56,12 @@ public:
   /// @param compilerMemoryFreeFnc FreeFnc for internal compiler memory
   /// @param ctx User defined context
   /// @param binaryMemoryReallocFnc ReallocFnc for output memory
+  /// @param osMemoryPageSize OS memory page size supplied by the caller
   /// @param allowUnknownImports Whether unknown imports are allowed. If this is true, any imports that are not
   /// explicitly linked will lead to a trap, otherwise compilation will fail.
   /// @throw vb::RuntimeError Memory allocation failed
   Compiler(ReallocFnc const compilerMemoryReallocFnc, AllocFnc const compilerMemoryAllocFnc, FreeFnc const compilerMemoryFreeFnc, void *const ctx,
-           ReallocFnc const binaryMemoryReallocFnc, bool const allowUnknownImports = false) VB_THROW;
+           ReallocFnc const binaryMemoryReallocFnc, uint32_t const osMemoryPageSize, bool const allowUnknownImports = false) VB_THROW;
 
   ///
   /// @brief Construct a new Compiler instance
@@ -70,11 +71,12 @@ public:
   /// @param compilerMemoryFreeFnc FreeFnc for internal compiler memory
   /// @param ctx User defined context
   /// @param binaryMemory output binary memory
+  /// @param osMemoryPageSize OS memory page size supplied by the caller
   /// @param allowUnknownImports Whether unknown imports are allowed. If this is true, any imports that are not
   /// explicitly linked will lead to a trap, otherwise compilation will fail.
   /// @throw vb::RuntimeError Memory allocation failed
   Compiler(ReallocFnc const compilerMemoryReallocFnc, AllocFnc const compilerMemoryAllocFnc, FreeFnc const compilerMemoryFreeFnc, void *const ctx,
-           ExtendableMemory &&binaryMemory, bool const allowUnknownImports = false);
+           ExtendableMemory &&binaryMemory, uint32_t const osMemoryPageSize, bool const allowUnknownImports = false);
 
   ///
   /// @brief Start compilation without linked NativeSymbols
@@ -222,6 +224,11 @@ public:
     return stacktraceRecordCount_;
   }
 
+  /// @brief Get the cached OS memory page size (1 for active protection).
+  inline uint32_t getOSMemoryPageSize() const VB_NOEXCEPT {
+    return osMemoryPageSize_;
+  }
+
   ///
   /// @brief Check if the stacktrace is enabled
   ///
@@ -279,6 +286,7 @@ private:
 
   uint32_t stacktraceRecordCount_; ///< Number of stacktrace records to keep track of, i.e. number that will be
                                    ///< available for printing
+  uint32_t osMemoryPageSize_;      ///< Cached OS memory page size for passive protection
 
   bool allowUnknownImports_; ///< Whether unknown imports are allowed. If this is true, unknown imports lead to a trap
                              ///< when called

@@ -81,13 +81,13 @@ bd ff 00 00 00  mov  ebp, 0xff
 48 be ff ff ff ff ff 00 00 00  movabs  rsi, 0xffffffffff
 48 85 ff  test  rdi, rdi
 48 0f 44 ee  cmove  rbp, rsi
-48 89 ab 60 ff ff ff  mov  qword ptr [rbx - 0xa0], rbp
+48 89 ab 08 f0 ff ff  mov  qword ptr [rbx - 0xff8], rbp
 bf 00 00 00 00  mov  edi, 0
 bd ff ff 00 00  mov  ebp, 0xffff
-48 8b b3 60 ff ff ff  mov  rsi, qword ptr [rbx - 0xa0]
+48 8b b3 08 f0 ff ff  mov  rsi, qword ptr [rbx - 0xff8]
 48 85 ff  test  rdi, rdi
 48 0f 45 ee  cmovne  rbp, rsi
-48 89 ab 60 ff ff ff  mov  qword ptr [rbx - 0xa0], rbp
+48 89 ab 08 f0 ff ff  mov  qword ptr [rbx - 0xff8], rbp
 48 8d a4 24 88 00 00 00  lea  rsp, [rsp + 0x88]
 c3  ret  
 00 00  add  byte ptr [rax], al
@@ -138,6 +138,7 @@ More Info
 08 00 00 00  Size of link data: 8
 50 02 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 592
 00 00 00 00  Stacktrace records 0, debugMode: 0
-03 00 00 00  Version of this binary module: 3
-78 02 00 00  Module binary size (excl. this value): 632
+00 10 00 00  OS memory page size (0 = active protection): 4096
+04 00 00 00  Version of this binary module: 4
+7c 02 00 00  Module binary size (excl. this value): 636
 

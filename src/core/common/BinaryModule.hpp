@@ -32,7 +32,7 @@ public:
   /// @brief Type of the pointer to the trap implementation
   using TrapFncPtr = void (*)(uint8_t *linearMemoryBase, uint32_t trapCode);
 
-  static constexpr uint32_t versionNumber{3U}; ///< Current version of the binary module
+  static constexpr uint32_t versionNumber{4U}; ///< Current version of the binary module
 
   /// @brief Default constructor
   BinaryModule() VB_NOEXCEPT = default;
@@ -41,10 +41,12 @@ public:
   /// @brief Parse a Binary Module
   ///
   /// @param module binary module bytes
+  /// @param osMemoryPageSize Current OS memory page size, or zero for active protection
   /// @throw vb::RuntimeError start address of the binary module in unaligned
   /// @throw vb::RuntimeError binary module version mismatch
+  /// @throw vb::RuntimeError OS memory page size mismatch
   ///
-  void init(Span<uint8_t const> const &module);
+  void init(Span<uint8_t const> const &module, uint32_t const osMemoryPageSize);
 
   ///@see startAddress_
   ///@return Non nullptr
@@ -68,6 +70,10 @@ public:
   ///@see moduleBinaryLength_
   inline uint32_t getModuleBinaryLength() const VB_NOEXCEPT {
     return moduleBinaryLength_;
+  }
+  ///@see osMemoryPageSize_
+  inline uint32_t getOSMemoryPageSize() const VB_NOEXCEPT {
+    return osMemoryPageSize_;
   }
   ///@see stacktraceEntryCount_
   inline uint32_t getStacktraceEntryCount() const VB_NOEXCEPT {
@@ -203,6 +209,7 @@ private:
   uint32_t numDataSegments_;                              ///< Number of data segments
   uint32_t linkDataLength_;                               ///< Sum of byte-widths of variables kept in the link data.
   uint32_t moduleBinaryLength_;                           ///< Length of the binary module exclude the size of length field itself
+  uint32_t osMemoryPageSize_;                             ///< OS memory page size used at compilation, or zero for active protection
   uint32_t stacktraceEntryCount_;                         ///< Stacktrace record count
   uint32_t tableSize_;                                    ///< size of Wasm table
   bool debugMode_;                                        ///< If the the Binary Module is debug build or release build

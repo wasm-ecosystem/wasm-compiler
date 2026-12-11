@@ -30,6 +30,7 @@
 #include "src/core/common/BinaryModule.hpp"
 #include "src/core/common/function_traits.hpp"
 #include "src/core/runtime/TrapException.hpp"
+#include "src/utils/OSMemoryPageSize.hpp"
 #include "src/utils/STDCompilerLogger.hpp"
 #include "src/utils/StackTop.hpp"
 
@@ -82,7 +83,7 @@ void iterateExportedFunctions(
     vb::Span<uint8_t const> const binaryModule,
     std::function<void(char const *exportName, uint32_t nameLength, uint8_t const *signature, uint32_t signatureLength)> lambda) {
   vb::BinaryModule binaryModuleParser{};
-  binaryModuleParser.init(binaryModule);
+  binaryModuleParser.init(binaryModule, vb::MemUtils::getModuleOSMemoryPageSize());
 
   uint8_t const *stepPtr = binaryModuleParser.getExportedFunctionsEnd();
 

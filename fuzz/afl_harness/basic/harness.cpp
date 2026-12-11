@@ -26,6 +26,7 @@
 #include "src/core/common/BinaryModule.hpp"
 #include "src/core/common/function_traits.hpp"
 #include "src/core/runtime/TrapException.hpp"
+#include "src/utils/OSMemoryPageSize.hpp"
 #include "src/utils/STDCompilerLogger.hpp"
 #include "src/utils/StackTop.hpp"
 
@@ -88,14 +89,9 @@ void generateFuzzInputArguments(uint8_t *const output, uint32_t length) {
 void iterateExportedFunctions(
     vb::Span<uint8_t const> const binaryModule,
     std::function<void(char const *exportName, uint32_t nameLength, uint8_t const *signature, uint32_t signatureLength)> lambda) {
-  uint8_t const *const binaryModuleEnd = binaryModule.data() + binaryModule.size();
-  uint8_t const *stepPtr = binaryModuleEnd - 4 * 4; // Skip OPBVMET3, OPBVMET2, OPBVMET1, OPBVMET0
-
-  uint32_t const numTableEntries = vb::readNextValue<uint32_t>(&stepPtr);
-  stepPtr -= numTableEntries * (4 + 4); // Skip table entries
-
-  uint32_t const exportedFunctionsSectionSize = vb::readNextValue<uint32_t>(&stepPtr);
-  static_cast<void>(exportedFunctionsSectionSize);
+  vb::BinaryModule binaryModuleParser{};
+  binaryModuleParser.init(binaryModule, vb::MemUtils::getModuleOSMemoryPageSize());
+  uint8_t const *stepPtr = binaryModuleParser.getExportedFunctionsEnd();
   uint32_t const numExportedFunctions = vb::readNextValue<uint32_t>(&stepPtr);
 
   for (uint32_t i = 0; i < numExportedFunctions; i++) {

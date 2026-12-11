@@ -38,6 +38,7 @@
 #include "src/core/compiler/common/ManagedBinary.hpp"
 #include "src/core/runtime/Runtime.hpp"
 #include "src/extensions/Extension.hpp"
+#include "src/utils/OSMemoryPageSize.hpp"
 
 #if ENABLE_EXTENSIONS
 #include "extensions/MemoryDumpAPI.hpp"
@@ -49,7 +50,6 @@
 #include <atomic>
 
 #include "src/utils/ExecutableMemory.hpp"
-#include "src/utils/MemUtils.hpp"
 #ifdef VB_NEED_SIGNAL_HANDLER
 #include "src/utils/RAIISignalHandler.hpp"
 #include "src/utils/SignalFunctionWrapper.hpp"
@@ -129,7 +129,8 @@ WasmModule::CompileResult WasmModule::compile(Span<uint8_t const> const &bytecod
                                               Span<GlobalSymbol const> const &linkedGlobals, bool const allowUnknownImports,
                                               bool const highPressureMode) {
   // coverity[autosar_cpp14_a16_2_3_violation] fake positive
-  Compiler compiler{&compilerRealloc, &compilerMemoryAllocFnc, &compilerMemoryFreeFnc, this, &jitRealloc, allowUnknownImports};
+  Compiler compiler{&compilerRealloc,   &compilerMemoryAllocFnc, &compilerMemoryFreeFnc, this, &jitRealloc, MemUtils::getModuleOSMemoryPageSize(),
+                    allowUnknownImports};
   compiler.setLogger(&logger_);
   if (stackRecordCount_ != 0U) {
     compiler.setStacktraceRecordCount(stackRecordCount_);
@@ -320,13 +321,13 @@ void WasmModule::setupRuntime(Span<uint8_t const> const &compiledBinary, Span<Na
 #if LINEAR_MEMORY_BOUNDS_CHECKS
   runtime_.~Runtime();
   // coverity[autosar_cpp14_a15_0_2_violation]
-  new (&runtime_) vb::Runtime(machineCode, runtimeMemoryManager_, linkedFunctions, this, defaultImportSymbols);
+  new (&runtime_) vb::Runtime(machineCode, runtimeMemoryManager_, linkedFunctions, this, MemUtils::getModuleOSMemoryPageSize(), defaultImportSymbols);
 #else
   // coverity[autosar_cpp14_a15_0_2_violation]
   linearMemoryAllocator_.setMemoryLimit(maxRam_);
   runtime_.~Runtime();
   // coverity[autosar_cpp14_a15_0_2_violation]
-  new (&runtime_) Runtime(machineCode, linearMemoryAllocator_, linkedFunctions, this, defaultImportSymbols);
+  new (&runtime_) Runtime(machineCode, linearMemoryAllocator_, linkedFunctions, this, MemUtils::getModuleOSMemoryPageSize(), defaultImportSymbols);
 #endif
 
 #if ENABLE_EXTENSIONS

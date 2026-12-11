@@ -18,8 +18,10 @@
 
 #include "WabtCmd.hpp"
 #include "disassembler/disassembler.hpp"
+#include "tests/unittests/common.hpp"
 
 #include "src/core/compiler/Compiler.hpp"
+#include "src/utils/OSMemoryPageSize.hpp"
 
 namespace vb {
 
@@ -66,7 +68,7 @@ void memoryFnc(ExtendableMemory &currentObject, uint32_t minimumLength, void *co
 
 // NOLINTNEXTLINE(cert-err58-cpp, cppcoreguidelines-special-member-functions)
 TEST(TestDisassembler, canDisassembleWasmModule) {
-  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, true);
+  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, MemUtils::getModuleOSMemoryPageSize(), true);
   ManagedBinary const binaryModule = compiler.compile(bytecode);
   std::string const disassembly = disassembler::disassemble(binaryModule, {});
 
@@ -87,7 +89,7 @@ TEST(TestDisassembler, canDisassembleWasmModule) {
 // NOLINTNEXTLINE(cert-err58-cpp, cppcoreguidelines-special-member-functions)
 TEST(TestDisassembler, canDisassembleDebugMap) {
 #if !defined(JIT_TARGET_TRICORE)
-  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, true);
+  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, MemUtils::getModuleOSMemoryPageSize(), true);
   compiler.enableDebugMode(memoryFnc);
   ManagedBinary const binaryModule = compiler.compile(bytecode);
   ManagedBinary const debugMap = compiler.retrieveDebugMap();

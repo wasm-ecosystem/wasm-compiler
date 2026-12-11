@@ -36,6 +36,7 @@
 #include "src/core/common/WasmType.hpp"
 #include "src/core/common/util.hpp"
 #include "src/core/compiler/Compiler.hpp"
+#include "src/utils/OSMemoryPageSize.hpp"
 #include "src/utils/STDCompilerLogger.hpp"
 
 namespace vb {
@@ -57,7 +58,7 @@ class CompilerWrapper {
   };
 
 public:
-  CompilerWrapper() : compiler_{memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, true} {
+  CompilerWrapper() : compiler_{memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, MemUtils::getModuleOSMemoryPageSize(), true} {
   }
 
   void setLogger(bool isEnabled) {

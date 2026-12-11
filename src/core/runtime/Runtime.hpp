@@ -133,6 +133,7 @@ public:
       // coverity[autosar_cpp14_a8_4_5_violation]
       lhs.binaryModule_ = rhs.binaryModule_;
       lhs.memoryManager_ = rhs.memoryManager_;
+      lhs.basedataLength_ = rhs.basedataLength_;
     }
   }
 
@@ -140,7 +141,7 @@ public:
 
   /// @brief Construct a new default runtime
   // coverity[autosar_cpp14_a12_1_5_violation]
-  inline Runtime() VB_NOEXCEPT : disabled_(true), queuedStartFncOffset_(0U), memoryManager_(nullptr), binaryModule_() {
+  inline Runtime() VB_NOEXCEPT : disabled_(true), queuedStartFncOffset_(0U), memoryManager_(nullptr), binaryModule_(), basedataLength_(0U) {
   }
 
   ///
@@ -150,10 +151,11 @@ public:
   /// @param module Input binary; executable produced by the compiler
   /// @param memoryManager Memory manager object; e.g. an instance of ActiveMemoryManager
   /// @param ctx Custom context for import functions
+  /// @param osMemoryPageSize Current OS memory page size, or zero for active protection
   /// @throws RuntimeError Module validation, memory initialization or dynamic linking failed
   template <typename Binary>
-  Runtime(Binary const &module, IMemoryManager &memoryManager, void *const ctx)
-      : Runtime(Span<uint8_t const>{module.data(), module.size()}, memoryManager, Span<NativeSymbol const>{}, ctx) {
+  Runtime(Binary const &module, IMemoryManager &memoryManager, void *const ctx, uint32_t const osMemoryPageSize)
+      : Runtime(Span<uint8_t const>{module.data(), module.size()}, memoryManager, Span<NativeSymbol const>{}, ctx, osMemoryPageSize) {
   }
 
   ///
@@ -166,12 +168,14 @@ public:
   /// @param module Input binary; executable produced by the compiler
   /// @param memoryManager Memory manager object; e.g. an instance of ActiveMemoryManager
   /// @param ctx Custom context for callback functions
+  /// @param osMemoryPageSize Current OS memory page size, or zero for active protection
   /// @param dynamicallyLinkedSymbols List of host functions that should be linked dynamically
   /// @throws RuntimeError Module validation, memory initialization or dynamic linking failed
   template <typename Binary, typename SymbolList>
-  Runtime(Binary const &module, IMemoryManager &memoryManager, SymbolList const &dynamicallyLinkedSymbols, void *const ctx)
+  Runtime(Binary const &module, IMemoryManager &memoryManager, SymbolList const &dynamicallyLinkedSymbols, void *const ctx,
+          uint32_t const osMemoryPageSize)
       : Runtime(Span<uint8_t const>{module.data(), module.size()}, memoryManager,
-                Span<NativeSymbol const>{dynamicallyLinkedSymbols.data(), dynamicallyLinkedSymbols.size()}, ctx) {
+                Span<NativeSymbol const>{dynamicallyLinkedSymbols.data(), dynamicallyLinkedSymbols.size()}, ctx, osMemoryPageSize) {
   }
 
   ///
@@ -182,14 +186,17 @@ public:
   /// @param memoryManager Memory manager object; e.g. an instance of ActiveMemoryManager
   /// @param dynamicallyLinkedSymbols List of host functions that should be linked dynamically
   /// @param ctx Custom context
+  /// @param osMemoryPageSize Current OS memory page size, or zero for active protection
   /// @param defaultDynamicallyLinkedSymbols Default import symbols injected by the runtime
   /// @throws RuntimeError Module validation, memory initialization or dynamic linking failed
   Runtime(Span<uint8_t const> const &module, IMemoryManager &memoryManager, Span<NativeSymbol const> const &dynamicallyLinkedSymbols, void *const ctx,
-          Span<NativeSymbol const> const &defaultDynamicallyLinkedSymbols = Span<NativeSymbol const>()) VB_THROW : disabled_(false),
-                                                                                                                   queuedStartFncOffset_(0U),
-                                                                                                                   memoryManager_(&memoryManager),
-                                                                                                                   binaryModule_() {
-    binaryModule_.init(module);
+          uint32_t const osMemoryPageSize, Span<NativeSymbol const> const &defaultDynamicallyLinkedSymbols = Span<NativeSymbol const>()) VB_THROW
+      : disabled_(false),
+        queuedStartFncOffset_(0U),
+        memoryManager_(&memoryManager),
+        binaryModule_(),
+        basedataLength_(0U) {
+    initializeBinaryModule(module, osMemoryPageSize);
     memoryManager.init(getBasedataLength(), getInitialLinMemSizeInPages());
     init(dynamicallyLinkedSymbols, ctx, defaultDynamicallyLinkedSymbols);
   }
@@ -198,7 +205,7 @@ public:
 
   /// @brief Construct a new default runtime
   // coverity[autosar_cpp14_a12_1_5_violation] initial member variable with nullptr
-  inline Runtime() VB_NOEXCEPT : disabled_(true), queuedStartFncOffset_(0U), memoryManager_(nullptr), binaryModule_() {
+  inline Runtime() VB_NOEXCEPT : disabled_(true), queuedStartFncOffset_(0U), memoryManager_(nullptr), binaryModule_(), basedataLength_(0U) {
   }
 
   ///
@@ -208,10 +215,11 @@ public:
   /// @param module Input binary; executable produced by the compiler
   /// @param memoryManager Memory manager object; e.g. an instance of LinearMemoryAllocator
   /// @param ctx Custom context for import functions
+  /// @param osMemoryPageSize Current OS memory page size, or zero for active protection
   /// @throws RuntimeError Module validation, memory initialization or dynamic linking failed
   template <typename Binary>
-  Runtime(Binary const &module, IMemoryManager &memoryManager, void *const ctx)
-      : Runtime(Span<uint8_t const>{module.data(), module.size()}, memoryManager, Span<NativeSymbol const>{}, ctx) {
+  Runtime(Binary const &module, IMemoryManager &memoryManager, void *const ctx, uint32_t const osMemoryPageSize)
+      : Runtime(Span<uint8_t const>{module.data(), module.size()}, memoryManager, Span<NativeSymbol const>{}, ctx, osMemoryPageSize) {
   }
 
   ///
@@ -225,11 +233,13 @@ public:
   /// @param memoryManager Memory manager object; e.g. an instance of LinearMemoryAllocator
   /// @param dynamicallyLinkedSymbols List of host functions that should be linked dynamically
   /// @param ctx Custom context for import functions
+  /// @param osMemoryPageSize Current OS memory page size, or zero for active protection
   /// @throws RuntimeError Module validation, memory initialization or dynamic linking failed
   template <typename Binary, typename SymbolList>
-  Runtime(Binary const &module, IMemoryManager &memoryManager, SymbolList const &dynamicallyLinkedSymbols, void *const ctx)
+  Runtime(Binary const &module, IMemoryManager &memoryManager, SymbolList const &dynamicallyLinkedSymbols, void *const ctx,
+          uint32_t const osMemoryPageSize)
       : Runtime(Span<uint8_t const>{module.data(), module.size()}, memoryManager,
-                Span<NativeSymbol const>{dynamicallyLinkedSymbols.data(), dynamicallyLinkedSymbols.size()}, ctx) {
+                Span<NativeSymbol const>{dynamicallyLinkedSymbols.data(), dynamicallyLinkedSymbols.size()}, ctx, osMemoryPageSize) {
   }
 
   ///
@@ -241,14 +251,17 @@ public:
   /// @param memoryManager Memory manager object; e.g. an instance of LinearMemoryAllocator
   /// @param dynamicallyLinkedSymbols List of host functions that should be linked dynamically
   /// @param ctx Custom context for import functions
+  /// @param osMemoryPageSize Current OS memory page size, or zero for active protection
   /// @param defaultDynamicallyLinkedSymbols Default import symbols injected by the runtime
   /// @throws RuntimeError Module validation, memory initialization or dynamic linking failed
   Runtime(Span<uint8_t const> const &module, IMemoryManager &memoryManager, Span<NativeSymbol const> const &dynamicallyLinkedSymbols, void *const ctx,
-          Span<NativeSymbol const> const &defaultDynamicallyLinkedSymbols = Span<NativeSymbol const>()) VB_THROW : disabled_(false),
-                                                                                                                   queuedStartFncOffset_(0U),
-                                                                                                                   memoryManager_(&memoryManager),
-                                                                                                                   binaryModule_() {
-    binaryModule_.init(module);
+          uint32_t const osMemoryPageSize, Span<NativeSymbol const> const &defaultDynamicallyLinkedSymbols = Span<NativeSymbol const>()) VB_THROW
+      : disabled_(false),
+        queuedStartFncOffset_(0U),
+        memoryManager_(&memoryManager),
+        binaryModule_(),
+        basedataLength_(0U) {
+    initializeBinaryModule(module, osMemoryPageSize);
     memoryManager.init(getBasedataLength(), getInitialLinMemSizeInPages());
     init(dynamicallyLinkedSymbols, ctx, defaultDynamicallyLinkedSymbols);
   }
@@ -640,6 +653,12 @@ private:
   IMemoryManager *memoryManager_; ///< Memory manager that is used to manage the linear memory of the WebAssembly module
                                   ///< (e.g. an instance of LinearMemoryAllocator)
   BinaryModule binaryModule_;     ///< binary module of current JIT code
+  uint32_t basedataLength_;       ///< Cached basedata length of the current module
+
+  /// @brief Validate binary module metadata and cache its basedata length.
+  /// @param module Input binary produced by the compiler
+  /// @param osMemoryPageSize Current OS memory page size, or zero for active protection
+  void initializeBinaryModule(Span<uint8_t const> const &module, uint32_t const osMemoryPageSize);
 
   ///
   /// @brief Initialize the runtime
@@ -740,8 +759,7 @@ private:
   ///
   /// @return uint32_t Length of the basedata section in bytes in the job memory
   inline uint32_t getBasedataLength() const VB_NOEXCEPT {
-    uint32_t const linkDataLength{binaryModule_.getLinkDataLength()};
-    return Basedata::length(linkDataLength, binaryModule_.getStacktraceEntryCount());
+    return basedataLength_;
   }
 
   ///

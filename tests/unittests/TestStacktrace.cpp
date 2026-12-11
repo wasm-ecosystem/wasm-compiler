@@ -28,6 +28,7 @@
 #include "src/core/runtime/Runtime.hpp"
 #include "src/core/runtime/TrapException.hpp"
 #include "src/utils/ExecutableMemory.hpp"
+#include "src/utils/OSMemoryPageSize.hpp"
 #include "src/utils/SignalFunctionWrapper.hpp"
 
 #if CXX_TARGET == JIT_TARGET
@@ -178,7 +179,7 @@ private:
 
 // NOLINTNEXTLINE(cert-err58-cpp, cppcoreguidelines-special-member-functions)
 TEST(TestStacktrace, stacktracePersistsIfRetrievedMultipleTimes) {
-  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc);
+  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, MemUtils::getModuleOSMemoryPageSize());
   compiler.setStacktraceRecordCount(3U);
   ManagedBinary const binaryModule = compiler.compile(moduleWithDebugNamesBytecode);
 
@@ -208,7 +209,7 @@ TEST(TestStacktrace, stacktracePersistsIfRetrievedMultipleTimes) {
 
 // NOLINTNEXTLINE(cert-err58-cpp, cppcoreguidelines-special-member-functions)
 TEST(TestStacktrace, stacktraceShowsCorrectFunctionNames) {
-  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc);
+  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, MemUtils::getModuleOSMemoryPageSize());
   compiler.setStacktraceRecordCount(16U);
   ManagedBinary const binaryModule = compiler.compile(moduleWithDebugNamesBytecode);
 
@@ -251,7 +252,7 @@ TEST(TestStacktrace, stacktraceShowsCorrectFunctionNames) {
 
 // NOLINTNEXTLINE(cert-err58-cpp, cppcoreguidelines-special-member-functions)
 TEST(TestStacktrace, stacktraceIsCorrectWithoutFunctionNames) {
-  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc);
+  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, MemUtils::getModuleOSMemoryPageSize());
   compiler.setStacktraceRecordCount(16U);
   ManagedBinary const binaryModule = compiler.compile(moduleWithoutDebugNamesBytecode);
 
@@ -294,7 +295,7 @@ TEST(TestStacktrace, stacktraceIsCorrectWithoutFunctionNames) {
 
 // NOLINTNEXTLINE(cert-err58-cpp, cppcoreguidelines-special-member-functions)
 TEST(TestStacktrace, stacktraceIsCorrect) {
-  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc);
+  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, MemUtils::getModuleOSMemoryPageSize());
   compiler.setStacktraceRecordCount(16U);
   ManagedBinary const binaryModule = compiler.compile(moduleWithDebugNamesBytecode);
 
@@ -348,7 +349,7 @@ TEST(TestStacktrace, stacktraceIsCorrect) {
 
 // NOLINTNEXTLINE(cert-err58-cpp, cppcoreguidelines-special-member-functions)
 TEST(TestStacktrace, truncatedStacktraceIsCorrect) {
-  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc);
+  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, MemUtils::getModuleOSMemoryPageSize());
   compiler.setStacktraceRecordCount(3U);
   ManagedBinary const binaryModule = compiler.compile(moduleWithDebugNamesBytecode);
 

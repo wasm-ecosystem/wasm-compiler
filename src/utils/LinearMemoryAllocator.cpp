@@ -86,10 +86,9 @@ void LinearMemoryAllocator::init(uint32_t const basedataSize, uint32_t const ini
   }
 
   uint8_t *const virtualMemoryStart{pCast<uint8_t *>(virtualMemoryAllocator_.data())};
-  uint8_t *const linearMemoryStart{pAddI(virtualMemoryStart, pagedBasedataSize_)};
-  assert(pToNum(linearMemoryStart) % 8 == 0 && "Linear memory must be 8B aligned");
+  assert(pToNum(pAddI(virtualMemoryStart, pagedBasedataSize_)) % 8 == 0 && "Linear memory must be 8B aligned");
 
-  basedataStart_ = pSubI(linearMemoryStart, basedataSize);
+  basedataStart_ = virtualMemoryStart;
   assert(pToNum(basedataStart_) % 8 == 0 && "Module memory must be 8B aligned");
 }
 

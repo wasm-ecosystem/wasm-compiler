@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <gtest/gtest.h>
+#include <utility>
 
 #include "WabtCmd.hpp"
 #include "tests/unittests/common.hpp"
@@ -33,7 +34,7 @@
 #include "src/core/runtime/Runtime.hpp"
 #include "src/core/runtime/TrapException.hpp"
 #include "src/utils/ExecutableMemory.hpp"
-#include "src/utils/MemUtils.hpp"
+#include "src/utils/OSMemoryPageSize.hpp"
 #include "src/utils/STDCompilerLogger.hpp"
 #include "src/utils/SignalFunctionWrapper.hpp"
 
@@ -68,7 +69,7 @@ static void memoryFnc(vb::ExtendableMemory &currentObject, uint32_t minimumLengt
 // NOLINTNEXTLINE(cert-err58-cpp, cppcoreguidelines-special-member-functions)
 TEST(TestRuntimeAPI, testGetMemoryUsage) {
   std::vector<uint8_t> const wasmFileContent = vb::test::WabtCmd::loadWasmFromWat("(module)");
-  vb::Compiler compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc);
+  vb::Compiler compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, vb::MemUtils::getModuleOSMemoryPageSize());
   vb::STDCompilerLogger stdCompilerLogger{};
   compiler.setLogger(&stdCompilerLogger);
   vb::ManagedBinary const binaryModule = compiler.compile(vb::Span<uint8_t const>(wasmFileContent.data(), wasmFileContent.size()));
@@ -77,15 +78,88 @@ TEST(TestRuntimeAPI, testGetMemoryUsage) {
   // Initialize the module, populate linear memory initial data etc.
 #if LINEAR_MEMORY_BOUNDS_CHECKS
   vb::ActiveMemoryManager memoryManager{memoryFnc, nullptr};
-  vb::Runtime const runtime(executableMemory, memoryManager, nullptr);
+  vb::Runtime const runtime(executableMemory, memoryManager, nullptr, vb::MemUtils::getModuleOSMemoryPageSize());
   uint64_t const mem = runtime.getMemoryUsage();
   ASSERT_LE(mem, 200U);
 #else
   vb::LinearMemoryAllocator linearMemoryAllocator;
-  vb::Runtime const runtime(executableMemory, linearMemoryAllocator, nullptr);
+  vb::Runtime const runtime(executableMemory, linearMemoryAllocator, nullptr, vb::MemUtils::getModuleOSMemoryPageSize());
   uint64_t const mem = linearMemoryAllocator.getMemoryUsage();
-  ASSERT_LE(mem, vb::MemUtils::getOSMemoryPageSize());
+  ASSERT_EQ(mem, Basedata::length(0U, 0U, compiler.getOSMemoryPageSize()));
 #endif
+}
+
+TEST(TestRuntimeAPI, rejectsMismatchedCallerPageSize) {
+  std::vector<uint8_t> const wasmFileContent{vb::test::WabtCmd::loadWasmFromWat("(module)")};
+  uint32_t const osMemoryPageSize{vb::MemUtils::getModuleOSMemoryPageSize()};
+  vb::Compiler compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, osMemoryPageSize);
+  vb::ManagedBinary const binaryModule{compiler.compile({wasmFileContent.data(), wasmFileContent.size()})};
+  vb::ExecutableMemory const executableMemory{vb::ExecutableMemory::make_executable_copy(binaryModule)};
+#if LINEAR_MEMORY_BOUNDS_CHECKS
+  vb::ActiveMemoryManager memoryManager{memoryFnc, nullptr};
+#else
+  vb::LinearMemoryAllocator memoryManager{};
+#endif
+  uint32_t const mismatchedPageSize{osMemoryPageSize == 0U ? 4096U : 0U};
+  try {
+    vb::Runtime const runtime(executableMemory, memoryManager, nullptr, mismatchedPageSize);
+    FAIL() << "Runtime must validate the caller-supplied page size";
+  } catch (vb::RuntimeError const &error) {
+    EXPECT_STREQ(error.what(), vb::RuntimeError(vb::ErrorCode::Binary_module_OS_page_size_mismatch).what());
+  }
+}
+
+TEST(TestRuntimeAPI, cachedBasedataLengthSurvivesMoves) {
+  std::vector<uint8_t> const wasmFileContent{vb::test::WabtCmd::loadWasmFromWat(R"(
+    (module
+      (global (mut i64) (i64.const 42))
+      (func (export "value") (result i64)
+        global.get 0))
+  )")};
+  vb::Compiler compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, vb::MemUtils::getModuleOSMemoryPageSize());
+  compiler.setStacktraceRecordCount(2U);
+  vb::ManagedBinary const binaryModule{compiler.compile({wasmFileContent.data(), wasmFileContent.size()})};
+  vb::ExecutableMemory const executableMemory{vb::ExecutableMemory::make_executable_copy(binaryModule)};
+  auto original{vb::test::createRuntime(executableMemory)};
+  EXPECT_EQ(original.getBinaryModule().getOSMemoryPageSize(), compiler.getOSMemoryPageSize());
+  uint8_t const *const linearMemoryBase{original.unsafe__getLinearMemoryBase()};
+
+  vb::Runtime moved{std::move(original)};
+  EXPECT_EQ(moved.unsafe__getLinearMemoryBase(), linearMemoryBase);
+  vb::Runtime assigned{};
+  assigned = std::move(moved);
+  EXPECT_EQ(assigned.unsafe__getLinearMemoryBase(), linearMemoryBase);
+#if ACTIVE_STACK_OVERFLOW_CHECK
+  assigned.setStackFence(nullptr);
+#endif
+  vb::SignalFunctionWrapper::start(assigned);
+  auto const value{assigned.getExportedFunctionByName<1>("value")};
+  EXPECT_EQ(vb::SignalFunctionWrapper::call(value)[0].i64, 42);
+}
+
+TEST(TestRuntimeAPI, reloadRejectsIncompatibleBinaryMetadata) {
+  std::vector<uint8_t> const wasmFileContent{vb::test::WabtCmd::loadWasmFromWat("(module)")};
+  vb::Compiler compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, vb::MemUtils::getModuleOSMemoryPageSize());
+  vb::ManagedBinary const binaryModule{compiler.compile({wasmFileContent.data(), wasmFileContent.size()})};
+  uint8_t *const binaryEnd{vb::pAddI(binaryModule.data(), binaryModule.size())};
+
+  for (bool const changeVersion : {false, true}) {
+    uint32_t const fieldOffset{(changeVersion ? 2U : 3U) * static_cast<uint32_t>(sizeof(uint32_t))};
+    uint8_t *const field{vb::pSubI(binaryEnd, fieldOffset)};
+    uint32_t const originalValue{vb::readFromPtr<uint32_t>(field)};
+    uint32_t const incompatibleValue{changeVersion ? vb::BinaryModule::versionNumber - 1U : (originalValue == 0U ? 4096U : originalValue * 2U)};
+    vb::writeToPtr<uint32_t>(field, incompatibleValue);
+    vb::ExecutableMemory const executableMemory{vb::ExecutableMemory::make_executable_copy(binaryModule)};
+    vb::ErrorCode const expectedCode{changeVersion ? vb::ErrorCode::Binary_module_version_not_supported
+                                                   : vb::ErrorCode::Binary_module_OS_page_size_mismatch};
+    try {
+      static_cast<void>(vb::test::createRuntime(executableMemory));
+      FAIL() << "Reloading incompatible binary metadata must fail";
+    } catch (vb::RuntimeError const &error) {
+      EXPECT_STREQ(error.what(), vb::RuntimeError(expectedCode).what());
+    }
+    vb::writeToPtr<uint32_t>(field, originalValue);
+  }
 }
 
 TEST(TestRuntimeAPI, CallWithFuncIndex) {
@@ -100,7 +174,7 @@ TEST(TestRuntimeAPI, CallWithFuncIndex) {
   )";
   std::vector<uint8_t> const wasmFileContent = vb::test::WabtCmd::loadWasmFromWat(watStr);
 
-  vb::Compiler compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc);
+  vb::Compiler compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, vb::MemUtils::getModuleOSMemoryPageSize());
   vb::STDCompilerLogger stdCompilerLogger{};
   compiler.setLogger(&stdCompilerLogger);
   vb::ManagedBinary const binaryModule = compiler.compile(vb::Span<uint8_t const>(wasmFileContent.data(), wasmFileContent.size()));
@@ -131,7 +205,7 @@ TEST(TestRuntimeAPI, landingPadCommitsMemoryAndPreservesFaultingFrame) {
         local.get 0
         i32.load))
   )")};
-  vb::Compiler compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc);
+  vb::Compiler compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, vb::MemUtils::getModuleOSMemoryPageSize());
   compiler.setStacktraceRecordCount(2U);
   vb::ManagedBinary const binaryModule{compiler.compile({wasmFileContent.data(), wasmFileContent.size()})};
   vb::ExecutableMemory const executableMemory{vb::ExecutableMemory::make_executable_copy(binaryModule)};
@@ -164,7 +238,7 @@ TEST(TestRuntimeAPI, landingPadCommitsMemoryAndPreservesFaultingFrame) {
 #if ACTIVE_STACK_OVERFLOW_CHECK
 TEST(TestRuntimeAPI, stackFenceReservesAlignedHeadroom) {
   std::vector<uint8_t> const wasmFileContent{vb::test::WabtCmd::loadWasmFromWat("(module)")};
-  vb::Compiler compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc);
+  vb::Compiler compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, vb::MemUtils::getModuleOSMemoryPageSize());
   vb::ManagedBinary const binaryModule{compiler.compile({wasmFileContent.data(), wasmFileContent.size()})};
   vb::ExecutableMemory const executableMemory{vb::ExecutableMemory::make_executable_copy(binaryModule)};
   auto runtime = vb::test::createRuntime(executableMemory);
@@ -195,7 +269,7 @@ TEST(TestRuntimeAPI, stackOverflowTrapPreservesTraceAndRuntime) {
           call $f
         end))
   )")};
-  vb::Compiler compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc);
+  vb::Compiler compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, vb::MemUtils::getModuleOSMemoryPageSize());
   compiler.setStacktraceRecordCount(3U);
   vb::ManagedBinary const binaryModule{compiler.compile({wasmFileContent.data(), wasmFileContent.size()})};
   vb::ExecutableMemory const executableMemory{vb::ExecutableMemory::make_executable_copy(binaryModule)};

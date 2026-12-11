@@ -76,7 +76,7 @@ vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B
 74 09  je  0x1c7
 0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
 e9 3f fe ff ff  jmp  6
-c7 83 64 ff ff ff 0a 00 00 00  mov  dword ptr [rbx - 0x9c], 0xa
+c7 83 0c f0 ff ff 0a 00 00 00  mov  dword ptr [rbx - 0xff4], 0xa
 bd 14 00 00 00  mov  ebp, 0x14
 48 8d a4 24 88 00 00 00  lea  rsp, [rsp + 0x88]
 c3  ret  
@@ -140,7 +140,7 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 4c 89 7c 24 28  mov  qword ptr [rsp + 0x28], r15
 4c 8b ff  mov  r15, rdi
 48 8b de  mov  rbx, rsi
-8b ab 60 ff ff ff  mov  ebp, dword ptr [rbx - 0xa0]
+8b ab 08 f0 ff ff  mov  ebp, dword ptr [rbx - 0xff8]
 48 83 ec 28  sub  rsp, 0x28
 48 89 14 24  mov  qword ptr [rsp], rdx
 48 89 4c 24 20  mov  qword ptr [rsp + 0x20], rcx
@@ -154,7 +154,7 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 e8 1c ff ff ff  call  0x1e4
 4c 8b 74 24 20  mov  r14, qword ptr [rsp + 0x20]
 41 89 06  mov  dword ptr [r14], eax
-89 ab 60 ff ff ff  mov  dword ptr [rbx - 0xa0], ebp
+89 ab 08 f0 ff ff  mov  dword ptr [rbx - 0xff8], ebp
 48 3b 63 d8  cmp  rsp, qword ptr [rbx - 0x28]
 75 10  jne  0x2ec
 48 c7 43 d8 00 00 00 00  mov  qword ptr [rbx - 0x28], 0
@@ -190,6 +190,7 @@ More Info
 08 00 00 00  Size of link data: 8
 34 03 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 820
 00 00 00 00  Stacktrace records 0, debugMode: 0
-03 00 00 00  Version of this binary module: 3
-5c 03 00 00  Module binary size (excl. this value): 860
+00 10 00 00  OS memory page size (0 = active protection): 4096
+04 00 00 00  Version of this binary module: 4
+60 03 00 00  Module binary size (excl. this value): 864
 

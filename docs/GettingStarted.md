@@ -19,6 +19,7 @@ flowchart LR
 #include <iostream>
 
 #include "src/core/compiler/Compiler.hpp"
+#include "src/utils/OSMemoryPageSize.hpp"
 
 void *allocFnc(uint32_t size, void *ctx) noexcept {
   static_cast<void>(ctx);
@@ -44,7 +45,8 @@ void memoryAllocFnc(ExtendableMemory &currentObject, uint32_t minimumLength) {
 void run(std::vector<uint8_t> const &wasmByteCode) {
     try {
         // Initialize compiler class
-        Compiler compiler = Compiler(memoryAllocFnc, allocFnc, freeFnc, nullptr, memoryAllocFnc);
+        uint32_t const osMemoryPageSize = vb::MemUtils::getModuleOSMemoryPageSize();
+        Compiler compiler = Compiler(memoryAllocFnc, allocFnc, freeFnc, nullptr, memoryAllocFnc, osMemoryPageSize);
 
         // Compile and generate a RAII machine code object
         ManagedBinary binaryModule = compiler.compile(wasmByteCode);
@@ -54,7 +56,7 @@ void run(std::vector<uint8_t> const &wasmByteCode) {
 
         // Set up a LinearMemoryAllocator and Runtime class
         LinearMemoryAllocator linearMemoryAllocator;
-        Runtime runtime(executableMemory, linearMemoryAllocator);
+        Runtime runtime(executableMemory, linearMemoryAllocator, nullptr, osMemoryPageSize);
 
         // Initialize the WebAssembly module, wrap via SignalFunctionWrapper on UNIX systems so we can efficiently handle signals from the MMU
         SignalFunctionWrapper::start(runtime);

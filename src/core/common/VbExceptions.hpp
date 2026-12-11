@@ -172,6 +172,7 @@ public:
     Validation_failed,
 
     Memory_allocation_failed,
+    Binary_module_OS_page_size_mismatch,
   };
 
   ///

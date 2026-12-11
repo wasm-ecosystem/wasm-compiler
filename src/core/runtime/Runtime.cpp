@@ -112,7 +112,8 @@ Runtime::Runtime(Runtime &&other) VB_NOEXCEPT : disabled_(other.disabled_),
                                                 memoryManager_(other.memoryManager_),
                                                 // coverity[autosar_cpp14_a12_8_4_violation]
                                                 // coverity[autosar_cpp14_a8_4_5_violation]
-                                                binaryModule_(other.binaryModule_) {
+                                                binaryModule_(other.binaryModule_),
+                                                basedataLength_(other.basedataLength_) {
   other.disabled_ = true;
 }
 
@@ -180,6 +181,11 @@ void Runtime::start() {
   queuedStartFncOffset_ = 0xFF'FF'FF'FEU;
 }
 
+void Runtime::initializeBinaryModule(Span<uint8_t const> const &module, uint32_t const osMemoryPageSize) {
+  binaryModule_.init(module, osMemoryPageSize);
+  basedataLength_ = Basedata::length(binaryModule_.getLinkDataLength(), binaryModule_.getStacktraceEntryCount(), binaryModule_.getOSMemoryPageSize());
+}
+
 // Deserialize the binary module and initialize it. This means reserving space
 // for the job memory within the given ExtendableMemory, copying initial
 // values of globals to the link data and linking dynamically linked
@@ -188,8 +194,7 @@ void Runtime::start() {
 uint32_t Runtime::initializeModule(Span<NativeSymbol const> const &dynamicallyLinkedSymbols, void *const ctx,
                                    Span<NativeSymbol const> const &defaultDynamicallyLinkedSymbols) {
   uint32_t const linkDataLength{binaryModule_.getLinkDataLength()};
-
-  uint32_t const basedataLength{Basedata::length(linkDataLength, binaryModule_.getStacktraceEntryCount())};
+  uint32_t const basedataLength{getBasedataLength()};
 
   writeToPtr<uintptr_t>(pAddI(getMemoryBase(), basedataLength - static_cast<uint32_t>(Basedata::FromEnd::binaryModuleStartAddressOffset)),
                         pToNum(binaryModule_.getStartAddress()));
@@ -294,7 +299,7 @@ uint32_t Runtime::initializeModule(Span<NativeSymbol const> const &dynamicallyLi
 
   writeToPtr<uint32_t>(actualMemoryBaseData, actualMemorySize);
 
-  assert(getMemoryBase() + Basedata::FromStart::linkData + linkDataLength ==
+  assert(getMemoryBase() + Basedata::FromStart::linkData + linkDataLength <=
              getMemoryBase() + basedataLength - Basedata::FromEnd::getLast(binaryModule_.getStacktraceEntryCount()) &&
          "Metadata size error");
 

@@ -291,17 +291,6 @@ int32_t setPermissionRW(uint8_t *const start, size_t const len) VB_NOEXCEPT {
 }
 
 ///
-/// @brief calculate round up to 2^n alignment
-///
-/// @param value value before round up
-/// @param alignment
-/// @return size_t Aligned value
-///
-static inline size_t roundUp(size_t const value, size_t const alignment) VB_NOEXCEPT {
-  assert((alignment & (alignment - 1U)) == 0U && "align not a power of two");
-  return ((value + alignment) - 1U) & ~(alignment - 1U);
-}
-///
 /// @brief calculate round down to 2^n alignment
 ///
 /// @param value value before round up

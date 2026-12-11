@@ -24,7 +24,7 @@
 #include "src/core/common/util.hpp"
 
 namespace vb {
-void BinaryModule::init(Span<uint8_t const> const &module) {
+void BinaryModule::init(Span<uint8_t const> const &module, uint32_t const osMemoryPageSize) {
 #ifdef JIT_TARGET_X86_64
   if ((pToNum(module.data()) % 16U) != 0U) {
     throw RuntimeError(ErrorCode::Module_memory_not_16_byte_aligned);
@@ -44,6 +44,11 @@ void BinaryModule::init(Span<uint8_t const> const &module) {
   uint32_t const version{readNextValue<uint32_t>(&stepPtr)}; // OPBVER
   if (version != versionNumber) {
     throw RuntimeError(ErrorCode::Binary_module_version_not_supported);
+  }
+
+  osMemoryPageSize_ = readNextValue<uint32_t>(&stepPtr); // OPBOSPS
+  if (osMemoryPageSize_ != osMemoryPageSize) {
+    throw RuntimeError(ErrorCode::Binary_module_OS_page_size_mismatch);
   }
 
   uint32_t const stacktraceEntry{readNextValue<uint32_t>(&stepPtr)}; // OPBVMET2

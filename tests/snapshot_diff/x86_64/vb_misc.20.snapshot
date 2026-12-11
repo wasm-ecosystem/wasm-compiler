@@ -76,9 +76,9 @@ vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B
 74 09  je  0x1c7
 0f b6 43 f8  movzx  eax, byte ptr [rbx - 8]
 e9 3f fe ff ff  jmp  6
-c7 83 60 ff ff ff 00 00 00 00  mov  dword ptr [rbx - 0xa0], 0
-c7 83 64 ff ff ff 00 00 f0 3f  mov  dword ptr [rbx - 0x9c], 0x3ff00000
-f2 0f 10 83 60 ff ff ff  movsd  xmm0, qword ptr [rbx - 0xa0]
+c7 83 08 f0 ff ff 00 00 00 00  mov  dword ptr [rbx - 0xff8], 0
+c7 83 0c f0 ff ff 00 00 f0 3f  mov  dword ptr [rbx - 0xff4], 0x3ff00000
+f2 0f 10 83 08 f0 ff ff  movsd  xmm0, qword ptr [rbx - 0xff8]
 48 8d a4 24 88 00 00 00  lea  rsp, [rsp + 0x88]
 c3  ret  
 3c 00 00 00  Size of the function body: 60
@@ -128,6 +128,7 @@ More Info
 08 00 00 00  Size of link data: 8
 28 02 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 552
 00 00 00 00  Stacktrace records 0, debugMode: 0
-03 00 00 00  Version of this binary module: 3
-50 02 00 00  Module binary size (excl. this value): 592
+00 10 00 00  OS memory page size (0 = active protection): 4096
+04 00 00 00  Version of this binary module: 4
+54 02 00 00  Module binary size (excl. this value): 596
 

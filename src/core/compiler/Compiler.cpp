@@ -39,19 +39,20 @@
 namespace vb {
 
 Compiler::Compiler(ReallocFnc const compilerMemoryReallocFnc, AllocFnc const compilerMemoryAllocFnc, FreeFnc const compilerMemoryFreeFnc,
-                   void *const ctx, ReallocFnc const binaryMemoryReallocFnc, bool const allowUnknownImports) VB_THROW
+                   void *const ctx, ReallocFnc const binaryMemoryReallocFnc, uint32_t const osMemoryPageSize, bool const allowUnknownImports) VB_THROW
     : Compiler(compilerMemoryReallocFnc, compilerMemoryAllocFnc, compilerMemoryFreeFnc, ctx, ExtendableMemory(binaryMemoryReallocFnc),
-               allowUnknownImports) {
+               osMemoryPageSize, allowUnknownImports) {
 }
 
 Compiler::Compiler(ReallocFnc const compilerMemoryReallocFnc, AllocFnc const compilerMemoryAllocFnc, FreeFnc const compilerMemoryFreeFnc,
-                   void *const ctx, ExtendableMemory &&binaryMemory, bool const allowUnknownImports)
+                   void *const ctx, ExtendableMemory &&binaryMemory, uint32_t const osMemoryPageSize, bool const allowUnknownImports)
     : stack_(Stack(compilerMemoryAllocFnc, compilerMemoryFreeFnc, ctx)),
       validationStack_(ValidationStack(moduleInfo_, compilerMemoryAllocFnc, compilerMemoryFreeFnc, ctx)),
       memory_(ExtendableMemory(compilerMemoryReallocFnc)), output_(std::move(binaryMemory)),
       backend_(stack_, moduleInfo_, memory_, output_, common_, *this), logger_(nullptr), debugMode_(false),
-      forceHighRegisterPressureForTesting_(false), stacktraceRecordCount_(0U), allowUnknownImports_(allowUnknownImports),
-      compilerMemoryAllocFnc_(compilerMemoryAllocFnc), compilerMemoryFreeFnc_(compilerMemoryFreeFnc), compilerMemoryCtx_(ctx), common_(Common(*this))
+      forceHighRegisterPressureForTesting_(false), stacktraceRecordCount_(0U), osMemoryPageSize_(osMemoryPageSize),
+      allowUnknownImports_(allowUnknownImports), compilerMemoryAllocFnc_(compilerMemoryAllocFnc), compilerMemoryFreeFnc_(compilerMemoryFreeFnc),
+      compilerMemoryCtx_(ctx), common_(Common(*this))
 #if ENABLE_EXTENSIONS
       ,
       dwarfGenerator_(nullptr), analytics_(nullptr)

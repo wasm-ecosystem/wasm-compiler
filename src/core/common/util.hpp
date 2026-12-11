@@ -473,6 +473,18 @@ inline constexpr uint32_t log2Constexpr(uint32_t n) VB_NOEXCEPT {
 }
 
 ///
+/// @brief calculate round up to 2^n alignment
+///
+/// @param value value before round up
+/// @param alignment
+/// @return size_t Aligned value
+///
+inline size_t roundUp(size_t const value, size_t const alignment) VB_NOEXCEPT {
+  assert((alignment & (alignment - 1U)) == 0U && "align not a power of two");
+  return ((value + alignment) - 1U) & ~(alignment - 1U);
+}
+
+///
 /// @brief Rounds the input up to the next power of two
 ///
 /// @param value Number to round up

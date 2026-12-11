@@ -549,6 +549,7 @@ std::string DisassemblerImpl::disassemble(uint8_t const *const binaryData, size_
   //
   consumeU32("Module binary size (excl. this value)"); // OPBVMET3
   consumeU32("Version of this binary module"); // OPBVER                                                                                  // OPBVER
+  consumeU32("OS memory page size (0 = active protection)");                                                                             // OPBOSPS
   uint32_t const stacktraceEntry = peekNumericType<uint32_t>(stepPtr, false);                                                            //
   uint32_t const stacktraceRecordCount = stacktraceEntry & ~0x8000'0000U;                                                                //
   uint32_t const debugMode = stacktraceEntry & 0x8000'0000U;                                                                             //

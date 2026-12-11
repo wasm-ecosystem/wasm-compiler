@@ -154,7 +154,8 @@ void Frontend::writeDebugMapPreamble() {
   compiler_.debugMap_.write<uint32_t>(static_cast<uint32_t>(Basedata::FromEnd::lastFrameRefPtr)); // Write offset of debug ptr from linear memory
   compiler_.debugMap_.write<uint32_t>(
       static_cast<uint32_t>(Basedata::FromEnd::actualLinMemByteSize)); // Write offset of actual linear memory size from linear memory
-  uint32_t const basedataLength{Basedata::length(moduleInfo_.linkDataLength, compiler_.getStacktraceRecordCount())}; //
+  uint32_t const basedataLength{
+      Basedata::length(moduleInfo_.linkDataLength, compiler_.getStacktraceRecordCount(), compiler_.getOSMemoryPageSize())}; //
   compiler_.debugMap_.write<uint32_t>(
       static_cast<uint32_t>(basedataLength - Basedata::FromStart::linkData)); // Write offset of start of link data from linear memory
 
@@ -3039,7 +3040,12 @@ void Frontend::serializeModuleMetadataBinarySection() {
   compiler_.output_.write<uint32_t>(compiler_.output_.size() - moduleInfo_.helperFunctionBinaryPositions.landingPad); // OPBVMET1
 #endif
   uint32_t const stacktraceEntry{(compiler_.getStacktraceRecordCount() & 0x7F'FF'FF'FFU) | (compiler_.getDebugMode() ? 0x80'00'00'00U : 0U)};
-  compiler_.output_.write<uint32_t>(stacktraceEntry);             // OPBVMET2
+  compiler_.output_.write<uint32_t>(stacktraceEntry); // OPBVMET2
+#if LINEAR_MEMORY_BOUNDS_CHECKS
+  compiler_.output_.write<uint32_t>(0U); // OPBOSPS
+#else
+  compiler_.output_.write<uint32_t>(moduleInfo_.osMemoryPageSize); // OPBOSPS
+#endif
   compiler_.output_.write<uint32_t>(BinaryModule::versionNumber); // OPBVER
   compiler_.output_.write<uint32_t>(compiler_.output_.size());    // OPBVMET3
 }
@@ -3166,6 +3172,7 @@ void Frontend::startCompilation(bool const forceHighRegisterPressureForTesting) 
   moduleInfo_ = ModuleInfo();
   moduleInfo_.forceHighRegisterPressureForTesting = forceHighRegisterPressureForTesting;
   moduleInfo_.stacktraceRecordCount = compiler_.getStacktraceRecordCount();
+  moduleInfo_.osMemoryPageSize = compiler_.getOSMemoryPageSize();
   moduleInfo_.debugMode = compiler_.getDebugMode();
 
   moduleInfo_.importSymbols = symbolList_.data();

@@ -37,6 +37,7 @@
 #include "src/core/common/util.hpp"
 #include "src/core/runtime/Runtime.hpp"
 #include "src/utils/ExecutableMemory.hpp"
+#include "src/utils/OSMemoryPageSize.hpp"
 #include "src/utils/SignalFunctionWrapper.hpp"
 
 #if ACTIVE_STACK_OVERFLOW_CHECK
@@ -95,12 +96,12 @@ public:
     }});
 
 #if LINEAR_MEMORY_BOUNDS_CHECKS
-    runtime_ = Runtime(*executableMemory_, activeMemoryManager_, dynamicallyLinkedSymbols, nullptr);
+    runtime_ = Runtime(*executableMemory_, activeMemoryManager_, dynamicallyLinkedSymbols, nullptr, MemUtils::getModuleOSMemoryPageSize());
 #if ACTIVE_STACK_OVERFLOW_CHECK
     runtime_.setStackFence(getStackTop());
 #endif // ACTIVE_STACK_OVERFLOW_CHECK
 #else  // LINEAR_MEMORY_BOUNDS_CHECKS
-    runtime_ = Runtime(*executableMemory_, allocator_, dynamicallyLinkedSymbols, nullptr);
+    runtime_ = Runtime(*executableMemory_, allocator_, dynamicallyLinkedSymbols, nullptr, MemUtils::getModuleOSMemoryPageSize());
 #endif // LINEAR_MEMORY_BOUNDS_CHECKS
   }
 

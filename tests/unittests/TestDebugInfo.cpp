@@ -28,6 +28,7 @@
 #include "src/core/compiler/common/ManagedBinary.hpp"
 #include "src/core/runtime/Runtime.hpp"
 #include "src/utils/ExecutableMemory.hpp"
+#include "src/utils/OSMemoryPageSize.hpp"
 #include "src/utils/SignalFunctionWrapper.hpp"
 
 #if !defined(JIT_TARGET_TRICORE)
@@ -301,7 +302,7 @@ TEST(TestDebugInfo, debugInfoIsCorrect) {
   auto const staticallyLinkedSymbols =
       vb::make_array(STATIC_LINK("env", "from_a", from_a), STATIC_LINK("env", "from_b", from_b), STATIC_LINK("env", "direct", direct));
 
-  vb::Compiler compiler = vb::Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, true);
+  vb::Compiler compiler = vb::Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, vb::MemUtils::getModuleOSMemoryPageSize(), true);
   compiler.enableDebugMode(memoryFnc);
 
   std::vector<uint8_t> const testModule = vb::test::WabtCmd::loadWasmFromWat(watStr);

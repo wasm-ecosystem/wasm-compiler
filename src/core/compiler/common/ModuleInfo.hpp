@@ -569,6 +569,7 @@ public:
   }
 
   uint32_t stacktraceRecordCount = 0U; ///< Count how many stacktrace records are stored
+  uint32_t osMemoryPageSize = 0U;      ///< OS memory page size copied from the compiler
 
   bool debugMode = false;                              ///< Whether debug mode is enabled
   uint32_t bytecodePosOfLastParsedInstruction = 0U;    ///< Position in the input Wasm bytecode of the last parsed instruction
@@ -581,7 +582,7 @@ public:
   ///
   /// @return uint32_t Bytes of the basedata
   inline uint32_t getBasedataLength() const VB_NOEXCEPT {
-    return Basedata::length(linkDataLength, stacktraceRecordCount);
+    return Basedata::length(linkDataLength, stacktraceRecordCount, osMemoryPageSize);
   }
 
   ///

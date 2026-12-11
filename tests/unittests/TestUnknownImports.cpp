@@ -27,6 +27,7 @@
 #include "src/core/runtime/Runtime.hpp"
 #include "src/core/runtime/TrapException.hpp"
 #include "src/utils/ExecutableMemory.hpp"
+#include "src/utils/OSMemoryPageSize.hpp"
 
 #if CXX_TARGET == JIT_TARGET
 
@@ -86,7 +87,7 @@ void memoryFnc(ExtendableMemory &currentObject, uint32_t minimumLength, void *co
 
 // NOLINTNEXTLINE(cert-err58-cpp, cppcoreguidelines-special-member-functions)
 TEST(TestUnknownImports, compilationSucceedsIfImportsAreProvided) {
-  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc);
+  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, MemUtils::getModuleOSMemoryPageSize());
 
   ManagedBinary const binaryModule = compiler.compile(bytecode, staticallyLinkedSymbols);
 
@@ -110,14 +111,14 @@ TEST(TestUnknownImports, compilationSucceedsIfImportsAreProvided) {
 
 // NOLINTNEXTLINE(cert-err58-cpp, cppcoreguidelines-special-member-functions)
 TEST(TestUnknownImports, compilationFailsIfImportsAreNotProvided) {
-  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc);
+  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, MemUtils::getModuleOSMemoryPageSize());
 
   ASSERT_THROW(compiler.compile(bytecode), LinkingException);
 }
 
 // NOLINTNEXTLINE(cert-err58-cpp, cppcoreguidelines-special-member-functions)
 TEST(TestUnknownImports, compilationSucceedsIfUnknownImportsAreAllowedAndImportsAreNotProvided) {
-  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, true);
+  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, MemUtils::getModuleOSMemoryPageSize(), true);
 
   ManagedBinary const binaryModule = compiler.compile(bytecode);
 
@@ -166,7 +167,7 @@ TEST(TestUnknownImports, compilationSucceedsIfUnknownImportsAreAllowedAndImports
 
 // NOLINTNEXTLINE(cert-err58-cpp, cppcoreguidelines-special-member-functions)
 TEST(TestUnknownImports, compilationSucceedsIfUnknownImportsAreAllowedAndImportsAreProvided) {
-  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, true);
+  Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, MemUtils::getModuleOSMemoryPageSize(), true);
 
   ManagedBinary const binaryModule = compiler.compile(bytecode, staticallyLinkedSymbols);
 

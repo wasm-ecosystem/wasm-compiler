@@ -16,6 +16,8 @@
 
 #include "common.hpp"
 
+#include "src/utils/OSMemoryPageSize.hpp"
+
 #if LINEAR_MEMORY_BOUNDS_CHECKS
 #include "src/core/runtime/ActiveMemoryManager.hpp"
 #else
@@ -38,10 +40,10 @@ Runtime createRuntime(ExecutableMemory const &executableMemory) {
                                                    }
                                                  },
                                                  nullptr};
-  return Runtime{executableMemory, activeMemoryManager, nullptr};
+  return Runtime{executableMemory, activeMemoryManager, nullptr, MemUtils::getModuleOSMemoryPageSize()};
 #else
   static LinearMemoryAllocator linearMemoryAllocator;
-  return Runtime{executableMemory, linearMemoryAllocator, nullptr};
+  return Runtime{executableMemory, linearMemoryAllocator, nullptr, MemUtils::getModuleOSMemoryPageSize()};
 #endif
 }
 
