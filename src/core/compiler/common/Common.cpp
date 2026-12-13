@@ -179,12 +179,7 @@ Stack::iterator Common::getStackLast() const VB_NOEXCEPT {
   return compiler_.stack_.last();
 }
 
-void Common::spillStorageFromStack(VariableStorage const &storageToOverwrite, RegMask const protRegs, bool const forceToStack, bool const presFlags,
-                                   Stack::iterator const pExcludedZoneBottom, Stack::iterator const pExcludedZoneTop) const {
-  spillStorageFromStack(storageToOverwrite, protRegs, forceToStack, presFlags, pExcludedZoneBottom, pExcludedZoneTop, Stack::iterator());
-}
-
-void Common::spillStorageFromStack(VariableStorage const &storageToOverwrite, RegMask const protRegs, bool const forceToStack, bool const presFlags,
+void Common::spillStorageFromStack(VariableStorage const &storageToOverwrite, bool const forceToStack, bool const presFlags,
                                    Stack::iterator const pExcludedZoneBottom, Stack::iterator const pExcludedZoneTop,
                                    Stack::iterator const condenseEdge) const {
   assert((storageToOverwrite.type == StorageType::REGISTER || storageToOverwrite.type == StorageType::STACKMEMORY ||
@@ -192,9 +187,13 @@ void Common::spillStorageFromStack(VariableStorage const &storageToOverwrite, Re
          "Write destination must have addressable storage");
 
   StackElement newElement{StackElement::invalid()};
+  // Unlike the backend spill wrapper, this path must protect the whole write destination itself.
+  RegMask const spillProtRegs{(storageToOverwrite.type == StorageType::REGISTER)
+                                  ? compiler_.backend_.mask(storageToOverwrite.location.reg, MachineTypeUtil::is64(storageToOverwrite.machineType))
+                                  : RegMask::none()};
   // coverity[autosar_cpp14_a8_5_2_violation]
-  auto const visitor = [this, &storageToOverwrite, &newElement, protRegs, forceToStack, presFlags](Stack::iterator const begin,
-                                                                                                   Stack::iterator const end) {
+  auto const visitor = [this, &storageToOverwrite, &newElement, spillProtRegs, forceToStack, presFlags](Stack::iterator const begin,
+                                                                                                        Stack::iterator const end) {
     for (Stack::iterator it{begin}; it != end; it++) {
       StackType const baseType{it->getBaseType()};
       bool const isSpillableType{((baseType == StackType::LOCAL) || (baseType == StackType::GLOBAL)) ||
@@ -203,7 +202,7 @@ void Common::spillStorageFromStack(VariableStorage const &storageToOverwrite, Re
         VariableStorage const sourceStorage{compiler_.moduleInfo_.getStorage(*it)};
         if (storageOverlaps(storageToOverwrite, sourceStorage)) {
           if (newElement.type == StackType::INVALID) {
-            StackElement const spillTarget{compiler_.backend_.reqSpillTarget(*it, protRegs, forceToStack, presFlags)};
+            StackElement const spillTarget{compiler_.backend_.reqSpillTarget(*it, spillProtRegs, forceToStack, presFlags)};
 #if ENABLE_EXTENSIONS
             if (compiler_.getAnalytics() != nullptr) {
               compiler_.getAnalytics()->incrementSpillCount(spillTarget.getBaseType() == StackType::SCRATCHREGISTER);
@@ -616,7 +615,7 @@ Common::ConditionResult Common::condenseValentBlockCoreBelow(bool const comparis
   if (enforcedTarget != nullptr) {
     assert(!enforcedTarget->isStackMemory() && "TEMPSTACK not allowed as enforced target");
     VariableStorage const storageToOverwrite{compiler_.moduleInfo_.getStorage(*enforcedTarget)};
-    spillStorageFromStack(storageToOverwrite, RegMask::none(), false, false, findBaseOfValentBlockBelow(belowIt), belowIt, condenseEdge);
+    spillStorageFromStack(storageToOverwrite, false, false, findBaseOfValentBlockBelow(belowIt), belowIt, condenseEdge);
   }
 
   // coverity[autosar_cpp14_a5_3_2_violation]

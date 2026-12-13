@@ -8,6 +8,7 @@
 
 ### Bug fix
 
+- Fix TriCore register-pair overlap when spilling live values before writing a 64-bit target
 - Fix temporary stack slot allocation during tail-call argument preparation
 - Fix stack spill handling during call argument preparation
 - Fix unsafe memory target-hint reuse in AArch64 `i64.extend_i32_u` that causes incorrect zero-extension

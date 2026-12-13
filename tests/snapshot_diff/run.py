@@ -74,7 +74,8 @@ def load_backend(backend: str):
 
 
 def create_compiler(module):
-    compiler = module.Compiler()
+    # Hard code os_memory_page_size for cross-platform consistency of snapshot
+    compiler = module.Compiler(os_memory_page_size=4096)
     compiler.enable_dwarf(True)
     compiler.register_global("spectest", "global_i32", module.WasmType.I32, "666")
     compiler.register_global("spectest", "global_i64", module.WasmType.I64, "666")
@@ -166,6 +167,13 @@ def run_backend(
 
 
 def run(update: bool) -> None:
+    # The target ABI is selected when bindings are built, not by Compiler().
+    if sys.platform != "linux":
+        raise SnapshotError(
+            "snapshots require Linux ABI bindings: run this script and build the "
+            "bindings on Linux (or in a Linux container); host ABI cannot be "
+            "overridden by the snapshot runner"
+        )
     shutil.rmtree(WASM_DIR, ignore_errors=True)
     WASM_DIR.mkdir(parents=True, exist_ok=True)
     module_names = generate_wasm_files(WASM_DIR)
