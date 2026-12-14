@@ -1,5 +1,9 @@
 # Wasm Compiler Release Notes
 
+## 4.2.11
+
+- Fix stack spill handling during call argument preparation
+
 ## 4.2.10
 
 - Fix TriCore aligned 4-byte and 8-byte linked-memory builtin loads skipping register spills
