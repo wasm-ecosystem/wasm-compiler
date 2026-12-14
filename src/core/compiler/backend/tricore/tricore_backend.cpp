@@ -1406,6 +1406,8 @@ void Backend::execBuiltinFncCall(BuiltinFunction const builtinFunction) {
       }
       end.linkToHere();
     } else if (memObjSize == 4U) {
+      // Allocation may spill live values; both alignment paths must execute those spills.
+      REG const extraReg{common_.reqScratchRegProt(MachineType::I32, regAllocTracker, false).reg};
       as_.INSTR(MOVD_Da_Ab).setDa(targetRegElem.reg).setAb(WasmABI::REGS::memLdStReg)();
       RelPatchObj const unaligned{as_.INSTR(JNZT_Da_n_disp15sx2).setDa(targetRegElem.reg).setN(SafeUInt<5U>::fromConst<0>()).prepJmp()};
       { // Aligned
@@ -1414,7 +1416,6 @@ void Backend::execBuiltinFncCall(BuiltinFunction const builtinFunction) {
       RelPatchObj const end{as_.INSTR(J_disp24sx2).prepJmp()};
       unaligned.linkToHere();
       { // Unaligned
-        REG const extraReg{common_.reqScratchRegProt(MachineType::I32, regAllocTracker, false).reg};
         as_.loadWordDRegDerefARegDisp16sx(targetRegElem.reg, WasmABI::REGS::memLdStReg, SafeInt<16U>::fromConst<-1>());
 
         // No overflow
@@ -1423,6 +1424,7 @@ void Backend::execBuiltinFncCall(BuiltinFunction const builtinFunction) {
       }
       end.linkToHere();
     } else { // memObjSize == 8U
+      REG const extraReg{common_.reqScratchRegProt(MachineType::I64, regAllocTracker, false).reg};
       as_.INSTR(MOVD_Da_Ab).setDa(targetRegElem.reg).setAb(WasmABI::REGS::memLdStReg)();
       RelPatchObj const unaligned{as_.INSTR(JNZT_Da_n_disp15sx2).setDa(targetRegElem.reg).setN(SafeUInt<5U>::fromConst<0>()).prepJmp()};
       { // Aligned
@@ -1431,7 +1433,6 @@ void Backend::execBuiltinFncCall(BuiltinFunction const builtinFunction) {
       RelPatchObj const end{as_.INSTR(J_disp24sx2).prepJmp()};
       unaligned.linkToHere();
       { // Unaligned
-        REG const extraReg{common_.reqScratchRegProt(MachineType::I64, regAllocTracker, false).reg};
         as_.INSTR(LDD_Ea_deref_Ab_off10sx).setEa(extraReg).setAb(WasmABI::REGS::memLdStReg).setOff10sx(SafeInt<10>::fromConst<-1>())();
         as_.INSTR(DEXTR_Dc_Da_Db_pos)
             .setDc(targetRegElem.reg)

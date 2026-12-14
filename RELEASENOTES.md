@@ -1,5 +1,9 @@
 # Wasm Compiler Release Notes
 
+## 4.2.10
+
+- Fix TriCore aligned 4-byte and 8-byte linked-memory builtin loads skipping register spills
+
 ## 4.2.9
 
 - Fix unsafe memory target-hint reuse in AArch64 `i64.extend_i32_u` that causes incorrect zero-extension
