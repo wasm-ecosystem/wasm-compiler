@@ -3512,6 +3512,27 @@ RegMask Backend::mask(VariableStorage const &storage) const VB_NOEXCEPT {
   return RegMask::none();
 }
 
+std::array<VariableStorage, 2U> Backend::getSpillConflictStorage(VariableStorage const &storageToOverwrite) const VB_NOEXCEPT {
+  std::array<VariableStorage, 2U> result{{storageToOverwrite, VariableStorage{}}};
+  if (storageToOverwrite.type == StorageType::REGISTER) {
+    REG const reg{storageToOverwrite.location.reg};
+    if (MachineTypeUtil::is64(storageToOverwrite.machineType)) {
+      assert(RegUtil::canBeExtReg(reg) && "Register not usable as extended register");
+      result[1] = VariableStorage::reg(RegUtil::getOtherExtReg(reg), MachineType::I32);
+      return result;
+    }
+
+    if (RegUtil::isDATA(reg) && !RegUtil::canBeExtReg(reg)) {
+      REG const otherReg{RegUtil::getOtherExtReg(reg)};
+      Stack::iterator const otherOccurrence{moduleInfo_.getReferenceToLastOccurrenceOnStack(otherReg)};
+      if (!otherOccurrence.isEmpty() && MachineTypeUtil::is64(moduleInfo_.getMachineType(otherOccurrence.raw()))) {
+        result[1] = moduleInfo_.getStorage(*otherOccurrence);
+      }
+    }
+  }
+  return result;
+}
+
 bool Backend::storageOverlaps(VariableStorage const &first, VariableStorage const &second) const VB_NOEXCEPT {
   if ((first.type == StorageType::REGISTER) && (second.type == StorageType::REGISTER)) {
     if (first.location.reg == second.location.reg) {

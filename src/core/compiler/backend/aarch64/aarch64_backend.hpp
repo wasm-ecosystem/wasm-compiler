@@ -22,6 +22,7 @@
 #include "src/config.hpp"
 #ifdef JIT_TARGET_AARCH64
 
+#include <array>
 #include <cstdint>
 
 #include "aarch64_assembler.hpp"
@@ -583,6 +584,13 @@ public:
   /// @return Protected register mask where the input element's representation is forbidden
   inline RegMask mask(VariableStorage const &storage) const VB_NOEXCEPT {
     return (storage.type == StorageType::REGISTER) ? RegMask(storage.location.reg) : RegMask::none();
+  }
+
+  /// @brief Return conflicting source storages, with INVALID in the unused slot.
+  /// @param storageToOverwrite Storage that will be overwritten
+  /// @return Source storages requiring preservation
+  inline std::array<VariableStorage, 2U> getSpillConflictStorage(VariableStorage const &storageToOverwrite) const VB_NOEXCEPT {
+    return {{storageToOverwrite, VariableStorage{}}};
   }
 
   /// @brief Check whether two storage locations overlap.

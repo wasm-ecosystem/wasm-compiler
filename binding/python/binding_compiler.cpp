@@ -58,7 +58,10 @@ class CompilerWrapper {
   };
 
 public:
-  CompilerWrapper() : compiler_{memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, MemUtils::getModuleOSMemoryPageSize(), true} {
+  CompilerWrapper() : CompilerWrapper{MemUtils::getModuleOSMemoryPageSize()} {
+  }
+
+  explicit CompilerWrapper(uint32_t const osMemoryPageSize) : compiler_{memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, osMemoryPageSize, true} {
   }
 
   void setLogger(bool isEnabled) {
@@ -249,6 +252,7 @@ void binding::bindingCompiler(pybind11::module_ &m) {
 
   pybind11::class_<CompilerWrapper>(m, "Compiler", pybind11::module_local())
       .def(pybind11::init<>())
+      .def(pybind11::init<uint32_t>(), pybind11::arg("os_memory_page_size"))
       .def("compile", &CompilerWrapper::compile)
       .def("enable_log", &CompilerWrapper::setLogger)
 #if ENABLE_EXTENSIONS

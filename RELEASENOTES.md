@@ -8,6 +8,7 @@
 
 ### Bug fix
 
+- Fix live-value corruption when spilling registers before overwriting a TriCore register pair
 - Fix TriCore aligned 4-byte and 8-byte linked-memory builtin loads skipping register spills
 - Fix temporary stack slot allocation during tail-call argument preparation
 - Fix stack spill handling during call argument preparation

@@ -74,7 +74,8 @@ def load_backend(backend: str):
 
 
 def create_compiler(module):
-    compiler = module.Compiler()
+    # Hard code os_memory_page_size for cross-platform consistency of snapshot
+    compiler = module.Compiler(os_memory_page_size=4096)
     compiler.enable_dwarf(True)
     compiler.register_global("spectest", "global_i32", module.WasmType.I32, "666")
     compiler.register_global("spectest", "global_i64", module.WasmType.I64, "666")

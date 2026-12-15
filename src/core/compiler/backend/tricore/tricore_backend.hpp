@@ -21,6 +21,8 @@
 #include "src/core/compiler/common/MachineType.hpp"
 #ifdef JIT_TARGET_TRICORE
 
+#include <array>
+
 #include "tricore_assembler.hpp"
 #include "tricore_relpatchobj.hpp"
 
@@ -522,6 +524,11 @@ public:
   /// @param storage Reference to the input VariableStorage
   /// @return RegMask Protected register mask where the input element's representation is protected
   RegMask mask(VariableStorage const &storage) const VB_NOEXCEPT;
+
+  /// @brief Return conflicting source storages, with INVALID in unused slots.
+  /// @param storageToOverwrite Storage that will be overwritten
+  /// @return Up to two source storages requiring preservation
+  std::array<VariableStorage, 2U> getSpillConflictStorage(VariableStorage const &storageToOverwrite) const VB_NOEXCEPT;
 
   /// @brief Check storage overlap, including extended-register pairs.
   /// @param first First storage

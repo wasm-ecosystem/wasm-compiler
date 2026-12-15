@@ -206,28 +206,15 @@ public:
                           Stack::iterator const pExcludedZoneBottom = Stack::iterator(),
                           Stack::iterator const pExcludedZoneTop = Stack::iterator()) const;
 
-  /// @brief Preserve live values whose current storage overlaps a write destination.
+  /// @brief Preserve live values whose storage overlaps an enforced write destination.
+  /// @details Spill destinations exclude all registers occupied by the write destination, including register pairs.
+  /// Conflicting registers use separate targets; overlapping memory-backed occurrences share one target.
   /// @param storageToOverwrite Storage that will be overwritten
-  /// @param protRegs Registers that cannot be used as spill destinations
-  /// @param forceToStack Whether to disallow register spill destinations
-  /// @param presFlags Whether to preserve CPU flags
   /// @param pExcludedZoneBottom Inclusive start of the excluded compiler-stack range
   /// @param pExcludedZoneTop Exclusive end of the excluded compiler-stack range
-  void spillStorageFromStack(VariableStorage const &storageToOverwrite, RegMask const protRegs, bool const forceToStack, bool const presFlags,
-                             Stack::iterator const pExcludedZoneBottom = Stack::iterator(),
-                             Stack::iterator const pExcludedZoneTop = Stack::iterator()) const;
-
-  /// @brief Preserve overlapping storage during call-operand condensation.
-  /// @param storageToOverwrite Storage that will be overwritten
-  /// @param protRegs Registers that cannot be used as spill destinations
-  /// @param forceToStack Whether to disallow register spill destinations
-  /// @param presFlags Whether to preserve CPU flags
-  /// @param pExcludedZoneBottom Inclusive start of the excluded compiler-stack range
-  /// @param pExcludedZoneTop Exclusive end of the excluded compiler-stack range
-  /// @param condenseEdge Stable edge below call operands; occurrences at or below it are excluded
-  void spillStorageFromStack(VariableStorage const &storageToOverwrite, RegMask const protRegs, bool const forceToStack, bool const presFlags,
-                             Stack::iterator const pExcludedZoneBottom, Stack::iterator const pExcludedZoneTop,
-                             Stack::iterator const condenseEdge) const;
+  /// @param condenseEdge Optional stable edge; occurrences at or below it are excluded
+  void spillStorageFromStack(VariableStorage const &storageToOverwrite, Stack::iterator const pExcludedZoneBottom,
+                             Stack::iterator const pExcludedZoneTop, Stack::iterator const condenseEdge) const;
 
   /// @brief Delegate storage-overlap checks to the backend.
   /// @param first First storage

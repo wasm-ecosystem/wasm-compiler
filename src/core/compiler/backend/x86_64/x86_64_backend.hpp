@@ -23,6 +23,8 @@
 #include "src/core/compiler/common/RegMask.hpp"
 #ifdef JIT_TARGET_X86_64
 
+#include <array>
+
 #include "x86_64_assembler.hpp"
 
 #include "src/core/common/FunctionRef.hpp"
@@ -499,6 +501,20 @@ public:
   /// @return RegMask Protected register mask where the input element's representation is protected
   inline RegMask mask(StackElement const *const elementPtr) const VB_NOEXCEPT {
     return moduleInfo_.maskForElement(elementPtr);
+  }
+
+  /// @brief Creates a protected register mask from a storage location.
+  /// @param storage Storage whose register must be protected
+  /// @return Protected register mask
+  inline RegMask mask(VariableStorage const &storage) const VB_NOEXCEPT {
+    return (storage.type == StorageType::REGISTER) ? RegMask(storage.location.reg) : RegMask::none();
+  }
+
+  /// @brief Return conflicting source storages, with INVALID in the unused slot.
+  /// @param storageToOverwrite Storage that will be overwritten
+  /// @return Source storages requiring preservation
+  inline std::array<VariableStorage, 2U> getSpillConflictStorage(VariableStorage const &storageToOverwrite) const VB_NOEXCEPT {
+    return {{storageToOverwrite, VariableStorage{}}};
   }
 
   /// @brief Check whether two storage locations overlap.

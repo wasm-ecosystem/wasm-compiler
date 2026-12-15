@@ -179,43 +179,49 @@ Stack::iterator Common::getStackLast() const VB_NOEXCEPT {
   return compiler_.stack_.last();
 }
 
-void Common::spillStorageFromStack(VariableStorage const &storageToOverwrite, RegMask const protRegs, bool const forceToStack, bool const presFlags,
-                                   Stack::iterator const pExcludedZoneBottom, Stack::iterator const pExcludedZoneTop) const {
-  spillStorageFromStack(storageToOverwrite, protRegs, forceToStack, presFlags, pExcludedZoneBottom, pExcludedZoneTop, Stack::iterator());
-}
-
-void Common::spillStorageFromStack(VariableStorage const &storageToOverwrite, RegMask const protRegs, bool const forceToStack, bool const presFlags,
-                                   Stack::iterator const pExcludedZoneBottom, Stack::iterator const pExcludedZoneTop,
-                                   Stack::iterator const condenseEdge) const {
+void Common::spillStorageFromStack(VariableStorage const &storageToOverwrite, Stack::iterator const pExcludedZoneBottom,
+                                   Stack::iterator const pExcludedZoneTop, Stack::iterator const condenseEdge) const {
+  // Scan eligible occurrences once, preserving values before their storage is overwritten.
+  // Conflicting registers use separate spill targets; memory-backed references share the first target.
   assert((storageToOverwrite.type == StorageType::REGISTER || storageToOverwrite.type == StorageType::STACKMEMORY ||
           storageToOverwrite.type == StorageType::LINKDATA) &&
          "Write destination must have addressable storage");
+  // Current backend architectures allow at most two conflicting registers, as required by TriCore register pairs.
+  constexpr uint32_t maxSpillStorages{2U};
+  std::array<VariableStorage, maxSpillStorages> const spillStorages{compiler_.backend_.getSpillConflictStorage(storageToOverwrite)};
 
-  StackElement newElement{StackElement::invalid()};
+  StackElement spillTargetCache0{StackElement::invalid()};
+  StackElement spillTargetCache1{StackElement::invalid()}; // Only used for the second conflict tricore register
   // coverity[autosar_cpp14_a8_5_2_violation]
-  auto const visitor = [this, &storageToOverwrite, &newElement, protRegs, forceToStack, presFlags](Stack::iterator const begin,
-                                                                                                   Stack::iterator const end) {
+  auto const visitor = [this, &storageToOverwrite, &spillStorages, &spillTargetCache0, &spillTargetCache1](Stack::iterator const begin,
+                                                                                                           Stack::iterator const end) {
     for (Stack::iterator it{begin}; it != end; it++) {
       StackType const baseType{it->getBaseType()};
       bool const isSpillableType{((baseType == StackType::LOCAL) || (baseType == StackType::GLOBAL)) ||
                                  ((baseType == StackType::SCRATCHREGISTER) || (baseType == StackType::TEMP_RESULT))};
       if (isSpillableType) {
         VariableStorage const sourceStorage{compiler_.moduleInfo_.getStorage(*it)};
-        if (storageOverlaps(storageToOverwrite, sourceStorage)) {
-          if (newElement.type == StackType::INVALID) {
-            StackElement const spillTarget{compiler_.backend_.reqSpillTarget(*it, protRegs, forceToStack, presFlags)};
-#if ENABLE_EXTENSIONS
-            if (compiler_.getAnalytics() != nullptr) {
-              compiler_.getAnalytics()->incrementSpillCount(spillTarget.getBaseType() == StackType::SCRATCHREGISTER);
-            }
-#endif
-            VariableStorage const currentSourceStorage{compiler_.moduleInfo_.getStorage(*it)};
-            VariableStorage const spillStorage{compiler_.moduleInfo_.getStorage(spillTarget)};
-            compiler_.backend_.emitMoveImpl(spillStorage, currentSourceStorage, false, presFlags);
-            newElement = spillTarget;
-          }
-          replaceAndUpdateReference(it, newElement);
+        bool const conflictsWithFirst{sourceStorage.inSameLocation(spillStorages[0])};
+        bool const conflictsWithSecond{sourceStorage.inSameLocation(spillStorages[1])};
+        if (!conflictsWithFirst && !conflictsWithSecond) {
+          continue; // No conflict
         }
+        assert(!(conflictsWithFirst && conflictsWithSecond)); // Ensure only one conflict
+        StackElement &newElement{conflictsWithFirst ? spillTargetCache0 : spillTargetCache1};
+
+        if (newElement.type == StackType::INVALID) {
+          RegMask const spillProtRegs{compiler_.backend_.mask(storageToOverwrite)};
+          StackElement const spillTarget{compiler_.backend_.reqSpillTarget(*it, spillProtRegs, false, false)};
+#if ENABLE_EXTENSIONS
+          if (compiler_.getAnalytics() != nullptr) {
+            compiler_.getAnalytics()->incrementSpillCount(spillTarget.getBaseType() == StackType::SCRATCHREGISTER);
+          }
+#endif
+          VariableStorage const spillStorage{compiler_.moduleInfo_.getStorage(spillTarget)};
+          compiler_.backend_.emitMoveImpl(spillStorage, sourceStorage, false, false);
+          newElement = spillTarget;
+        }
+        replaceAndUpdateReference(it, newElement);
       }
     }
   };
@@ -616,7 +622,7 @@ Common::ConditionResult Common::condenseValentBlockCoreBelow(bool const comparis
   if (enforcedTarget != nullptr) {
     assert(!enforcedTarget->isStackMemory() && "TEMPSTACK not allowed as enforced target");
     VariableStorage const storageToOverwrite{compiler_.moduleInfo_.getStorage(*enforcedTarget)};
-    spillStorageFromStack(storageToOverwrite, RegMask::none(), false, false, findBaseOfValentBlockBelow(belowIt), belowIt, condenseEdge);
+    spillStorageFromStack(storageToOverwrite, findBaseOfValentBlockBelow(belowIt), belowIt, condenseEdge);
   }
 
   // coverity[autosar_cpp14_a5_3_2_violation]
