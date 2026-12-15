@@ -1,5 +1,9 @@
 # Wasm Compiler Release Notes
 
+## 4.2.12
+
+- Fix x86-64 division and remainder special-case paths skipping divisor-induced register spills
+
 ## 4.2.11
 
 - Fix stack spill handling during call argument preparation

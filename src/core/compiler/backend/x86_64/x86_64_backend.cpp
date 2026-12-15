@@ -3821,12 +3821,10 @@ StackElement Backend::emitInstrsDivRem(StackElement const *const arg0Ptr, StackE
     emitMoveInt(regA, *arg0Ptr, is64 ? MachineType::I64 : MachineType::I32);
   }
 
-  // For cmp and div we need it to be in reg or mem anyway
-  if (arg1Ptr->getBaseType() == StackType::CONSTANT) {
-    RegAllocTracker regAllocTracker{};
-    regAllocTracker.writeProtRegs = mask(REG::A) | mask(REG::D);
-    static_cast<void>(common_.liftToRegInPlaceProt(*arg1Ptr, false, regAllocTracker));
-  }
+  RegAllocTracker regAllocTracker{};
+  regAllocTracker.writeProtRegs = mask(REG::A) | mask(REG::D);
+  // Unified lift before branching
+  static_cast<void>(common_.liftToRegInPlaceProt(*arg1Ptr, false, regAllocTracker));
 
   // coverity[autosar_cpp14_a8_5_2_violation]
   auto const emitCheckArg1WithImm8 = [this, cmp_rm_imm8sx, arg1Ptr](uint8_t const imm) {
