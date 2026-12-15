@@ -8,6 +8,7 @@
 
 ### Bug fix
 
+- Fix x86-64 division and remainder special-case paths skipping divisor-induced register spills
 - Fix live-value corruption when spilling registers before overwriting a TriCore register pair
 - Fix TriCore aligned 4-byte and 8-byte linked-memory builtin loads skipping register spills
 - Fix temporary stack slot allocation during tail-call argument preparation
