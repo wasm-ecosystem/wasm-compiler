@@ -202,7 +202,7 @@ void InternalCall::handleIndirectCallReg(Stack::iterator const indirectCallIndex
   static_cast<void>(backend_.stack_.erase(indirectCallIndex));
 }
 
-void V1CallBase::resolveRegisterCopies() VB_THROW {
+void V1CallBase::resolveRegisterCopies(RegMask const protectedRegs) VB_THROW {
   copyResolver.resolveLinear(
       // coverity[autosar_cpp14_a5_1_4_violation]
       // coverity[autosar_cpp14_a5_1_9_violation]
@@ -217,8 +217,8 @@ void V1CallBase::resolveRegisterCopies() VB_THROW {
         ParallelMoveEmitter{[this](VariableStorage const &targetStorage, VariableStorage const &sourceStorage) VB_THROW {
           backend_.emitMoveImpl(targetStorage, sourceStorage, false);
         }},
-        ParallelMoveTempProvider{[this](VariableStorage const &sourceStorage) VB_THROW -> VariableStorage {
-          return TBackend::selectDefaultParallelMoveTemp(copyResolver, sourceStorage.machineType);
+        ParallelMoveTempProvider{[this, protectedRegs](VariableStorage const &sourceStorage) VB_THROW -> VariableStorage {
+          return TBackend::selectDefaultParallelMoveTemp(copyResolver, sourceStorage.machineType, protectedRegs);
         }});
   }
 }

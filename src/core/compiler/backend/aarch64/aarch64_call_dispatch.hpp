@@ -145,10 +145,9 @@ public:
   /// @brief Iterate through function results
   void iterateResults();
 
-  ///
-  /// @brief Consume pending register copy sources before the caller restores the call frame
-  ///
-  void resolveRegisterCopies() VB_THROW;
+  /// @brief Consume pending register copies before restoring the call frame.
+  /// @param protectedRegs Registers that must stay live through cycle resolution.
+  void resolveRegisterCopies(RegMask const protectedRegs) VB_THROW;
 
 private:
   /// @brief GPR capacity for the merged register parallel-move resolver.

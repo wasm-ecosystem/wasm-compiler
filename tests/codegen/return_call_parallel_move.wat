@@ -8,14 +8,14 @@
   (func $callee4 (param i32 i32 i32 i32) (result i32) local.get 0)
 
   ;; CHECK-LABEL: Function[4] Body
-  ;; Case 1: a single 2-element cycle (swap of the two params). The indirect
-  ;; call register is reserved, so the next free GPR is used as the temp.
+  ;; Case 1: a single 2-element cycle (swap of the two params). A direct
+  ;; tail call can use the indirect call register as the temp.
   (func $case1_first_scratch_reg (param i32 i32) (result i32)
     local.get 1
     local.get 0
     ;; AARCH64_ACTIVE: cbz
     ;; AARCH64_PASSIVE: ldurb  wzr, [x28, #-1]
-    ;; AARCH64:       mov  [[TMP:w26]], w8
+    ;; AARCH64:       mov  [[TMP:w0]], w8
     ;; AARCH64-NEXT:  mov  w8, w19
     ;; AARCH64-NEXT:  mov  w19, [[TMP]]
     ;; AARCH64-NOT:   str  {{w[0-9]+}}, [sp
@@ -61,14 +61,14 @@
     return_call $callee2f)
 
   ;; CHECK-LABEL: Function[6] Body
-  ;; Case 3: the indirect call register is reserved, and the resolver uses the
-  ;; next free GPR as a temp without aliasing the expression result.
-  (func $case3_first_scratch_reg_not_free (param i32 i32) (result i32)
+  ;; Case 3: the resolver uses the first scratch register as a temp without
+  ;; aliasing the expression result.
+  (func $case3_expression_result (param i32 i32) (result i32)
     (i32.add (local.get 0) (local.get 1))
     (local.get 0)
     (local.get 1)
     ;; AARCH64:       add  [[V:w[0-9]+]], w19, w8
-    ;; AARCH64-NEXT:  mov  [[TMP:w26]], [[V]]
+    ;; AARCH64-NEXT:  mov  [[TMP:w0]], [[V]]
     ;; AARCH64-NEXT:  mov  [[V]], w8
     ;; AARCH64-NEXT:  mov  w8, w19
     ;; AARCH64-NEXT:  mov  w19, [[TMP]]
@@ -99,10 +99,10 @@
     local.get 0
     local.get 3
     local.get 2
-    ;; AARCH64:       mov  [[T1:w26]], w8
+    ;; AARCH64:       mov  [[T1:w0]], w8
     ;; AARCH64-NEXT:  mov  w8, w19
     ;; AARCH64-NEXT:  mov  w19, [[T1]]
-    ;; AARCH64-NEXT:  mov  [[T2:w26]], w2
+    ;; AARCH64-NEXT:  mov  [[T2:w0]], w2
     ;; AARCH64-NEXT:  mov  w2, w1
     ;; AARCH64-NEXT:  mov  w1, [[T2]]
     ;; AARCH64-NOT:   str  {{w[0-9]+}}, [sp

@@ -1682,6 +1682,19 @@ void Backend::execDirectFncCall(uint32_t const fncIndex) {
   execDirectFncCallWithoutSaveLocals(fncIndex, imported, spilledLocalsRegMask);
 }
 
+/// @brief Build the mask of native ABI argument registers to protect during parallel moves.
+/// @return Mask containing all native ABI general-purpose and floating-point argument registers.
+static constexpr RegMask getNativeParamRegs() VB_NOEXCEPT {
+  RegMask mask{};
+  for (size_t i{0U}; i < NABI::gpParams.size(); ++i) {
+    mask.mask(RegMask(NABI::gpParams[i]));
+  }
+  for (size_t i{0U}; i < NABI::fpParams.size(); ++i) {
+    mask.mask(RegMask(NABI::fpParams[i]));
+  }
+  return mask;
+}
+
 void Backend::execDirectFncCallWithoutSaveLocals(uint32_t const fncIndex, bool const imported, RegMask const spilledLocalsRegMask) {
   uint32_t const sigIndex{moduleInfo_.getFncSigIndex(fncIndex)};
   common_.spillScratchRegsOutOfCallParams(sigIndex, false);
@@ -1763,7 +1776,9 @@ void Backend::execDirectFncCallWithoutSaveLocals(uint32_t const fncIndex, bool c
     Stack::iterator const paramsBase{common_.prepareCallParams(sigIndex, false, Common::ParamPosFunction(paramPosFunction), regUsedAsTarget)};
 
     static_cast<void>(importCallV1Impl.iterateParams(paramsBase));
-    importCallV1Impl.resolveRegisterCopies();
+    // Native argument registers can overlap Wasm scratch registers and stay live after their copies are resolved.
+    constexpr RegMask nativeParamRegs{getNativeParamRegs()};
+    importCallV1Impl.resolveRegisterCopies(nativeParamRegs);
     updateStackFrameSizeHelper(moduleInfo_.fnc.getPreservedStackSize());
     moduleInfo_.fnc.clearPreservedStackSize();
     importCallV1Impl.prepareCtx();
@@ -1816,7 +1831,7 @@ void Backend::execDirectFncCallWithoutSaveLocals(uint32_t const fncIndex, bool c
     // coverity[autosar_cpp14_a5_1_4_violation]
     Stack::iterator const paramsBase{common_.prepareCallParams(sigIndex, false, Common::ParamPosFunction(paramPosFunction), regUsedAsTarget)};
     static_cast<void>(directWasmCallImpl.iterateParams(paramsBase));
-    directWasmCallImpl.resolveRegisterCopies();
+    directWasmCallImpl.resolveRegisterCopies(RegMask::none());
     updateStackFrameSizeHelper(moduleInfo_.fnc.getPreservedStackSize());
     moduleInfo_.fnc.clearPreservedStackSize();
     common_.markLocalsAsSpilled(spilledLocalsRegMask);
@@ -1865,7 +1880,7 @@ void Backend::execReturnCall(uint32_t const fncIndex) {
     // coverity[autosar_cpp14_a8_5_2_violation]
     // coverity[autosar_cpp14_a5_1_9_violation]
     auto const selectParallelMoveTemp = [&moveResolver](VariableStorage const &sourceStorage) VB_THROW -> VariableStorage {
-      return selectDefaultParallelMoveTemp(moveResolver, sourceStorage.machineType);
+      return selectDefaultParallelMoveTemp(moveResolver, sourceStorage.machineType, RegMask::none());
     };
     RegStackTracker iterTracker{};
 
@@ -1992,7 +2007,9 @@ void Backend::execReturnCallIndirect(uint32_t const sigIndex, uint32_t const tab
                                   emitMoveImpl(targetStorage, sourceStorage, false);
                                 }},
                                 ParallelMoveTempProvider{[&moveResolver](VariableStorage const &sourceStorage) VB_THROW -> VariableStorage {
-                                  return selectDefaultParallelMoveTemp(moveResolver, sourceStorage.machineType);
+                                  // Target lookup still needs the index after its move has completed.
+                                  return selectDefaultParallelMoveTemp(moveResolver, sourceStorage.machineType,
+                                                                       RegMask(WasmABI::REGS::indirectCallReg));
                                 }});
     }
 
@@ -2047,7 +2064,8 @@ void Backend::execIndirectWasmCallWithoutSaveLocals(uint32_t const sigIndex, Reg
   Stack::iterator const indirectCallIndex{indirectCallImpl.iterateParams(paramsBase)};
   indirectCallImpl.handleIndirectCallReg(indirectCallIndex);
 
-  indirectCallImpl.resolveRegisterCopies();
+  // The table index must survive parameter shuffling until target lookup.
+  indirectCallImpl.resolveRegisterCopies(RegMask(WasmABI::REGS::indirectCallReg));
   updateStackFrameSizeHelper(moduleInfo_.fnc.getPreservedStackSize());
   moduleInfo_.fnc.clearPreservedStackSize();
   common_.markLocalsAsSpilled(spilledLocalsRegMask);
@@ -4938,14 +4956,15 @@ bool Backend::stackElementConflictsWithParamReg(StackElement const &element, REG
   return false;
 }
 
-VariableStorage Backend::selectDefaultParallelMoveTemp(ParallelMoveResolver const &moveResolver, MachineType const machineType) VB_NOEXCEPT {
+VariableStorage Backend::selectDefaultParallelMoveTemp(ParallelMoveResolver const &moveResolver, MachineType const machineType,
+                                                       RegMask const protectedRegs) VB_NOEXCEPT {
   bool const isInt{MachineTypeUtil::isInt(machineType)};
   uint32_t const offsetStaticScratchRegs{(isInt ? NBackend::WasmABI::numGPR : NBackend::WasmABI::numFPR) - NBackend::WasmABI::resScratchRegsGPR};
   Span<REG const> const staticScratchRegs{
       isInt ? vb::Span<REG const>(WasmABI::gpr.data(), WasmABI::gpr.size()).subspan(static_cast<size_t>(offsetStaticScratchRegs))
             : vb::Span<REG const>(WasmABI::fpr.data(), WasmABI::fpr.size()).subspan(static_cast<size_t>(offsetStaticScratchRegs))};
   for (REG const currentReg : staticScratchRegs) {
-    if (currentReg == WasmABI::REGS::indirectCallReg) {
+    if (protectedRegs.contains(currentReg)) {
       continue;
     }
     if (!moveResolver.regUsedAsSource(currentReg)) {

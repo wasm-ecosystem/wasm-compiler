@@ -679,8 +679,10 @@ public:
   /// @brief Select a default scratch register for breaking a pending parallel-move cycle.
   /// @param moveResolver Resolver whose remaining records describe the still-pending cycle sources
   /// @param machineType Required temporary storage type; selects the GPR or FPR scratch set
-  /// @return Register storage of @p machineType that is not still used as an unresolved source
-  static VariableStorage selectDefaultParallelMoveTemp(ParallelMoveResolver const &moveResolver, MachineType const machineType) VB_NOEXCEPT;
+  /// @param protectedRegs Call-site registers that must stay live even after their moves complete
+  /// @return Register storage of @p machineType that is neither protected nor an unresolved source
+  static VariableStorage selectDefaultParallelMoveTemp(ParallelMoveResolver const &moveResolver, MachineType const machineType,
+                                                       RegMask const protectedRegs) VB_NOEXCEPT;
 
 private:
   ///

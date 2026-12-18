@@ -1,10 +1,16 @@
 # Wasm Compiler Release Notes
 
+## 5.0.0(Unreleased)
+
+### Bug fix
+
+- Fix AArch64 V1 imports overwriting native arguments when register moves reuse overlapping Wasm scratch registers
+
 ## 5.0.0-rc3
 
 ### Performance improvements
 
--  Shrink passive interruption checkpoints overhead with a dedicated guard page
+- Shrink passive interruption checkpoints overhead with a dedicated guard page
 
 ### Bug fix
 
