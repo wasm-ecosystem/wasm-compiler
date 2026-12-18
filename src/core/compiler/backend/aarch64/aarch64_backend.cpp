@@ -4731,8 +4731,6 @@ StackElement Backend::emitInstrsDivRem(StackElement *const arg0Ptr, StackElement
   REG const arg1Reg{common_.liftToRegInPlaceProt(*arg1Ptr, false, regAllocTracker).reg};
   RegElement const helperRegElem{common_.reqScratchRegProt(is64 ? MachineType::I64 : MachineType::I32, targetHint, regAllocTracker, false)};
 
-  uint64_t const maxBitSet{1_U64 << (is64 ? 63_U64 : 31_U64)};
-
   if (!validationResult.mustNotBeDivZero) {
     // Note:
     // ACTIVE_DIV_CHECK must be enabled in arm64 as sdiv/udiv will not trap with div 0.
@@ -4741,42 +4739,23 @@ StackElement Backend::emitInstrsDivRem(StackElement *const arg0Ptr, StackElement
     as_.cTRAPIfRegMatchesZero(TrapCode::DIV_ZERO, arg1Reg, AArch64_Assembler::RegZeroCondition::ZERO, is64);
   }
 
-  // coverity[autosar_cpp14_a8_5_2_violation]
-  auto const emitInstrsDivRemCore = [this, isSigned, isDiv, is64, helperReg = helperRegElem.reg, arg0Reg, arg1Reg]() -> void {
-    if (isSigned) {
-      as_.INSTR(is64 ? SDIV_xD_xN_xM : SDIV_wD_wN_wM).setD(helperReg).setN(arg0Reg).setM(arg1Reg)();
-    } else {
-      as_.INSTR(is64 ? UDIV_xD_xN_xM : UDIV_wD_wN_wM).setD(helperReg).setN(arg0Reg).setM(arg1Reg)();
-    }
+  if ((isDiv && isSigned) && !validationResult.mustNotBeOverflow) {
+    // Subtracting 1 sets V only for INT_MIN. Only then compare the divisor against -1.
+    as_.INSTR(is64 ? CMP_xN_imm12zxols12 : CMP_wN_imm12zxols12).setN(arg0Reg).setImm12zx(SafeUInt<12U>::fromConst<1U>())();
+    as_.INSTR(is64 ? CCMN_xN_1_0_condh_t : CCMN_wN_1_0_condh_t).setN(arg1Reg).setCond(false, CC::VS)();
+    as_.cTRAP(TrapCode::DIV_OVERFLOW, CC::EQ);
+  }
 
-    if (!isDiv) {
-      as_.INSTR(is64 ? MSUB_xD_xN_xM_xA_t : MSUB_wD_wN_wM_wA_t).setD(helperReg).setN(arg1Reg).setM(helperReg).setA(arg0Reg)();
-    }
-  };
-
-  if (validationResult.mustNotBeOverflow) {
-    emitInstrsDivRemCore();
+  REG const helperReg{helperRegElem.reg};
+  if (isSigned) {
+    as_.INSTR(is64 ? SDIV_xD_xN_xM : SDIV_wD_wN_wM).setD(helperReg).setN(arg0Reg).setM(arg1Reg)();
   } else {
-    as_.MOVimm(is64, helperRegElem.reg, maxBitSet);
-    as_.INSTR(is64 ? CMP_xN_xM : CMP_wN_wM).setN(arg0Reg).setM(helperRegElem.reg)();
-    RelPatchObj const noOverflow{as_.prepareJMP(CC::NE)};
-    as_.MOVimm(is64, helperRegElem.reg, ~0_U64);
-    as_.INSTR(is64 ? CMP_xN_xM : CMP_wN_wM).setN(arg1Reg).setM(helperRegElem.reg)();
-    RelPatchObj const noOverflow2{as_.prepareJMP(CC::NE)};
+    as_.INSTR(is64 ? UDIV_xD_xN_xM : UDIV_wD_wN_wM).setD(helperReg).setN(arg0Reg).setM(arg1Reg)();
+  }
 
-    if (isDiv && isSigned) {
-      as_.TRAP(TrapCode::DIV_OVERFLOW);
-    } else {
-      as_.MOVimm(is64, helperRegElem.reg, !(isSigned || isDiv) ? maxBitSet : 0_U64);
-    }
-
-    RelPatchObj const toEnd{as_.prepareJMP()};
-    noOverflow.linkToHere();
-    noOverflow2.linkToHere();
-
-    emitInstrsDivRemCore();
-
-    toEnd.linkToHere();
+  if (!isDiv) {
+    // Wrapping arithmetic gives zero for signed INT_MIN % -1.
+    as_.INSTR(is64 ? MSUB_xD_xN_xM_xA_t : MSUB_wD_wN_wM_wA_t).setD(helperReg).setN(arg1Reg).setM(helperReg).setA(arg0Reg)();
   }
 
   return helperRegElem.elem;

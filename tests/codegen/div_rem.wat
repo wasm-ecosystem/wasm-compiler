@@ -13,11 +13,8 @@
     ;; AARCH64:         cbnz  [[L1]], 0x[[#%x,DIV_NONZERO:]]
     ;; AARCH64-NEXT:    [[#%x,DIV_ZERO_TRAP:]] {{.*}} mov  {{w[0-9]+}}, #9
     ;; AARCH64-NEXT:    b
-    ;; AARCH64-NEXT:    [[#%x,DIV_NONZERO]] {{.*}} mov  [[TMP:w[0-9]+]], #-0x80000000
-    ;; AARCH64-NEXT:    cmp  [[L0]], [[TMP]]
-    ;; AARCH64-NEXT:    b.
-    ;; AARCH64:         mov  [[TMP:w[0-9]+]], #-1
-    ;; AARCH64-NEXT:    cmp  [[L1]], [[TMP]]
+    ;; AARCH64-NEXT:    [[#%x,DIV_NONZERO]] {{.*}} cmp  [[L0]], #1
+    ;; AARCH64-NEXT:    ccmn  [[L1]], #1, #0, vs
     ;; AARCH64-NEXT:    b.
 
     ;; TRICORE:         jne  [[L1]], #0,
@@ -36,8 +33,7 @@
     (i32.div_s (local.get 0) (i32.const 10))
     ;; AARCH64-NOT:     cmp  w8, #0
     ;; AARCH64-NOT:     cb{{n?}}z  w8,
-    ;; AARCH64-NOT:     mov  [[TMP:w[0-9]+]], #-0x80000000
-    ;; AARCH64-NOT:     mov  [[TMP:w[0-9]+]], #-1
+    ;; AARCH64-NOT:     ccmn
 
     ;; TRICORE-NOT:     jeq  [[L1]], #0,
     ;; TRICORE-NOT:     jne  [[L1]], #0,
@@ -48,8 +44,7 @@
   (func $div_zero_check.i32_div_s.const_divisor.0 (param i32 i32) (result i32)
     (i32.div_s (local.get 0) (i32.const 0))
     ;; AARCH64:         cbz  [[REG:w[0-9]+]], 0x[[#%x,DIV_ZERO_TRAP]]
-    ;; AARCH64-NOT:     mov  [[TMP:w[0-9]+]], #-0x80000000
-    ;; AARCH64-NOT:     mov  [[TMP:w[0-9]+]], #-1
+    ;; AARCH64-NOT:     ccmn
 
     ;; TRICORE:         mov  [[L1:d[0-9]+]], #0
     ;; TRICORE:         jeq  [[L1]], #0,
@@ -67,8 +62,7 @@
 
     (i32.div_s (i32.const 0) (local.get 1))
     ;; AARCH64:         cbz  [[L1]], 0x[[#%x,DIV_ZERO_TRAP]]
-    ;; AARCH64-NOT:     mov  [[TMP:w[0-9]+]], #-0x80000000
-    ;; AARCH64-NOT:     mov  [[TMP:w[0-9]+]], #-1
+    ;; AARCH64-NOT:     ccmn
 
     ;; TRICORE:         jeq  [[L1]], #0,
     ;; TRICORE-NOT:     movh  [[TMP:d[0-9]+]], #0x8000
@@ -86,11 +80,8 @@
     (i32.div_s (i32.const 0x80000000) (local.get 1))
     ;; AARCH64:         mov  [[DIVIDEND:w[0-9]+]], #-0x80000000
     ;; AARCH64:         cbz  [[L1]], 0x[[#%x,DIV_ZERO_TRAP]]
-    ;; AARCH64:         mov  [[TMP:w[0-9]+]], #-0x80000000
-    ;; AARCH64-NEXT:    cmp  [[DIVIDEND]], [[TMP]]
-    ;; AARCH64-NEXT:    b.
-    ;; AARCH64:         mov  [[TMP:w[0-9]+]], #-1
-    ;; AARCH64-NEXT:    cmp  [[L1]], [[TMP]]
+    ;; AARCH64-NEXT:    cmp  [[DIVIDEND]], #1
+    ;; AARCH64-NEXT:    ccmn  [[L1]], #1, #0, vs
     ;; AARCH64-NEXT:    b.
 
     ;; TRICORE:         jeq  [[L1]], #0,
@@ -110,12 +101,8 @@
 
     (i32.rem_s (local.get 0) (local.get 1))
     ;; AARCH64:         cbz  [[L1]], 0x[[#%x,DIV_ZERO_TRAP]]
-    ;; AARCH64:         mov  [[TMP:w[0-9]+]], #-0x80000000
-    ;; AARCH64-NEXT:    cmp  [[L0]], [[TMP]]
-    ;; AARCH64-NEXT:    b.
-    ;; AARCH64:         mov  [[TMP:w[0-9]+]], #-1
-    ;; AARCH64-NEXT:    cmp  [[L1]], [[TMP]]
-    ;; AARCH64-NEXT:    b.
+    ;; AARCH64-NEXT:    sdiv  [[QUOTIENT:w[0-9]+]], [[L0]], [[L1]]
+    ;; AARCH64-NEXT:    msub  [[QUOTIENT]], [[L1]], [[QUOTIENT]], [[L0]]
 
     ;; TRICORE:         jeq  [[L1]], #0,
     ;; TRICORE:         movh  [[TMP:d[0-9]+]], #0x8000
@@ -181,12 +168,8 @@
     (i32.rem_s (i32.const 0x80000000) (local.get 1))
     ;; AARCH64:         mov  [[DIVIDEND:w[0-9]+]], #-0x80000000
     ;; AARCH64:         cbz  [[L1]], 0x[[#%x,DIV_ZERO_TRAP]]
-    ;; AARCH64:         mov  [[TMP:w[0-9]+]], #-0x80000000
-    ;; AARCH64-NEXT:    cmp  [[DIVIDEND]], [[TMP]]
-    ;; AARCH64-NEXT:    b.
-    ;; AARCH64:         mov  [[TMP:w[0-9]+]], #-1
-    ;; AARCH64-NEXT:    cmp  [[L1]], [[TMP]]
-    ;; AARCH64-NEXT:    b.
+    ;; AARCH64-NEXT:    sdiv  [[QUOTIENT:w[0-9]+]], [[DIVIDEND]], [[L1]]
+    ;; AARCH64-NEXT:    msub  [[QUOTIENT]], [[L1]], [[QUOTIENT]], [[DIVIDEND]]
 
     ;; TRICORE:         jeq  [[L1]], #0,
     ;; TRICORE:         movh  [[TMP:d[0-9]+]], #0x8000
@@ -203,11 +186,8 @@
 
     (i64.div_s (local.get 0) (local.get 1))
     ;; AARCH64:         cbz  [[L1]], 0x[[#%x,DIV_ZERO_TRAP]]
-    ;; AARCH64:         mov  [[TMP:x[0-9]+]], #-0x8000000000000000
-    ;; AARCH64-NEXT:    cmp  [[L0]], [[TMP]]
-    ;; AARCH64-NEXT:    b.
-    ;; AARCH64:         mov  [[TMP:x[0-9]+]], #-1
-    ;; AARCH64-NEXT:    cmp  [[L1]], [[TMP]]
+    ;; AARCH64-NEXT:    cmp  [[L0]], #1
+    ;; AARCH64-NEXT:    ccmn  [[L1]], #1, #0, vs
     ;; AARCH64-NEXT:    b.
 
     ;; TRICORE:         jne  [[TMP_1:d[0-9]+]], #0,
@@ -224,8 +204,7 @@
     (i64.div_s (local.get 0) (i64.const 10))
     ;; AARCH64-NOT:     cmp  x8, #0
     ;; AARCH64-NOT:     cb{{n?}}z  x8,
-    ;; AARCH64-NOT:     mov  [[TMP:x[0-9]+]], #-0x8000000000000000
-    ;; AARCH64-NOT:     mov  [[TMP:x[0-9]+]], #-1
+    ;; AARCH64-NOT:     ccmn
 
     ;; TRICORE-NOT:     jne  [[DIVISOR_1:d[0-9]+]], #0,
     ;; TRICORE-NOT:     jne  [[DIVISOR_2:d[0-9]+]], #0,
@@ -238,8 +217,7 @@
   (func $div_zero_check.i64_div_s.const_divisor.0 (param i64 i64) (result i64)
     (i64.div_s (local.get 0) (i64.const 0))
     ;; AARCH64:         cbz  [[REG:x[0-9]+]], 0x[[#%x,DIV_ZERO_TRAP]]
-    ;; AARCH64-NOT:     mov  [[TMP:x[0-9]+]], #-0x8000000000000000
-    ;; AARCH64-NOT:     mov  [[TMP:x[0-9]+]], #-1
+    ;; AARCH64-NOT:     ccmn
 
     ;; TRICORE:         jne  [[DIVISOR_1:d[0-9]+]], #0,
     ;; TRICORE-NEXT:    jne  [[DIVISOR_2:d[0-9]+]], #0,
@@ -257,8 +235,7 @@
 
     (i64.div_s (i64.const 0) (local.get 1))
     ;; AARCH64:         cbz  [[L1]], 0x[[#%x,DIV_ZERO_TRAP]]
-    ;; AARCH64-NOT:     mov  [[TMP:x[0-9]+]], #-0x8000000000000000
-    ;; AARCH64-NOT:     mov  [[TMP:x[0-9]+]], #-1
+    ;; AARCH64-NOT:     ccmn
 
     ;; TRICORE:         jne  [[DIVISOR_1:d[0-9]+]], #0,
     ;; TRICORE-NEXT:    jne  [[DIVISOR_2:d[0-9]+]], #0,
@@ -277,11 +254,8 @@
     (i64.div_s (i64.const 0x8000000000000000) (local.get 1))
     ;; AARCH64:         mov  [[DIVIDEND:x[0-9]+]], #-0x8000000000000000
     ;; AARCH64:         cbz  [[L1]], 0x[[#%x,DIV_ZERO_TRAP]]
-    ;; AARCH64:         mov  [[TMP:x[0-9]+]], #-0x8000000000000000
-    ;; AARCH64-NEXT:    cmp  [[DIVIDEND]], [[TMP]]
-    ;; AARCH64-NEXT:    b.
-    ;; AARCH64:         mov  [[TMP:x[0-9]+]], #-1
-    ;; AARCH64-NEXT:    cmp  [[L1]], [[TMP]]
+    ;; AARCH64-NEXT:    cmp  [[DIVIDEND]], #1
+    ;; AARCH64-NEXT:    ccmn  [[L1]], #1, #0, vs
     ;; AARCH64-NEXT:    b.
 
     ;; TRICORE:         jne  [[TMP_1:d[0-9]+]], #0,
@@ -303,12 +277,8 @@
 
     (i64.rem_s (local.get 0) (local.get 1))
     ;; AARCH64:         cbz  [[L1]], 0x[[#%x,DIV_ZERO_TRAP]]
-    ;; AARCH64:         mov  [[TMP:x[0-9]+]], #-0x8000000000000000
-    ;; AARCH64-NEXT:    cmp  [[L0]], [[TMP]]
-    ;; AARCH64-NEXT:    b.
-    ;; AARCH64:         mov  [[TMP:x[0-9]+]], #-1
-    ;; AARCH64-NEXT:    cmp  [[L1]], [[TMP]]
-    ;; AARCH64-NEXT:    b.
+    ;; AARCH64-NEXT:    sdiv  [[QUOTIENT:x[0-9]+]], [[L0]], [[L1]]
+    ;; AARCH64-NEXT:    msub  [[QUOTIENT]], [[L1]], [[QUOTIENT]], [[L0]]
 
     ;; TRICORE:         jne  [[TMP_1:d[0-9]+]], #0,
     ;; TRICORE-NEXT:    jne  [[TMP_2:d[0-9]+]], #0,
@@ -377,12 +347,8 @@
     (i64.rem_s (i64.const 0x8000000000000000) (local.get 1))
     ;; AARCH64:         mov  [[DIVIDEND:x[0-9]+]], #-0x8000000000000000
     ;; AARCH64:         cbz  [[L1]], 0x[[#%x,DIV_ZERO_TRAP]]
-    ;; AARCH64:         mov  [[TMP:x[0-9]+]], #-0x8000000000000000
-    ;; AARCH64-NEXT:    cmp  [[DIVIDEND]], [[TMP]]
-    ;; AARCH64-NEXT:    b.
-    ;; AARCH64:         mov  [[TMP:x[0-9]+]], #-1
-    ;; AARCH64-NEXT:    cmp  [[L1]], [[TMP]]
-    ;; AARCH64-NEXT:    b.
+    ;; AARCH64-NEXT:    sdiv  [[QUOTIENT:x[0-9]+]], [[DIVIDEND]], [[L1]]
+    ;; AARCH64-NEXT:    msub  [[QUOTIENT]], [[L1]], [[QUOTIENT]], [[DIVIDEND]]
 
     ;; TRICORE:         jne  [[TMP_1:d[0-9]+]], #0,
     ;; TRICORE-NEXT:    jne  [[TMP_2:d[0-9]+]], #0,

@@ -585,6 +585,13 @@ constexpr AbstrInstr CMN_wN_imm12zxols12{0x3100001FU, ArgType::NONE, ArgType::r3
 // coverity[autosar_cpp14_m3_4_1_violation]
 constexpr AbstrInstr CMN_xN_imm12zxols12{0xB100001FU, ArgType::NONE, ArgType::r64, ArgType::imm12zxols12_64, false};
 
+/// @brief CCMN Wn, #1, #0, cond: Conditionally compare against -1, or clear NZCV if the condition is false
+// coverity[autosar_cpp14_m3_4_1_violation]
+constexpr OPCodeTemplate CCMN_wN_1_0_condh_t{0x3A410800U};
+/// @brief CCMN Xn, #1, #0, cond: Conditionally compare against -1, or clear NZCV if the condition is false
+// coverity[autosar_cpp14_m3_4_1_violation]
+constexpr OPCodeTemplate CCMN_xN_1_0_condh_t{0xBA410800U};
+
 /// @brief CMP SP, Xm: Subtracts a register value from the stack pointer and updates the condition flags
 constexpr OPCodeTemplate CMP_SP_xM_t{0xEB2063FFU};
 
