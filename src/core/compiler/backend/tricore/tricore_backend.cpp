@@ -1875,26 +1875,42 @@ void Backend::emitMemcpyWithConstSizeFallback(REG const dstAReg, REG const srcAR
 
   REG const srcDReg{scratchReg};
   REG const dstDReg{extScratchReg};
-  as_.INSTR(MOVD_Da_Ab).setDa(srcDReg).setAb(srcAReg)();
-  as_.INSTR(MOVD_Da_Ab).setDa(dstDReg).setAb(dstAReg)();
+  bool const needsAlignmentCheck{sizeToCopy >= 8U};
+  if (needsAlignmentCheck) {
+    as_.INSTR(MOVD_Da_Ab).setDa(srcDReg).setAb(srcAReg)();
+    as_.INSTR(MOVD_Da_Ab).setDa(dstDReg).setAb(dstAReg)();
+  }
+
+  // coverity[autosar_cpp14_a8_5_2_violation]
+  auto const emitForward{[this, needsAlignmentCheck, dstAReg, srcAReg, sizeToCopy, sizeReg, srcDReg, dstDReg, scratchReg]() {
+    if (needsAlignmentCheck) {
+      emitMemcpyForwardWithAlignmentCheck(dstAReg, srcAReg, sizeToCopy, sizeReg, srcDReg, dstDReg);
+    } else {
+      emitByteCopyForward(dstAReg, srcAReg, sizeReg, scratchReg);
+    }
+  }};
 
   if (!canOverlap) {
     // src >= dst
-    emitMemcpyForwardWithConstSize(dstAReg, srcAReg, sizeToCopy, sizeReg, srcDReg, dstDReg);
+    emitForward();
   } else {
-    RelPatchObj const reverse{as_.prepareJump(JumpCondition::u32LtReg(srcDReg, dstDReg))};
+    if (!needsAlignmentCheck) {
+      as_.INSTR(LTA_Dc_Aa_Ab).setDc(scratchReg).setAa(srcAReg).setAb(dstAReg)();
+    }
+    RelPatchObj const reverse{needsAlignmentCheck ? as_.prepareJump(JumpCondition::u32LtReg(srcDReg, dstDReg))
+                                                  : as_.INSTR(JNZ_Db_disp4zx2).setDb(scratchReg).prepJmp()};
     // src >= dst
-    emitMemcpyForwardWithConstSize(dstAReg, srcAReg, sizeToCopy, sizeReg, srcDReg, dstDReg);
+    emitForward();
     RelPatchObj const finishedForward{as_.INSTR(J_disp24sx2).prepJmp()};
     // src < dst
     reverse.linkToHere();
-    // src in scratchReg, dst in extScratchReg
-    as_.INSTR(ADD_Da_Db).setDa(srcDReg).setDb(sizeReg)();
-    as_.INSTR(MOVA_Aa_Db).setAa(srcAReg).setDb(srcDReg)();
-    as_.INSTR(ADD_Da_Db).setDa(dstDReg).setDb(sizeReg)();
-    as_.INSTR(MOVA_Aa_Db).setAa(dstAReg).setDb(dstDReg)();
 
-    if (sizeToCopy >= 8U) {
+    if (needsAlignmentCheck) {
+      as_.INSTR(ADD_Da_Db).setDa(srcDReg).setDb(sizeReg)();
+      as_.INSTR(MOVA_Aa_Db).setAa(srcAReg).setDb(srcDReg)();
+      as_.INSTR(ADD_Da_Db).setDa(dstDReg).setDb(sizeReg)();
+      as_.INSTR(MOVA_Aa_Db).setAa(dstAReg).setDb(dstDReg)();
+
       RelPatchObj toBytewiseCopyInReverse{};
       if (sizeToCopy == 8U) {
         // For exactly 8 bytes, either unaligned end address requires a bytewise copy.
@@ -1921,12 +1937,15 @@ void Backend::emitMemcpyWithConstSizeFallback(REG const dstAReg, REG const srcAR
       as_.INSTR(JGEU_Da_const4zx_disp15sx2).setDa(sizeReg).setConst4zx(SafeUInt<4U>::fromConst<8U>()).prepJmp().linkToBinaryPos(copy8InReverse);
 
       toBytewiseCopyInReverse.linkToHere();
+    } else {
+      as_.addImmToReg(srcAReg, sizeToCopy);
+      as_.addImmToReg(dstAReg, sizeToCopy);
     }
 
     // Check if (remaining) size is at least 1
     RelPatchObj const quickFinishedInReverse{
-        (sizeToCopy >= 8U) ? as_.INSTR(JLTU_Da_const4zx_disp15sx2).setDa(sizeReg).setConst4zx(SafeUInt<4U>::fromConst<1U>()).prepJmp()
-                           : RelPatchObj{}};
+        needsAlignmentCheck ? as_.INSTR(JLTU_Da_const4zx_disp15sx2).setDa(sizeReg).setConst4zx(SafeUInt<4U>::fromConst<1U>()).prepJmp()
+                            : RelPatchObj{}};
     // Copy 1 byte
     uint32_t const copy1InReverse{output_.size()};
     as_.INSTR(LDBU_Da_deref_Ab_off10sx_preinc).setDa(scratchReg).setAb(srcAReg).setOff10sx(SafeInt<10U>::fromConst<-1>())();
@@ -1939,50 +1958,46 @@ void Backend::emitMemcpyWithConstSizeFallback(REG const dstAReg, REG const srcAR
   }
 }
 
-void Backend::emitMemcpyForwardWithConstSize(REG const dstAReg, REG const srcAReg, uint32_t const sizeToCopy, REG const sizeReg, REG const srcDReg,
-                                             REG const dstDReg) const {
-  // reuse srcDReg as scratchReg when perform copy
+void Backend::emitMemcpyForwardWithAlignmentCheck(REG const dstAReg, REG const srcAReg, uint32_t const sizeToCopy, REG const sizeReg,
+                                                  REG const srcDReg, REG const dstDReg) const {
+  assert(sizeToCopy >= 8U);
   REG const scratchReg{srcDReg};
 
-  if (sizeToCopy >= 8U) {
-    RelPatchObj toBytewiseCopyForward{};
-    // For exactly 8 bytes, either unaligned start address requires a bytewise copy.
-    if (sizeToCopy == 8U) {
-      as_.INSTR(OR_Da_Db).setDa(srcDReg).setDb(dstDReg)();
-      toBytewiseCopyForward = as_.INSTR(JNZT_Da_n_disp15sx2).setDa(srcDReg).setN(SafeUInt<5U>::fromConst<0U>()).prepJmp();
-    } else {
-      as_.INSTR(XOR_Da_Db).setDa(srcDReg).setDb(dstDReg)();
-      toBytewiseCopyForward = as_.INSTR(JNZT_Da_n_disp15sx2).setDa(srcDReg).setN(SafeUInt<5U>::fromConst<0U>()).prepJmp();
-      // Matching unaligned start addresses can be aligned by copying one byte.
-      RelPatchObj const bothAlignedForward{as_.INSTR(JZT_Da_n_disp15sx2).setDa(dstDReg).setN(SafeUInt<5U>::fromConst<0U>()).prepJmp()};
+  RelPatchObj toBytewiseCopyForward{};
+  // For exactly 8 bytes, either unaligned start address requires a bytewise copy.
+  if (sizeToCopy == 8U) {
+    as_.INSTR(OR_Da_Db).setDa(srcDReg).setDb(dstDReg)();
+    toBytewiseCopyForward = as_.INSTR(JNZT_Da_n_disp15sx2).setDa(srcDReg).setN(SafeUInt<5U>::fromConst<0U>()).prepJmp();
+  } else {
+    as_.INSTR(XOR_Da_Db).setDa(srcDReg).setDb(dstDReg)();
+    toBytewiseCopyForward = as_.INSTR(JNZT_Da_n_disp15sx2).setDa(srcDReg).setN(SafeUInt<5U>::fromConst<0U>()).prepJmp();
+    // Matching unaligned start addresses can be aligned by copying one byte.
+    RelPatchObj const bothAlignedForward{as_.INSTR(JZT_Da_n_disp15sx2).setDa(dstDReg).setN(SafeUInt<5U>::fromConst<0U>()).prepJmp()};
 
-      as_.INSTR(LDBU_Dc_deref_Ab_postinc).setDc(scratchReg).setAb(srcAReg)();
-      as_.INSTR(ADD_Da_const4sx).setDa(sizeReg).setConst4sx(SafeInt<4U>::fromConst<-1>())();
-      as_.INSTR(STB_deref_Ab_Da_postinc).setAb(dstAReg).setDa(scratchReg)();
-      bothAlignedForward.linkToHere();
-    }
-    // Copy 8 bytes
-    uint32_t const copy8Forward{output_.size()};
-
-    as_.INSTR(LDD_Ea_deref_Ab_off10sx_postinc).setEa(scratchReg).setAb(srcAReg).setOff10sx(SafeInt<10U>::fromConst<8>())();
-    as_.INSTR(ADD_Da_const4sx).setDa(sizeReg).setConst4sx(SafeInt<4U>::fromConst<-8>())();
-    as_.INSTR(STD_deref_Ab_off10sx_Ea_postinc).setAb(dstAReg).setOff10sx(SafeInt<10U>::fromConst<8>()).setEa(scratchReg)();
-    as_.INSTR(JGEU_Da_const4zx_disp15sx2).setDa(sizeReg).setConst4zx(SafeUInt<4U>::fromConst<8U>()).prepJmp().linkToBinaryPos(copy8Forward);
-
-    toBytewiseCopyForward.linkToHere();
+    as_.INSTR(LDBU_Dc_deref_Ab_postinc).setDc(scratchReg).setAb(srcAReg)();
+    as_.INSTR(ADD_Da_const4sx).setDa(sizeReg).setConst4sx(SafeInt<4U>::fromConst<-1>())();
+    as_.INSTR(STB_deref_Ab_Da_postinc).setAb(dstAReg).setDa(scratchReg)();
+    bothAlignedForward.linkToHere();
   }
+  // Copy 8 bytes
+  uint32_t const copy8Forward{output_.size()};
 
-  // Check if (remaining) size is at least 1
-  RelPatchObj const quickFinishedForward{(sizeToCopy >= 8U) ? as_.INSTR(JZ_Db_disp4zx2).setDb(sizeReg).prepJmp() : RelPatchObj{}};
-  // Copy 1 byte
+  as_.INSTR(LDD_Ea_deref_Ab_off10sx_postinc).setEa(scratchReg).setAb(srcAReg).setOff10sx(SafeInt<10U>::fromConst<8>())();
+  as_.INSTR(ADD_Da_const4sx).setDa(sizeReg).setConst4sx(SafeInt<4U>::fromConst<-8>())();
+  as_.INSTR(STD_deref_Ab_off10sx_Ea_postinc).setAb(dstAReg).setOff10sx(SafeInt<10U>::fromConst<8>()).setEa(scratchReg)();
+  as_.INSTR(JGEU_Da_const4zx_disp15sx2).setDa(sizeReg).setConst4zx(SafeUInt<4U>::fromConst<8U>()).prepJmp().linkToBinaryPos(copy8Forward);
+
+  toBytewiseCopyForward.linkToHere();
+  RelPatchObj const quickFinishedForward{as_.INSTR(JZ_Db_disp4zx2).setDb(sizeReg).prepJmp()};
+  emitByteCopyForward(dstAReg, srcAReg, sizeReg, scratchReg);
+  quickFinishedForward.linkToHere();
+}
+
+void Backend::emitByteCopyForward(REG const dstAReg, REG const srcAReg, REG const sizeReg, REG const scratchReg) const {
   uint32_t const copy1Forward{output_.size()};
   as_.INSTR(LDBU_Dc_deref_Ab_postinc).setDc(scratchReg).setAb(srcAReg)();
   as_.INSTR(STB_deref_Ab_Da_postinc).setAb(dstAReg).setDa(scratchReg)();
   as_.INSTR(JNED_Da_const4sx_disp15sx2).setDa(sizeReg).setConst4sx(SafeInt<4U>::fromConst<1U>()).prepJmp().linkToBinaryPos(copy1Forward);
-
-  if (quickFinishedForward.isInitialized()) {
-    quickFinishedForward.linkToHere();
-  }
 }
 
 void Backend::emitMemcpyWithConstSrcAndConstSize(REG const dstAReg, REG const srcAReg, REG const sizeReg, uint32_t const sizeToCopy,
@@ -2003,7 +2018,7 @@ void Backend::emitMemcpyWithConstSrcAndConstSize(REG const dstAReg, REG const sr
 
   RelPatchObj const reverse{as_.prepareJump(JumpCondition::u32LtReg(srcDReg, dstDReg))};
   // Fallback path(src > dst)
-  emitMemcpyForwardWithConstSize(dstAReg, srcAReg, sizeToCopy, sizeReg, srcDReg, dstDReg);
+  emitMemcpyForwardWithAlignmentCheck(dstAReg, srcAReg, sizeToCopy, sizeReg, srcDReg, dstDReg);
   RelPatchObj const finishedForward{as_.INSTR(J_disp24sx2).prepJmp()};
   reverse.linkToHere();
 

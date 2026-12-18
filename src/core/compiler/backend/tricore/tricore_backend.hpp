@@ -774,9 +774,13 @@ private:
   /// makes it equivalent to memcpy, otherwise this is equivalent to memmove)
   void emitMemcpyNoBoundsCheck(REG const dstReg, REG const srcReg, REG const sizeReg, REG const scratchReg, bool const canOverlap) const;
 
-  /// @brief Emits forward constant-size copy loops; the caller must ensure forward copying is safe.
-  void emitMemcpyForwardWithConstSize(REG const dstAReg, REG const srcAReg, uint32_t const sizeToCopy, REG const sizeReg, REG const srcDReg,
-                                      REG const dstDReg) const;
+  /// @brief Emits forward copying with runtime alignment checks for a constant size of at least 8 bytes.
+  /// @note Forward copying must be safe, sizeReg must hold sizeToCopy, and the D register pair must hold the absolute addresses.
+  void emitMemcpyForwardWithAlignmentCheck(REG const dstAReg, REG const srcAReg, uint32_t const sizeToCopy, REG const sizeReg, REG const srcDReg,
+                                           REG const dstDReg) const;
+
+  /// @brief Emits a forward byte copy loop; forward copying must be safe and sizeReg must be nonzero.
+  void emitByteCopyForward(REG const dstAReg, REG const srcAReg, REG const sizeReg, REG const scratchReg) const;
 
   /// @brief Emits machine code that copies the value of a StackElement (can be in memory or in any other register) into
   /// an address register of the CPU

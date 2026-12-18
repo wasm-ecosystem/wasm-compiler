@@ -966,6 +966,7 @@ constexpr OPCodeTemplate EQA_Dc_Aa_Ab{(0x40_U32 << 20_U32) | 0x01_U32};
 /// Test if address register not equal to address register
 constexpr OPCodeTemplate NEA_Dc_Aa_Ab{(0x41_U32 << 20_U32) | 0x01_U32};
 /// Test if address register less than address register (unsigned)
+// coverity[autosar_cpp14_m3_4_1_violation]
 constexpr OPCodeTemplate LTA_Dc_Aa_Ab{(0x42_U32 << 20_U32) | 0x01_U32};
 /// Test if address register greater or equal to address register (unsigned)
 constexpr OPCodeTemplate GEA_Dc_Aa_Ab{(0x43_U32 << 20_U32) | 0x01_U32};

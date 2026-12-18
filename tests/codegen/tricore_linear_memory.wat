@@ -138,19 +138,16 @@
     ;; TRICORE: fcall  #0x48
     ;; TRICORE-NEXT: add.a  a[[#]], a2
     ;; TRICORE-NEXT: add.a  a[[#]], a2
-    ;; TRICORE-NEXT: mov.d [[SMALL_SRC:d[0-9]+]], a13
-    ;; TRICORE-NEXT: mov.d [[SMALL_DST:d[0-9]+]], a12
-    ;; TRICORE-NEXT: jlt.u [[SMALL_SRC]], [[SMALL_DST]], #[[OFFSET:(0x)?[0-9a-f]+]]
+    ;; TRICORE-NEXT: lt.a [[SMALL_REVERSE:d[0-9]+]], a13, a12
+    ;; TRICORE-NEXT: {{[0-9a-f]{2} [0-9a-f]{2} +}}jnz [[SMALL_REVERSE]], #0x[[SMALL_REVERSE_TARGET:[0-9a-f]+]]
 
     ;; Nonzero sizes below eight need neither alignment checks nor a zero-count guard.
     ;; TRICORE-NEXT: [[label2:[0-9a-f]+]] {{.*}} ld.bu d[[#]], [a[[#]]+]
     ;; TRICORE-NEXT: st.b  [a[[#]]+], d[[#]]
     ;; TRICORE-NEXT: jned [[SMALL_COUNT]], #1, #0x[[label2]]
     ;; TRICORE-NEXT: j
-    ;; TRICORE-NEXT: add [[SMALL_SRC]], [[SMALL_COUNT]]
-    ;; TRICORE-NEXT: mov.a a13, [[SMALL_SRC]]
-    ;; TRICORE-NEXT: add [[SMALL_DST]], [[SMALL_COUNT]]
-    ;; TRICORE-NEXT: mov.a a12, [[SMALL_DST]]
+    ;; TRICORE-NEXT: [[SMALL_REVERSE_TARGET]] {{.*}} add.a a13, #3
+    ;; TRICORE-NEXT: add.a a12, #3
     ;; TRICORE-NEXT: ld.bu d[[#]], [+a13]#-1
     ;; TRICORE-NEXT: st.b [+a12]#-1, d[[#]]
     ;; TRICORE-NEXT: jned
