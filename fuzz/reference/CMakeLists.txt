@@ -1,9 +1,9 @@
 project(vb_fuzz)
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
-find_package(Binaryen REQUIRED)
-find_package(wabt 1.0.42 EXACT CONFIG REQUIRED)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/FuzzDependencies.cmake")
 
 add_executable(${PROJECT_NAME} EXCLUDE_FROM_ALL main.cpp FuzzTools.cpp)
+
+target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_20)
 
 target_link_libraries(${PROJECT_NAME}
 	vb_libWasmModule

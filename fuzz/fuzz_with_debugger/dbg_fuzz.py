@@ -13,13 +13,13 @@
 # limitations under the License.
 
 from abc import abstractmethod
-from fuzz_module_manager import FuzzModuleManager
 import datetime
-import re
-import struct
 import logging
 import os
+import struct
 import sys
+
+from fuzz_module_manager import FuzzModuleManager, ImportFunction, ValueType
 
 
 class ConsoleHandler(logging.StreamHandler):
@@ -29,6 +29,19 @@ class ConsoleHandler(logging.StreamHandler):
 
 
 class DbgFuzz:
+    __recordTypes = {
+        ImportFunction.LogI32.value: (ValueType.I32,),
+        ImportFunction.LogI64.value: (ValueType.I64,),
+        ImportFunction.LogF32.value: (ValueType.F32,),
+        ImportFunction.LogF64.value: (ValueType.F64,),
+        ImportFunction.CallExport.value: (ValueType.I32, ValueType.I32),
+        ImportFunction.Sleep.value: (ValueType.I32, ValueType.I32),
+        ImportFunction.CallExportCatch.value: (ValueType.I32,),
+        ImportFunction.ExportCall.value: (ValueType.I32,),
+        ImportFunction.StartTrap.value: (),
+        ImportFunction.ExportTrap.value: (ValueType.I32,),
+    }
+
     def __init__(
         self,
         targetDir: str,
@@ -97,7 +110,7 @@ class DbgFuzz:
             new_binary = self.__fuzzModuleManager.loadWasmBinary()
 
         self.time2 = datetime.datetime.now()
-        ref_out = self.__fuzzModuleManager.generateReferenceOutput()
+        reference_plan = self.__fuzzModuleManager.generateReferenceOutput()
         self.time3 = datetime.datetime.now()
 
         self.timeBinaries = (
@@ -107,18 +120,23 @@ class DbgFuzz:
             self.timeReference + (self.time3 - self.time2).total_seconds()
         )
 
-        self.setMemoryByAddress(buf_adr, ref_out)
-        self.setMemoryByAddress(buf_adr + len(ref_out), new_binary)
-        self.setVariableInt("VBHELPER_GDB_FUZZ_INPUT_REFOUTPUT_LENGTH", len(ref_out))
+        self.setMemoryByAddress(buf_adr, reference_plan)
+        self.setMemoryByAddress(buf_adr + len(reference_plan), new_binary)
+        self.setVariableInt("VBHELPER_GDB_FUZZ_INPUT_PLAN_LENGTH", len(reference_plan))
         self.setVariableInt(
             "VBHELPER_GDB_FUZZ_INPUT_BINARY_ACTUAL_LENGTH",
-            len(ref_out) + len(new_binary),
+            len(reference_plan) + len(new_binary),
         )
 
         self.count = self.count + 1
         return False
 
     def __checkLastError(self) -> None:
+        if self.getIntByVariableName("VBHELPER_GDB_FUZZ_ITERATION_SKIPPED"):
+            self.__logger.debug(
+                "Iteration skipped due to resource or implementation limits"
+            )
+            return
         last_iteration_failed = self.getIntByVariableName(
             "VBHELPER_GDB_FUZZ_ITERATION_FAILED"
         )
@@ -126,96 +144,156 @@ class DbgFuzz:
         lastExecutionWithError = last_iteration_failed != 0
         errorMessageList = []
         if not lastExecutionWithError:
-            refStr = self.__fuzzModuleManager.getRefLast().decode("ascii")
-            refList = refStr.split("\n")
-            formatStringList = ["<"]
-
-            self.__logger.debug("reference string is:")
-            self.__logger.debug(refStr)
-
-            refNumbers = []
-
-            for refLine in refList:
-                pattern = r"\b(i32|i64|f32|f64):([-+]?\b(?:\d+(?:\.\d+)?|inf))\b"
-                matches = re.findall(pattern, refLine)
-
-                for match in matches:
-                    prefix = match[0]
-                    number = match[1]
-
-                    refNumbers.append(number)
-
-                    if prefix == "i32":
-                        formatStringList.append("I")
-                    elif prefix == "i64":
-                        formatStringList.append("Q")
-                    elif prefix == "f32":
-                        formatStringList.append("f")
-                    elif prefix == "f64":
-                        formatStringList.append("d")
-                    else:
-                        raise "Unknown prefix"
-
-            unpackStr = "".join(formatStringList)
+            referenceValues = self.__fuzzModuleManager.getRefValues()
+            self.__logger.debug("reference values are:")
+            self.__logger.debug(referenceValues)
 
             outputResultBytesLength = self.getIntByVariableName(
                 "VBHELPER_GDB_FUZZ_OUTPUT_RESULT_LENGTH"
             )
+            valueSizes = {
+                ValueType.I32: 4,
+                ValueType.F32: 4,
+                ValueType.I64: 8,
+                ValueType.F64: 8,
+            }
+            expectedResultBytesLength = 8 * len(referenceValues)
+            if expectedResultBytesLength != outputResultBytesLength:
+                lastExecutionWithError = True
+                errorMessageList.append(
+                    f"reference result size mismatch: actual {outputResultBytesLength}, "
+                    f"expected {expectedResultBytesLength}"
+                )
 
-            if outputResultBytesLength > 0:
-                self.__logger.debug(unpackStr)
-                self.__logger.debug(str(outputResultBytesLength))
-
-                assert (
-                    struct.calcsize(unpackStr) == outputResultBytesLength
-                ), "unpack string mismatch result size"
-
-                self.__logger.debug(str(outputResultBytesLength))
+            if not lastExecutionWithError and outputResultBytesLength > 0:
                 outputResultBytes = self.getBytesByVariableName(
                     "VBHELPER_GDB_FUZZ_OUTPUT_RESULT", outputResultBytesLength
                 )
 
                 self.__logger.debug(outputResultBytes)
-                self.__logger.debug(unpackStr)
-
-                outputResultList = struct.unpack(unpackStr, outputResultBytes)
-
-                self.__logger.debug(str(len(outputResultList)))
-
-                assert len(outputResultList) == len(
-                    refNumbers
-                ), "number of result mismatch with reference"
-
-                for i in range(0, len(outputResultList)):
-                    resultStr = DbgFuzz.__formatNumber(outputResultList[i])
-                    refStr = refNumbers[i]
-                    if resultStr != refStr:
+                offset = 0
+                for valueType, expectedBits in referenceValues:
+                    valueSize = valueSizes[valueType]
+                    actualBits = int.from_bytes(
+                        outputResultBytes[offset : offset + valueSize], "little"
+                    )
+                    offset += 8
+                    if valueType == ValueType.F32:
+                        matches = actualBits == expectedBits or (
+                            self.__isF32NanBits(actualBits)
+                            and self.__isF32NanBits(expectedBits)
+                        )
+                    elif valueType == ValueType.F64:
+                        matches = actualBits == expectedBits or (
+                            self.__isF64NanBits(actualBits)
+                            and self.__isF64NanBits(expectedBits)
+                        )
+                    else:
+                        matches = actualBits == expectedBits
+                    if not matches:
                         lastExecutionWithError = True
                         errorMessageList.append(
-                            f"wrong result actual {resultStr} vs. expected {refStr}"
+                            f"wrong {valueType.name.lower()} result: bits actual "
+                            f"0x{actualBits:0{valueSize * 2}x} vs. expected "
+                            f"0x{expectedBits:0{valueSize * 2}x}"
                         )
+
+            if not lastExecutionWithError:
+                traceLength = self.getIntByVariableName(
+                    "VBHELPER_GDB_FUZZ_OUTPUT_TRACE_LENGTH"
+                )
+                trace = self.getBytesByVariableName(
+                    "VBHELPER_GDB_FUZZ_OUTPUT_MESSAGE", traceLength
+                )
+                traceErrors = self.__compareTrace(
+                    trace, self.__fuzzModuleManager.getReferenceOutput()
+                )
+                if traceErrors:
+                    lastExecutionWithError = True
+                    errorMessageList.extend(traceErrors)
 
         if lastExecutionWithError:
             print("ITERATION FAILED")
             messageSize = self.getIntByVariableName(
                 "VBHELPER_GDB_FUZZ_OUTPUT_MESSAGE_SIZE"
             )
-            failedMessage = self.getBytesByVariableName(
-                "VBHELPER_GDB_FUZZ_OUTPUT_MESSAGE", messageSize
-            ).decode("ascii")
+            failedMessage = (
+                self.getBytesByVariableName(
+                    "VBHELPER_GDB_FUZZ_OUTPUT_MESSAGE", messageSize
+                ).decode("ascii")
+                if messageSize
+                else ""
+            )
             errorMessageList.append(failedMessage)
             errorMessage = "\n".join(errorMessageList)
             if self.errorMessageFiler(errorMessage):
                 self.__failedExecutions += 1
                 self.__fuzzModuleManager.saveLastModule(errorMessage)
 
+    @classmethod
+    def __readRecords(cls, data: bytes) -> list[tuple[int, list[tuple[int, int]]]]:
+        records = []
+        for function, bits in struct.iter_unpack("<IQ", data):
+            if function not in cls.__recordTypes:
+                raise ValueError(f"unknown import trace function: {function}")
+            params = []
+            for valueType in cls.__recordTypes[function]:
+                size = 32 if valueType in (ValueType.I32, ValueType.F32) else 64
+                params.append((valueType.value, bits & ((1 << size) - 1)))
+                bits >>= size
+            records.append((function, params))
+        return records
+
+    def __matchesRawValue(self, valueType, actual: int, expected: int) -> bool:
+        if actual == expected:
+            return True
+        if valueType == ValueType.F32:
+            return self.__isF32NanBits(actual) and self.__isF32NanBits(expected)
+        if valueType == ValueType.F64:
+            return self.__isF64NanBits(actual) and self.__isF64NanBits(expected)
+        return False
+
+    def __recordsMatch(self, actual, expected) -> bool:
+        if len(actual) != len(expected):
+            return False
+        for (actualFunction, actualParams), (expectedFunction, expectedParams) in zip(
+            actual, expected
+        ):
+            if actualFunction != expectedFunction.value or len(actualParams) != len(
+                expectedParams
+            ):
+                return False
+            for (actualType, actualBits), (expectedType, expectedBits) in zip(
+                actualParams, expectedParams
+            ):
+                if actualType != expectedType.value or not self.__matchesRawValue(
+                    expectedType, actualBits, expectedBits
+                ):
+                    return False
+        return True
+
+    def __compareTrace(self, data: bytes, reference) -> list[str]:
+        try:
+            records = self.__readRecords(data)
+        except (ValueError, struct.error) as error:
+            return [f"invalid import trace: {error}"]
+
+        return (
+            []
+            if self.__recordsMatch(records, reference["records"])
+            else ["ordered record trace mismatch"]
+        )
+
     @staticmethod
-    def __formatNumber(number, precision=6) -> str:
-        """Formats a number to string, keeping the specified precision."""
-        if isinstance(number, float):
-            return format(number, ".{}f".format(precision))
-        else:
-            return str(number)
+    def __isF32NanBits(bits: int) -> bool:
+        return bits & 0x7F800000 == 0x7F800000 and bits & 0x007FFFFF != 0
+
+    @staticmethod
+    def __isF64NanBits(bits: int) -> bool:
+        return (
+            bits & 0x7FF0000000000000 == 0x7FF0000000000000
+            and bits & 0x000FFFFFFFFFFFFF != 0
+        )
 
     @abstractmethod
     def getIntByVariableName(self, name: str) -> int:

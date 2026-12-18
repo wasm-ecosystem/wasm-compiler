@@ -17,11 +17,13 @@
 #include <atomic>
 #include <cassert>
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <exception>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <iomanip>
 #include <iostream>
 #include <iterator>
@@ -59,7 +61,8 @@ namespace {
 
 uint32_t functionsExecuted = 0, failedExecutions = 0;
 fs::path tempDirPath;
-std::vector<std::string> deferredLines;
+std::vector<FuzzTools::ReferenceValue> actualValues;
+std::vector<FuzzTools::Record> actualRecords;
 std::string seed;
 bool next = false;
 bool reproduceWithModule = false;
@@ -75,19 +78,61 @@ struct FuzzData {
 };
 FuzzData fuzzData;
 
-struct ExpectedData {
-  std::string type;
-  std::string value;
-  ExpectedData() = default;
-  ExpectedData(std::string _type, std::string _value) : type(_type), value(_value) {
+bool isF32NanBits(uint32_t bits) {
+  return std::isnan(vb::bit_cast<float>(bits));
+}
+
+bool isF64NanBits(uint64_t bits) {
+  return std::isnan(vb::bit_cast<double>(bits));
+}
+
+bool referenceValuesMatch(FuzzTools::ReferenceValue const &actual, FuzzTools::ReferenceValue const &expected) {
+  if (actual.type != expected.type) {
+    return false;
   }
-};
+  if (actual.bits == expected.bits) {
+    return true;
+  }
+
+  switch (actual.type) {
+  case FuzzTools::ValueType::F32:
+    return isF32NanBits(static_cast<uint32_t>(actual.bits)) && isF32NanBits(static_cast<uint32_t>(expected.bits));
+  case FuzzTools::ValueType::F64:
+    return isF64NanBits(actual.bits) && isF64NanBits(expected.bits);
+  case FuzzTools::ValueType::I32:
+  case FuzzTools::ValueType::I64:
+    return false;
+  default:
+    return false;
+  }
+}
+
+void record(FuzzTools::ImportFunction function, std::initializer_list<FuzzTools::ReferenceValue> params) {
+  actualRecords.push_back({function, params});
+}
+
+bool recordsMatch(std::vector<FuzzTools::Record> const &actual, std::vector<FuzzTools::Record> const &expected) {
+  if (actual.size() != expected.size()) {
+    return false;
+  }
+  for (size_t i = 0; i < actual.size(); ++i) {
+    if (actual[i].function != expected[i].function || actual[i].params.size() != expected[i].params.size()) {
+      return false;
+    }
+    for (size_t paramIndex = 0; paramIndex < actual[i].params.size(); ++paramIndex) {
+      if (!referenceValuesMatch(actual[i].params[paramIndex], expected[i].params[paramIndex])) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
 
 } // namespace
 
 void generateBinary() {
   try {
-    fuzzData.bytecode = FuzzTools::generateBinary(seed);
+    fuzzData.bytecode = FuzzTools::generateBinary<FuzzTools::GenerationMode::Native>(seed);
   } catch (FuzzTools::Error const &error) {
     std::cerr << "Binaryen generation failed: " << error.what() << std::endl;
     std::exit(EXIT_FAILURE);
@@ -195,64 +240,40 @@ void executionFailed() {
 
 namespace FuzzingSupport {
 
-void validateAndLogCall(std::string const &actualLine, std::string const &functionName) {
-  if (deferredLines.size() == 0) {
-    std::cout << "No log expected, " << functionName << " called: " << actualLine << "\n";
-    executionFailed();
-  } else if (deferredLines.front() != actualLine) {
-    std::cout << "Error: " << functionName << " log mismatch\n";
-    std::cout << "\"" << actualLine << "\" expected: \"" << deferredLines.front() << "\"\n";
-    executionFailed();
-  } else {
-    deferredLines.erase(deferredLines.begin());
-  }
-  if (isLogDetails) {
-    std::cout << actualLine << "\n";
-  }
-}
-
-template <typename T> void logValueImpl(T value, std::string const &typeName) {
-  std::string const actualLine = "called host fuzzing-support.log-" + typeName + "(" + typeName + ":" + std::to_string(value) + ") =>";
-  validateAndLogCall(actualLine, "log-" + typeName);
-}
-
 void logI32(uint32_t value, void *const ctx) {
   static_cast<void>(ctx);
-  logValueImpl(value, "i32");
+  record(FuzzTools::ImportFunction::LogI32, {{FuzzTools::ValueType::I32, value}});
 }
 
 void logI64(uint64_t value, void *const ctx) {
   static_cast<void>(ctx);
-  logValueImpl(value, "i64");
+  record(FuzzTools::ImportFunction::LogI64, {{FuzzTools::ValueType::I64, value}});
 }
 
 void logF32(float value, void *const ctx) {
   static_cast<void>(ctx);
-  logValueImpl(value, "f32");
+  record(FuzzTools::ImportFunction::LogF32, {{FuzzTools::ValueType::F32, vb::bit_cast<uint32_t>(value)}});
 }
 
 void logF64(double value, void *const ctx) {
   static_cast<void>(ctx);
-  logValueImpl(value, "f64");
+  record(FuzzTools::ImportFunction::LogF64, {{FuzzTools::ValueType::F64, vb::bit_cast<uint64_t>(value)}});
 }
 
 void callExport(uint32_t param1, uint32_t flags, void *const ctx) {
   static_cast<void>(ctx);
-  std::string const actualLine = "called host fuzzing-support.call-export(i32:" + std::to_string(param1) + ", i32:" + std::to_string(flags) + ") =>";
-  validateAndLogCall(actualLine, "call-export");
+  record(FuzzTools::ImportFunction::CallExport, {{FuzzTools::ValueType::I32, param1}, {FuzzTools::ValueType::I32, flags}});
 }
 
 uint32_t sleep(uint32_t param1, uint32_t param2, void *const ctx) {
   static_cast<void>(ctx);
-  std::string const actualLine = "called host fuzzing-support.sleep(i32:" + std::to_string(param1) + ", i32:" + std::to_string(param2) + ") => i32:0";
-  validateAndLogCall(actualLine, "sleep");
+  record(FuzzTools::ImportFunction::Sleep, {{FuzzTools::ValueType::I32, param1}, {FuzzTools::ValueType::I32, param2}});
   return 0;
 }
 
 uint32_t callExportCatch(uint32_t param1, void *const ctx) {
   static_cast<void>(ctx);
-  std::string const actualLine = "called host fuzzing-support.call-export-catch(i32:" + std::to_string(param1) + ") => i32:0";
-  validateAndLogCall(actualLine, "call-export-catch");
+  record(FuzzTools::ImportFunction::CallExportCatch, {{FuzzTools::ValueType::I32, param1}});
   return 0;
 }
 
@@ -260,6 +281,9 @@ uint32_t callExportCatch(uint32_t param1, void *const ctx) {
 
 void fuzz() {
   std::vector<uint8_t> const &bytecode = fuzzData.bytecode;
+  actualValues.clear();
+  actualRecords.clear();
+  next = false;
 
   const auto staticallyLinkedSymbols = vb::make_array(
       DYNAMIC_LINK("fuzzing-support", "log-i32", FuzzingSupport::logI32), DYNAMIC_LINK("fuzzing-support", "log-i64", FuzzingSupport::logI64),
@@ -274,8 +298,6 @@ void fuzz() {
 #else
   highRegisterPressure = false;
 #endif
-  std::istringstream refOutput{fuzzData.referenceOutput.text};
-  std::optional<std::string> const &expectedStartTrap = fuzzData.referenceOutput.startTrap;
 
   auto const executionClockStart = std::chrono::system_clock::now();
   try {
@@ -291,153 +313,89 @@ void fuzz() {
     // Create runtime
     uint8_t const *const stackTop{vb::pCast<uint8_t const *>(vb::getStackTop())};
 
-    // Start callbacks precede export callbacks in the reference output.
-    std::string line;
-    bool hasReferenceLine = static_cast<bool>(getline(refOutput, line));
-    while (hasReferenceLine && line.find("called host", 0) == 0) {
-      deferredLines.push_back(line);
-      hasReferenceLine = static_cast<bool>(getline(refOutput, line));
-    }
     bool startTrapped = false;
     try {
       wasmModule.start(stackTop);
     } catch (vb::TrapException const &trapException) {
-      if (!expectedStartTrap || trapException.getTrapCode() == vb::TrapCode::STACKFENCEBREACHED) {
+      if (trapException.getTrapCode() == vb::TrapCode::STACKFENCEBREACHED) {
         throw;
       }
       startTrapped = true;
-    }
-    if (expectedStartTrap && !startTrapped) {
-      std::cout << "Start trap expected (" << *expectedStartTrap << "), but did not occur.\n";
-      executionFailed();
+      record(FuzzTools::ImportFunction::StartTrap, {});
     }
     if (isLogDetails && startTrapped) {
-      std::cout << "start() => error: " << *expectedStartTrap << "\n";
+      std::cout << "start() trapped\n";
     }
 
-    for (; hasReferenceLine; hasReferenceLine = static_cast<bool>(getline(refOutput, line))) {
-      if (next) {
-        next = false;
+    for (FuzzTools::ReferenceOutput::ExportCall const &exportCall : fuzzData.referenceOutput.exportCalls) {
+      if (next || startTrapped) {
         break;
       }
 
-      if (line.find("called host", 0) == 0) { // s starts with prefix
-        deferredLines.push_back(line);
-      } else {
-        std::string const funcName = line.substr(0, line.find("()"));
-
-        if (size_t const pos = line.find("=>")) {
-          vb::Span<char const> const funcNameSpan{vb::pCast<char const *>(funcName.data()), funcName.length()};
-          vb::Span<char const> const functionSignature = wasmModule.getFunctionSignatureByName(funcNameSpan);
-          if (line.size() >= pos + 5) {
-            std::string const returnType = line.substr(pos + 3, 3);
-            if (returnType == "err") {
-              // expect err
-              try {
-                size_t const numReturnValues{functionSignature.size() - 2};
-                std::vector<uint8_t> results(numReturnValues * 8);
-                wasmModule.callRawExportedFunctionByName(funcNameSpan, stackTop, nullptr, results.data());
-
-                std::cout << "Trap expected, but did not occur. Exiting.\n";
-                executionFailed();
-              } catch (vb::TrapException &trapException) { // SUCCESS
-                switch (trapException.getTrapCode()) {
-                case vb::TrapCode::STACKFENCEBREACHED:
-                  std::cout << "WARN: " << trapException.what() << "\n";
-                  throw;
-                default:
-                  break;
-                }
-              } catch (std::exception &e) {
-                std::cout << "WARN: " << e.what() << "\n";
-                throw;
-              } catch (...) {
-                std::cout << "Unknown exception" << "\n";
-                throw;
-              }
-            } else {
-              std::vector<ExpectedData> expectedReturnValues;
-              std::string const returnValueStr = line.substr(pos + 2);
-              std::istringstream returnValueStream(returnValueStr);
-              for (std::string token; getline(returnValueStream, token, ',');) {
-                std::string const type = token.substr(1, 3);
-                size_t const valueStart = token.find(':') + 1;
-                std::string const value = token.substr(valueStart, token.size() - valueStart);
-                expectedReturnValues.push_back({type, value});
-              }
-
-              std::vector<uint8_t> results(expectedReturnValues.size() * 8);
-              wasmModule.callRawExportedFunctionByName(funcNameSpan, stackTop, nullptr, results.data());
-              uint8_t const *resultPtr = results.data();
-
-              for (ExpectedData const &expected : expectedReturnValues) {
-                std::string const expectedType = expected.type;
-                std::string const expectedValue = expected.value;
-                if (expectedType == "i32") {
-                  uint32_t actualValue = 0U;
-                  std::memcpy(&actualValue, resultPtr, sizeof(actualValue));
-                  if (isLogDetails) {
-                    std::cout << std::to_string(actualValue) << " expected: " << expectedValue << "\n";
-                  }
-                  if (expectedValue != std::to_string(actualValue)) {
-                    throw std::runtime_error("Wrong i32 return value");
-                  }
-                } else if (expectedType == "i64") {
-                  uint64_t actualValue = 0U;
-                  std::memcpy(&actualValue, resultPtr, sizeof(actualValue));
-                  if (isLogDetails) {
-                    std::cout << std::to_string(actualValue) << " expected: " << expectedValue << "\n";
-                  }
-                  if (expectedValue != std::to_string(actualValue)) {
-                    throw std::runtime_error("Wrong i64 return value");
-                  }
-                } else if (expectedType == "f32") {
-                  float actualValue = 0U;
-                  std::memcpy(&actualValue, resultPtr, sizeof(actualValue));
-                  if (isLogDetails) {
-                    std::cout << std::to_string(actualValue) << " expected: " << expectedValue << "\n";
-                  }
-                  if (expectedValue != std::to_string(actualValue)) {
-                    throw std::runtime_error("Wrong f32 return value");
-                  }
-                } else if (expectedType == "f64") {
-                  double actualValue = 0U;
-                  std::memcpy(&actualValue, resultPtr, sizeof(actualValue));
-                  if (isLogDetails) {
-                    std::cout << std::to_string(actualValue) << " expected: " << expectedValue << "\n";
-                  }
-                  if (expectedValue != std::to_string(actualValue)) {
-                    throw std::runtime_error("Wrong f64 return value");
-                  }
-                } else {
-                  assert(false && "Unreachable");
-                }
-                resultPtr += 8;
-              }
-            }
-          } else {
-            wasmModule.callRawExportedFunctionByName(funcNameSpan, stackTop, nullptr, nullptr);
-          }
-          if (isLogDetails) {
-            std::cout << line << "\n";
-          }
-          functionsExecuted++;
-        } else {
-          if (isLogDetails) {
-            std::cout << line << "\n";
-          }
-          throw std::runtime_error("Fail");
+      std::vector<uint8_t> results(exportCall.resultTypes.size() * 8U);
+      bool exportTrapped = false;
+      record(FuzzTools::ImportFunction::ExportCall, {{FuzzTools::ValueType::I32, exportCall.ordinal}});
+      try {
+        vb::Span<char const> const exportName{exportCall.name.data(), exportCall.name.size()};
+        wasmModule.callRawExportedFunctionByName(exportName, stackTop, nullptr, results.empty() ? nullptr : results.data());
+      } catch (vb::TrapException const &trapException) {
+        if (trapException.getTrapCode() == vb::TrapCode::STACKFENCEBREACHED) {
+          throw;
         }
+        exportTrapped = true;
+        record(FuzzTools::ImportFunction::ExportTrap, {{FuzzTools::ValueType::I32, exportCall.ordinal}});
+      }
 
-        if (deferredLines.size() != 0) {
-          std::cout << "Non-consumed lines in buffer. Exiting.\n";
-          executionFailed();
+      if (!exportTrapped) {
+        for (size_t i = 0; i < exportCall.resultTypes.size(); ++i) {
+          uint8_t const *const resultSlot = results.data() + i * 8U;
+          switch (exportCall.resultTypes[i]) {
+          case FuzzTools::ValueType::I32:
+          case FuzzTools::ValueType::F32: {
+            uint32_t bits = 0U;
+            std::memcpy(&bits, resultSlot, sizeof(bits));
+            actualValues.push_back({exportCall.resultTypes[i], bits});
+            break;
+          }
+          case FuzzTools::ValueType::I64:
+          case FuzzTools::ValueType::F64: {
+            uint64_t bits = 0U;
+            std::memcpy(&bits, resultSlot, sizeof(bits));
+            actualValues.push_back({exportCall.resultTypes[i], bits});
+            break;
+          }
+          default:
+            assert(false && "Unreachable");
+            break;
+          }
         }
       }
+      if (isLogDetails) {
+        std::cout << "Export call" << (exportTrapped ? " trapped\n" : " executed\n");
+      }
+      functionsExecuted++;
     }
-    if (!hasReferenceLine && !next && !deferredLines.empty()) {
-      std::cout << "Non-consumed lines in buffer. Exiting.\n";
-      executionFailed();
+
+    if (!next) {
+      if (!recordsMatch(actualRecords, fuzzData.referenceOutput.records)) {
+        std::cout << "Ordered record trace mismatch.\n";
+        executionFailed();
+      }
+      std::vector<FuzzTools::ReferenceValue> const &expectedValues = fuzzData.referenceOutput.values;
+      if (actualValues.size() != expectedValues.size()) {
+        std::cout << "Raw result count mismatch: actual " << actualValues.size() << ", expected " << expectedValues.size() << "\n";
+        executionFailed();
+      } else {
+        for (size_t i = 0; i < actualValues.size(); ++i) {
+          if (!referenceValuesMatch(actualValues[i], expectedValues[i])) {
+            std::cout << "Raw result mismatch at index " << i << ": actual type " << static_cast<unsigned>(actualValues[i].type) << " bits 0x"
+                      << std::hex << actualValues[i].bits << ", expected type " << static_cast<unsigned>(expectedValues[i].type) << " bits 0x"
+                      << expectedValues[i].bits << std::dec << "\n";
+            executionFailed();
+            break;
+          }
+        }
+      }
     }
   } catch (vb::ImplementationLimitationException const &implementationLimitationException) {
     // skip due to implement limitation
@@ -456,7 +414,6 @@ void fuzz() {
     std::cout << "WARN: " << e.what() << "\n";
     executionFailed();
   }
-  deferredLines.clear();
   next = false;
 
   timeTakenExecutingVB += std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now() - executionClockStart).count();

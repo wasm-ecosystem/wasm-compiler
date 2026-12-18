@@ -32,6 +32,19 @@ runs:
     - uses: actions/setup-node@v3
       with:
         node-version: 18.x
+    - name: Replace WABT library
+      shell: bash
+      run: |
+        # Temporary PIC workaround until support is included in the upstream WABT release.
+        wget --quiet --output-document=wabt/lib/libwabt.a \
+          "https://github.com/Schleifner/wabt/releases/download/1.0.42/libwabt-x86_64-linux.a"
+    - name: Build native fuzz Python binding
+      shell: bash
+      run: |
+        cmake -S fuzz/fuzz_with_debugger/python_binding -B build_fuzz_python \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DWABT_ROOT="$PWD/wabt"
+        cmake --build build_fuzz_python --parallel
     - shell: bash
       id: configure
       run: |

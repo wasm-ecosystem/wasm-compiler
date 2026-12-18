@@ -29,6 +29,7 @@
 #include <string>
 
 #include "dbg_fuzz.hpp"
+#include "fuzz/reference/FuzzTypes.hpp"
 
 #include "src/WasmModule/WasmModule.hpp"
 #include "src/core/common/BinaryModule.hpp"
@@ -66,7 +67,6 @@ constexpr bool logDetailsAndExitOnFirstError = false;
 vb::WasmModule::ReallocFunction reallocFunction{&std::realloc};
 vb::WasmModule::MallocFunction mallocFunction{&std::malloc};
 vb::WasmModule::FreeFunction freeFunction{&std::free};
-alignas(8) std::array<uint8_t, 1024U * 300U> binaryMemoryRegion{};
 
 #elif (CXX_TARGET == ISA_TRICORE)
 
@@ -122,43 +122,10 @@ vb::WasmModule::FreeFunction freeFunction{&freeDispatch};
 
 uint32_t functionsExecuted = 0;
 
-class DeferredLineCounter {
-public:
-  void push_back() noexcept {
-    deferredLinesBack++;
-  }
-  uint32_t size() noexcept {
-    return deferredLinesBack - deferredLinesFront;
-  }
-  void erase_begin() noexcept {
-    deferredLinesFront++;
-  }
-  void clear() noexcept {
-    deferredLinesBack = 0;
-    deferredLinesFront = 0;
-  }
-
-private:
-  uint32_t deferredLinesBack = 0;
-  uint32_t deferredLinesFront = 0;
-};
-
-DeferredLineCounter deferredLines;
-
-struct ExpectedData {
-  std::string type;
-  std::string value;
-};
-
-bool next = false;
-
 static void executionFailed(std::string const &message) noexcept {
   if (GDB_FUZZ_ITERATION_FAILED) {
     return;
   }
-
-  next = true;
-  deferredLines.clear();
 
   std::cout << "FAILED due to: " << message << std::endl;
 
@@ -173,229 +140,116 @@ static void executionFailed(std::string const &message) noexcept {
   //   if (logDetailsAndExitOnFirstError) { exit(0); }
 }
 
-template <typename T> static T normalizeNan(T const value) noexcept {
-  return value;
-}
-
-template <> float normalizeNan<float>(float const value) noexcept {
-  if (std::isnan(value)) {
-    uint32_t raw;
-
-    raw = vb::bit_cast<uint32_t>(value) & (~0x8000'0000U);
-
-    return vb::bit_cast<float>(raw);
+static uint32_t readPlanU32(uint8_t const *const plan, uint32_t const planLength, uint32_t &offset) {
+  if (offset > planLength || planLength - offset < sizeof(uint32_t)) {
+    throw std::runtime_error("Truncated reference plan");
   }
+  uint32_t value;
+  memcpy(&value, plan + offset, sizeof(value));
+  offset += sizeof(uint32_t);
   return value;
-}
-
-template <> double normalizeNan<double>(double const value) noexcept {
-  if (std::isnan(value)) {
-    uint64_t raw;
-
-    raw = vb::bit_cast<uint64_t>(value) & (~0x8000'0000'0000'0000LLU);
-
-    return vb::bit_cast<double>(raw);
-  }
-  return value;
-}
-
-template <typename Type> void serializeNumToOutput(Type num) noexcept {
-  static_assert(std::is_arithmetic<Type>::value, "Argument type can only be arithmetic type");
-  num = normalizeNan(num);
-  uint32_t const sizeAfterCopy = VBHELPER_GDB_FUZZ_OUTPUT_RESULT_LENGTH + static_cast<uint32_t>(sizeof(Type));
-
-  assert(sizeAfterCopy <= fuzzHelperBufferSize);
-
-  static_cast<void>(
-      memcpy(vb::pAddI(&VBHELPER_GDB_FUZZ_OUTPUT_RESULT[0], VBHELPER_GDB_FUZZ_OUTPUT_RESULT_LENGTH), &num, static_cast<size_t>(sizeof(Type))));
-
-  VBHELPER_GDB_FUZZ_OUTPUT_RESULT_LENGTH = sizeAfterCopy;
-}
-
-template <typename Type> void logHelper(Type const value, char const *const formatStr) noexcept {
-  if (deferredLines.size() == 0) {
-    std::stringstream ss;
-    ss << "No log expected, log called with format str" << formatStr << "value: " << value << std::endl;
-
-    executionFailed(ss.str());
-  } else {
-    serializeNumToOutput(value);
-    deferredLines.erase_begin();
-  }
 }
 
 namespace FuzzingSupport {
+// Successful runs use the message buffer for the trace; failures overwrite it with the error message.
+void record(FuzzTools::ImportFunction function, uint64_t const bits = 0U) noexcept {
+  if (VBHELPER_GDB_FUZZ_ITERATION_SKIPPED) {
+    return;
+  }
+  // The function tag determines the signature; two i32 arguments share the payload.
+  struct {
+    uint32_t function;
+    uint32_t low;
+    uint32_t high;
+  } const data{static_cast<uint32_t>(function), static_cast<uint32_t>(bits), static_cast<uint32_t>(bits >> 32U)};
+  static_assert(sizeof(data) == 12U, "Unexpected trace record padding");
+  constexpr uint32_t recordSize = sizeof(data);
+  uint32_t const length = VBHELPER_GDB_FUZZ_OUTPUT_TRACE_LENGTH;
+  if (length > fuzzHelperBufferSize - recordSize) {
+    VBHELPER_GDB_FUZZ_ITERATION_SKIPPED = true;
+    return;
+  }
+  memcpy(VBHELPER_GDB_FUZZ_OUTPUT_MESSAGE + length, &data, sizeof(data));
+  VBHELPER_GDB_FUZZ_OUTPUT_TRACE_LENGTH = length + recordSize;
+}
 void logI32(uint32_t const value, void *const ctx) noexcept {
   static_cast<void>(ctx);
-  logHelper(value, "called host fuzzing-support.log-i32(i32:%.*s) =>");
+  record(FuzzTools::ImportFunction::LogI32, value);
 }
 void logI64(uint64_t const value, void *const ctx) noexcept {
   static_cast<void>(ctx);
-  logHelper(value, "called host fuzzing-support.log-i64(i64:%.*s) =>");
+  record(FuzzTools::ImportFunction::LogI64, value);
 }
 void logF32(float const value, void *const ctx) noexcept {
   static_cast<void>(ctx);
-  logHelper(value, "called host fuzzing-support.log-f32(f32:%.*s) =>");
+  record(FuzzTools::ImportFunction::LogF32, vb::bit_cast<uint32_t>(value));
 }
 void logF64(double const value, void *const ctx) noexcept {
   static_cast<void>(ctx);
-  logHelper(value, "called host fuzzing-support.log-f64(f64:%.*s) =>");
+  record(FuzzTools::ImportFunction::LogF64, vb::bit_cast<uint64_t>(value));
 }
 
 void callExport(uint32_t param1, uint32_t flags, void *const ctx) {
   static_cast<void>(ctx);
-  if (deferredLines.size() == 0) {
-    executionFailed("No log expected, but called host fuzzing-support.call-export(i32:" + std::to_string(param1) + ", i32:" + std::to_string(flags) +
-                    ") =>");
-  } else {
-    serializeNumToOutput(param1);
-    serializeNumToOutput(flags);
-    deferredLines.erase_begin();
-  }
+  record(FuzzTools::ImportFunction::CallExport, (static_cast<uint64_t>(flags) << 32U) | param1);
 }
 
 uint32_t sleep(uint32_t param1, uint32_t param2, void *const ctx) {
   static_cast<void>(ctx);
-  if (deferredLines.size() == 0) {
-    executionFailed("No log expected, but called host fuzzing-support.sleep(i32:" + std::to_string(param1) + ", i32:" + std::to_string(param2) +
-                    ") => i32:0");
-  } else {
-    serializeNumToOutput(param1);
-    serializeNumToOutput(param2);
-    serializeNumToOutput(static_cast<uint32_t>(0U));
-    deferredLines.erase_begin();
-  }
+  record(FuzzTools::ImportFunction::Sleep, (static_cast<uint64_t>(param2) << 32U) | param1);
   return 0;
 }
 
 uint32_t callExportCatch(uint32_t param1, void *const ctx) {
   static_cast<void>(ctx);
-  if (deferredLines.size() == 0) {
-    executionFailed("No log expected, but called host fuzzing-support.call-export-catch(i32:" + std::to_string(param1) + ") => i32:0");
-  } else {
-    serializeNumToOutput(param1);
-    serializeNumToOutput(static_cast<uint32_t>(0U));
-    deferredLines.erase_begin();
-  }
+  record(FuzzTools::ImportFunction::CallExportCatch, param1);
   return 0;
 }
 } // namespace FuzzingSupport
 
-static void handleLine(char const *const lineStart, uint32_t const lineLength, uint8_t const *const stackTop, vb::WasmModule &wasmModule) {
-  if (strncmp(lineStart, "called host", 11U) == 0) {
-    deferredLines.push_back();
-  } else {
-    // hashMemory() => i32:3184230149
-    char const *const funcNameEnd = vb::pCast<char const *>(memchr(lineStart, '(', lineLength));
-    char const *const arrowEnd = vb::pCast<char const *>(memchr(lineStart, '>', lineLength));
-    if ((funcNameEnd == nullptr) || (funcNameEnd == lineStart) || (arrowEnd == nullptr) || (arrowEnd <= funcNameEnd) || (*(arrowEnd - 1) != '=')) {
-      throw std::runtime_error("Invalid reference output line");
-    }
-    size_t const funcNameLength = static_cast<size_t>(funcNameEnd - lineStart);
-    char const *const arrowPos = arrowEnd - 1;
-    vb::Span<char const> const functionName{vb::Span<char const>(lineStart, static_cast<size_t>(funcNameLength))};
-    if (arrowPos != nullptr) {
-      size_t const arrowOffset = static_cast<size_t>(arrowPos - lineStart);
-      if (lineLength >= arrowOffset + 5) {
-        // Has return values or error
-        char const *const returnTypeStart = arrowPos + 3;
-        if (strncmp(returnTypeStart, "err", 3U) == 0) {
-          try {
-            vb::Span<char const> const functionSignature{wasmModule.getFunctionSignatureByName(functionName)};
-            size_t const numReturnValues{functionSignature.size() - 2};
-            std::vector<uint8_t> results(numReturnValues * 8);
-            wasmModule.callRawExportedFunctionByName(functionName, stackTop, nullptr, results.data());
-            std::stringstream ss;
-            ss << "Trap expected, but did not occur. Exiting.\n";
-            executionFailed(ss.str());
-          } catch (vb::TrapException &trapException) { // SUCCESS
-            static_cast<void>(trapException);
-          }
-        } else {
-          std::vector<ExpectedData> expectedReturnValues;
-          char const *const returnValuesPtr = arrowPos + 2;
-          size_t const returnValuesLength = lineLength - arrowOffset - 2;
-          std::string const returnValues(returnValuesPtr, returnValuesLength);
-          std::istringstream returnValuesStream(returnValues);
-          for (std::string token; getline(returnValuesStream, token, ',');) {
-            std::string const type = token.substr(1, 3);
-            size_t const valueStart = token.find(':') + 1;
-            std::string const value = token.substr(valueStart, token.size() - valueStart);
-            expectedReturnValues.push_back({type, value});
-          }
-
-          std::vector<uint8_t> results(expectedReturnValues.size() * 8);
-          wasmModule.callRawExportedFunctionByName(functionName, stackTop, nullptr, results.data());
-
-          uint8_t const *resultPtr = results.data();
-          for (ExpectedData const &expected : expectedReturnValues) {
-            std::string const expectedType = expected.type;
-            std::string const expectedValue = expected.value;
-            if (expectedType == "i32") {
-              uint32_t actualValue = 0U;
-              std::memcpy(&actualValue, resultPtr, sizeof(actualValue));
-              serializeNumToOutput(actualValue);
-            } else if (expectedType == "i64") {
-              uint64_t actualValue = 0U;
-              std::memcpy(&actualValue, resultPtr, sizeof(actualValue));
-              serializeNumToOutput(actualValue);
-            } else if (expectedType == "f32") {
-              float actualValue = 0U;
-              std::memcpy(&actualValue, resultPtr, sizeof(actualValue));
-              serializeNumToOutput(actualValue);
-            } else if (expectedType == "f64") {
-              double actualValue = 0U;
-              std::memcpy(&actualValue, resultPtr, sizeof(actualValue));
-              serializeNumToOutput(actualValue);
-            } else {
-              assert(false && "Unreachable");
-            }
-            resultPtr += 8;
-          }
-        }
-
-      } else {
-        // No return values expected
-        wasmModule.callRawExportedFunctionByName(functionName, stackTop, nullptr, nullptr);
-      }
-      functionsExecuted++;
-    } else {
-      if (logDetailsAndExitOnFirstError) {
-        std::cout.write(lineStart, static_cast<std::streamsize>(lineLength));
-        std::cout << std::endl;
-      }
-      throw std::runtime_error("Fail");
-    }
-  }
-}
-
 static void resetGlobalFlagsBeforeFuzz() noexcept {
   VBHELPER_GDB_FUZZ_OUTPUT_RESULT_LENGTH = 0;
+  VBHELPER_GDB_FUZZ_OUTPUT_TRACE_LENGTH = 0;
+  VBHELPER_GDB_FUZZ_OUTPUT_MESSAGE_SIZE = 0;
+  VBHELPER_GDB_FUZZ_ITERATION_SKIPPED = false;
 }
 
 static void fuzz(uint8_t const *const stackTop) noexcept {
-  deferredLines.clear();
   int32_t const res = GDB_FUZZ_UPDATE(5);
   resetGlobalFlagsBeforeFuzz();
   static_cast<void>(res);
-  basic_memcpy(safeInput.data(), GDB_FUZZ_INPUT_BINARY, GDB_FUZZ_INPUT_BINARY_ACTUAL_LENGTH);
 
-  uint8_t const *const refOutputStart = safeInput.data();
-  uint32_t const refOutputLength = GDB_FUZZ_INPUT_REFOUTPUT_LENGTH;
-  uint8_t const *const bytecodeStart = safeInput.data() + refOutputLength;
-  uint32_t const bytecodeLength = GDB_FUZZ_INPUT_BINARY_ACTUAL_LENGTH - refOutputLength;
+  uint32_t const inputLength = GDB_FUZZ_INPUT_BINARY_ACTUAL_LENGTH;
+  uint32_t const planLength = GDB_FUZZ_INPUT_PLAN_LENGTH;
+  if (inputLength > safeInput.size() || planLength > inputLength) {
+    executionFailed("Invalid fuzz input lengths");
+    return;
+  }
+  basic_memcpy(safeInput.data(), GDB_FUZZ_INPUT_BINARY, inputLength);
+
+  uint8_t const *const referencePlan = safeInput.data();
+  uint32_t const bytecodeLength = inputLength - planLength;
+  uint8_t const *const bytecodeStart = safeInput.data() + planLength;
   vb::Span<uint8_t const> const bytecode = vb::Span<uint8_t const>(bytecodeStart, bytecodeLength);
 
-  const auto linkedSymbols = vb::make_array(
+  static const auto linkedSymbols = vb::make_array(
       DYNAMIC_LINK("fuzzing-support", "log-i32", FuzzingSupport::logI32), DYNAMIC_LINK("fuzzing-support", "log-i64", FuzzingSupport::logI64),
       DYNAMIC_LINK("fuzzing-support", "log-f32", FuzzingSupport::logF32), DYNAMIC_LINK("fuzzing-support", "log-f64", FuzzingSupport::logF64),
       DYNAMIC_LINK("fuzzing-support", "call-export", FuzzingSupport::callExport), DYNAMIC_LINK("fuzzing-support", "sleep", FuzzingSupport::sleep),
       DYNAMIC_LINK("fuzzing-support", "call-export-catch", FuzzingSupport::callExportCatch));
 
   vb::STDCompilerLogger logger{};
+  // Keep the compiled storage alive until after the runtime is destroyed.
+  vb::WasmModule::CompileResult compileResult;
   vb::WasmModule wasmModule{logger};
 
   try {
+    uint32_t planOffset = 0U;
+    uint32_t const exportCallCount = readPlanU32(referencePlan, planLength, planOffset);
+    if (exportCallCount > (planLength - planOffset) / (3U * sizeof(uint32_t))) {
+      throw std::runtime_error("Invalid export call count in reference plan");
+    }
+
     vb::Span<vb::NativeSymbol const> const dynamicLinkedSymbols{linkedSymbols.data(), linkedSymbols.size()};
     if (VBHELPER_INPUT_IS_ALREADY_COMPILED) {
       basic_memcpy(buffer, bytecode.data(), static_cast<uint32_t>(bytecode.size()));
@@ -409,51 +263,71 @@ static void fuzz(uint8_t const *const stackTop) noexcept {
 #else
       highPressure = false;
 #endif
-      vb::WasmModule::CompileResult const compileResult{wasmModule.compile(bytecode, dynamicLinkedSymbols, highPressure)};
-      assert(compileResult.getModule().size() <= binaryMemoryRegion.size() && "Compiled module size exceeds the size of the binary memory region");
-      memcpy(binaryMemoryRegion.data(), compileResult.getModule().data(), compileResult.getModule().size());
-      wasmModule.initFromCompiledBinary(vb::Span<uint8_t const>(binaryMemoryRegion.data(), compileResult.getModule().size()), dynamicLinkedSymbols,
-                                        compileResult.getDebugSymbol().span());
+      compileResult = wasmModule.compile(bytecode, dynamicLinkedSymbols, highPressure);
+      wasmModule.initFromCompiledBinary(compileResult.getModule().span(), dynamicLinkedSymbols, compileResult.getDebugSymbol().span());
     }
 
-    wasmModule.start(stackTop);
-    uint32_t startOffset = 0;
+    try {
+      wasmModule.start(stackTop);
+    } catch (vb::TrapException const &trapException) {
+      if (trapException.getTrapCode() == vb::TrapCode::STACKFENCEBREACHED) {
+        throw;
+      }
+      FuzzingSupport::record(FuzzTools::ImportFunction::StartTrap);
+      return;
+    }
+    if (VBHELPER_GDB_FUZZ_ITERATION_SKIPPED) {
+      return;
+    }
 
-    while (startOffset < refOutputLength) {
-      uint32_t lineLength = 0;
-      while (startOffset + lineLength < refOutputLength) {
-        uint8_t const currentChar = *(refOutputStart + startOffset + lineLength);
-        if (currentChar == '\n') {
-          break;
-        } else {
-          lineLength++;
+    for (uint32_t i = 0U; i < exportCallCount; ++i) {
+      uint32_t const ordinal = readPlanU32(referencePlan, planLength, planOffset);
+      uint32_t const nameLength = readPlanU32(referencePlan, planLength, planOffset);
+      if (nameLength > planLength - planOffset) {
+        throw std::runtime_error("Truncated export name in reference plan");
+      }
+      vb::Span<char const> const exportName{vb::pCast<char const *>(referencePlan + planOffset), nameLength};
+      planOffset += nameLength;
+      uint32_t const resultCount = readPlanU32(referencePlan, planLength, planOffset);
+      if (resultCount > (fuzzHelperBufferSize - VBHELPER_GDB_FUZZ_OUTPUT_RESULT_LENGTH) / sizeof(uint64_t)) {
+        VBHELPER_GDB_FUZZ_ITERATION_SKIPPED = true;
+        return;
+      }
+
+      // Raw calls write one 8-byte slot per result; Python decodes the reference type.
+      uint8_t *const results = resultCount == 0U ? nullptr : VBHELPER_GDB_FUZZ_OUTPUT_RESULT + VBHELPER_GDB_FUZZ_OUTPUT_RESULT_LENGTH;
+      FuzzingSupport::record(FuzzTools::ImportFunction::ExportCall, ordinal);
+      if (VBHELPER_GDB_FUZZ_ITERATION_SKIPPED) {
+        return;
+      }
+      try {
+        wasmModule.callRawExportedFunctionByName(exportName, stackTop, nullptr, results);
+        VBHELPER_GDB_FUZZ_OUTPUT_RESULT_LENGTH += resultCount * 8U;
+      } catch (vb::TrapException const &trapException) {
+        if (trapException.getTrapCode() == vb::TrapCode::STACKFENCEBREACHED) {
+          throw;
         }
+        FuzzingSupport::record(FuzzTools::ImportFunction::ExportTrap, ordinal);
       }
-
-      char const *const lineStart = vb::pCast<char const *>(refOutputStart + startOffset);
-
-      if (next) {
-        next = false;
-        break;
+      if (VBHELPER_GDB_FUZZ_ITERATION_SKIPPED) {
+        return;
       }
-
-      handleLine(lineStart, lineLength, stackTop, wasmModule);
-
-      startOffset += ++lineLength;
-      if (startOffset >= refOutputLength) {
-        break;
-      }
+      functionsExecuted++;
     }
-    size_t const remainingLines = deferredLines.size();
-    if (remainingLines != 0) {
-      std::stringstream ss;
-      ss << "Non-consumed lines in buffer. Exiting. Size " << remainingLines << std::endl;
-      executionFailed(ss.str());
+
+    if (planOffset != planLength) {
+      throw std::runtime_error("Trailing data in reference plan");
+    }
+  } catch (vb::ImplementationLimitationException const &) {
+    VBHELPER_GDB_FUZZ_ITERATION_SKIPPED = true;
+  } catch (vb::TrapException const &e) {
+    if (e.getTrapCode() == vb::TrapCode::STACKFENCEBREACHED) {
+      VBHELPER_GDB_FUZZ_ITERATION_SKIPPED = true;
+    } else {
+      executionFailed(e.what());
     }
   } catch (std::exception &e) {
-    std::stringstream ss;
-    ss << e.what() << "\n";
-    executionFailed(ss.str());
+    executionFailed(e.what());
   }
 }
 

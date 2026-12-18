@@ -16,6 +16,37 @@ import string
 import subprocess
 import random
 import os
+import struct
+import sys
+
+repository_root = os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+)
+binding_dir = os.getenv(
+    "VB_FUZZ_PYTHON_BINDING_DIR",
+    os.path.join(repository_root, "build_fuzz_python"),
+)
+if not os.path.isdir(binding_dir):
+    raise FileNotFoundError(
+        f"Native fuzz binding not found at {binding_dir}; build it with "
+        "`cmake -S fuzz/fuzz_with_debugger/python_binding -B build_fuzz_python`"
+    )
+if binding_dir not in sys.path:
+    sys.path.insert(0, binding_dir)
+import vb_fuzz_native
+
+ValueType = vb_fuzz_native.ValueType
+ImportFunction = vb_fuzz_native.ImportFunction
+
+
+def _encode_reference_plan(reference) -> bytes:
+    export_calls = reference["export_calls"]
+    plan = bytearray(struct.pack("<I", len(export_calls)))
+    for ordinal, export_name, result_types in export_calls:
+        plan.extend(struct.pack("<II", ordinal, len(export_name)))
+        plan.extend(export_name)
+        plan.extend(struct.pack("<I", len(result_types)))
+    return bytes(plan)
 
 
 class FuzzModuleManager:
@@ -59,26 +90,10 @@ class FuzzModuleManager:
     def generateWasmBinary(self) -> None:
         self.__generateSeedFile(self.__seed_file_name)
         if self.generateBinaryAndBackupFailedModules:
-            retCode = subprocess.call(
-                [
-                    self.__execPrefix + "wasm-opt",
-                    self.__seed_file_name,
-                    "-ttf",
-                    "--enable-multivalue",
-                    "--enable-tail-call",
-                    "--enable-bulk-memory-opt",
-                    "--denan",
-                    "-O2",
-                    "--remove-start",
-                    "-o",
-                    self.__targetWasmPath,
-                ],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-            )
-            if retCode != 0:
-                print("wasm-opt failed")
-                exit(1)
+            with open(self.__seed_file_name, "r") as file:
+                wasmBytes = vb_fuzz_native.generate_binary(file.read())
+            with open(self.__targetWasmPath, "wb") as file:
+                file.write(wasmBytes)
 
     def __generateCompiledBinaryNatively(self) -> None:
 
@@ -103,20 +118,16 @@ class FuzzModuleManager:
             return file.read()
 
     def generateReferenceOutput(self) -> bytes:
-        refOutBytes = subprocess.check_output(
-            [
-                self.__execPrefix + "wasm-interp",
-                "--run-all-exports",
-                "--dummy-import-func",
-                self.__targetWasmPath,
-            ]
-        )
-        # Normalize nan
-        self.refLast = refOutBytes.replace(b"-nan", b"nan")
-        return self.refLast
+        reference = vb_fuzz_native.generate_reference_output(self.loadWasmBinary())
+        self.referenceOutput = reference
+        self.refValues = reference["values"]
+        return _encode_reference_plan(reference)
 
-    def getRefLast(self) -> bytes:
-        return self.refLast
+    def getRefValues(self) -> list[tuple[ValueType, int]]:
+        return self.refValues
+
+    def getReferenceOutput(self):
+        return self.referenceOutput
 
     def writeStatus(self, content: str) -> None:
         print(content)
