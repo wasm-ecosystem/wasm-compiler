@@ -33,6 +33,11 @@ compileNatively = False
 
 
 class GDBFuzz(DbgFuzz, gdb.Breakpoint):
+    __BOOL_VARIABLES = {
+        "VBHELPER_GDB_FUZZ_ITERATION_FAILED",
+        "VBHELPER_GDB_FUZZ_ITERATION_SKIPPED",
+        "VBHELPER_INPUT_IS_ALREADY_COMPILED",
+    }
 
     def __init__(
         self,
@@ -51,7 +56,8 @@ class GDBFuzz(DbgFuzz, gdb.Breakpoint):
         return self.processBreakPoint()
 
     def getIntByVariableName(self, name: str) -> int:
-        return int(gdb.parse_and_eval(name))
+        valueType = "unsigned char" if name in self.__BOOL_VARIABLES else "unsigned int"
+        return int(gdb.parse_and_eval(f"*(({valueType} *)&{name})"))
 
     def getAddressByVariableName(self, name: str) -> int:
         return int(gdb.parse_and_eval(f"&{name}"))
@@ -64,10 +70,12 @@ class GDBFuzz(DbgFuzz, gdb.Breakpoint):
         return message
 
     def setVariableInt(self, variableName: str, value: int) -> None:
-        self.__setVariableByName(variableName, str(value))
+        self.__setVariableByName(f"*((unsigned int *)&{variableName})", str(value))
 
     def setVariableBool(self, variableName: str, value: bool) -> None:
-        self.__setVariableByName(variableName, "true" if value else "false")
+        self.__setVariableByName(
+            f"*((unsigned char *)&{variableName})", str(int(value))
+        )
 
     def setMemoryByAddress(self, address: int, data: bytes) -> None:
         gdb.inferiors()[0].write_memory(address, data, len(data))

@@ -48,7 +48,7 @@ runs:
     - shell: bash
       id: configure
       run: |
-        command=(cmake -B build_fuzz -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=/usr/bin/tricore-elf-gcc -DCMAKE_CXX_COMPILER=/usr/bin/tricore-elf-g++ -DVB_ENABLE_DEV_FEATURE=OFF -DENABLE_FUZZ=1 -DFUZZ_ONLY_WITH_DEBUGGER=1 ${{ inputs.cmake_flags }} -DCMAKE_CXX_FLAGS="${{ inputs.cpp_flags }}")
+        command=(cmake -B build_fuzz -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=/usr/bin/tricore-elf-gcc -DCMAKE_CXX_COMPILER=/usr/bin/tricore-elf-g++ -DVB_ENABLE_ASSERTIONS=ON -DVB_ENABLE_DEV_FEATURE=OFF -DENABLE_FUZZ=1 -DFUZZ_ONLY_WITH_DEBUGGER=1 ${{ inputs.cmake_flags }} -DCMAKE_CXX_FLAGS="${{ inputs.cpp_flags }}")
         printf 'configure_command=%s\n' "$(printf '%q ' "${command[@]}")" >> "$GITHUB_OUTPUT"
         "${command[@]}"
         cmake --build build_fuzz --target vb_debugger_fuzz --parallel

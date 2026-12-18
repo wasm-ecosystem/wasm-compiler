@@ -48,8 +48,13 @@ std::array<uint64_t, fuzzHelperBufferSize / 8U> largeBuffer;
 uint8_t *buffer = vb::pCast<uint8_t *>(largeBuffer.data());
 
 extern "C" {
-// Do something to avoid this function is optimized out by compiler
+// Keep this breakpoint hook out of line and observable in optimized builds.
+#if defined(__GNUC__)
+__attribute__((noinline))
+#endif
 int32_t GDB_FUZZ_UPDATE(int32_t x) noexcept {
+  static volatile uint32_t breakpointMarker{};
+  breakpointMarker = breakpointMarker + static_cast<uint32_t>(x);
   return x + 1;
 }
 }
@@ -120,7 +125,9 @@ vb::WasmModule::ReallocFunction reallocFunction{&reallocDispatch};
 vb::WasmModule::FreeFunction freeFunction{&freeDispatch};
 #endif
 
-uint32_t functionsExecuted = 0;
+extern "C" {
+volatile uint32_t functionsExecuted = 0;
+}
 
 static void executionFailed(std::string const &message) noexcept {
   if (GDB_FUZZ_ITERATION_FAILED) {
@@ -215,9 +222,8 @@ static void resetGlobalFlagsBeforeFuzz() noexcept {
 }
 
 static void fuzz(uint8_t const *const stackTop) noexcept {
-  int32_t const res = GDB_FUZZ_UPDATE(5);
+  static_cast<void>(GDB_FUZZ_UPDATE(5));
   resetGlobalFlagsBeforeFuzz();
-  static_cast<void>(res);
 
   uint32_t const inputLength = GDB_FUZZ_INPUT_BINARY_ACTUAL_LENGTH;
   uint32_t const planLength = GDB_FUZZ_INPUT_PLAN_LENGTH;

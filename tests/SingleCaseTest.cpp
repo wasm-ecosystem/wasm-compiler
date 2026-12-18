@@ -203,7 +203,7 @@ public:
   }
 
   /// @brief The type of function which can be executed by ILogger
-  using ILoggerFunc = ILogger &(*)(ILogger &logger);
+  using ILoggerFunc = ILogger &(*)(ILogger & logger);
   ///
   /// @brief Allows usage of vb::endStatement
   ///

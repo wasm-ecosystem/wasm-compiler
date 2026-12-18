@@ -44,10 +44,10 @@ void *RAIISignalHandler::handleDiv = nullptr;
 #endif
 
 #else
-struct sigaction RAIISignalHandler::saSEGVOld {};
-struct sigaction RAIISignalHandler::saSIGFPEOld {};
+struct sigaction RAIISignalHandler::saSEGVOld{};
+struct sigaction RAIISignalHandler::saSIGFPEOld{};
 #ifdef __APPLE__
-struct sigaction RAIISignalHandler::saSIGBUSOld {};
+struct sigaction RAIISignalHandler::saSIGBUSOld{};
 #endif
 #endif
 
@@ -84,7 +84,7 @@ void RAIISignalHandler::setSignalHandler(SignalHandler const memorySignalHandler
 #endif
 #else
 #if !LINEAR_MEMORY_BOUNDS_CHECKS || !ACTIVE_STACK_OVERFLOW_CHECK
-  struct sigaction sa {};
+  struct sigaction sa{};
   sa.sa_sigaction = pCast<void (*)(int32_t, siginfo_t *, void *)>(memorySignalHandler);
   constexpr uint32_t sa_flags_basic{static_cast<uint32_t>(SA_SIGINFO) | static_cast<uint32_t>(SA_NODEFER)};
 #if ACTIVE_STACK_OVERFLOW_CHECK
@@ -95,13 +95,13 @@ void RAIISignalHandler::setSignalHandler(SignalHandler const memorySignalHandler
 #endif
   int32_t error{sigfillset(&sa.sa_mask)};
   checkSysCallReturn("RAIISignalHandler::sigfillset", error);
-  struct sigaction oldSEGV {};
+  struct sigaction oldSEGV{};
   error = sigaction(SIGSEGV, &sa, &oldSEGV);
   checkSysCallReturn("RAIISignalHandler::sigaction SIGSEGV", error);
 #endif
 
 #if !ACTIVE_DIV_CHECK
-  struct sigaction oldFPE {};
+  struct sigaction oldFPE{};
   sa.sa_sigaction = pCast<void (*)(int32_t, siginfo_t *, void *)>(divSignalHandler);
   error = sigaction(SIGFPE, &sa, &oldFPE);
   checkSysCallReturn("RAIISignalHandler::sigaction SIGFPE", error);
@@ -121,7 +121,7 @@ void RAIISignalHandler::setSignalHandler(SignalHandler const memorySignalHandler
 
 #ifdef __APPLE__
 #if !LINEAR_MEMORY_BOUNDS_CHECKS || !ACTIVE_STACK_OVERFLOW_CHECK
-  struct sigaction oldSIGBUS {};
+  struct sigaction oldSIGBUS{};
   sa.sa_sigaction = pCast<void (*)(int32_t, siginfo_t *, void *)>(memorySignalHandler);
   int32_t const errorMac{sigaction(SIGBUS, &sa, &oldSIGBUS)};
   checkSysCallReturn("RAIISignalHandler::sigaction SIGBUS", errorMac);

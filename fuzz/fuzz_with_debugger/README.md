@@ -4,7 +4,7 @@ On some embedded system, binaryen is not portable to target machine. To solve th
 
 ## Build fuzz
 
-The debugger need to read and write memory according to debug symbol. So that the fuzz must be built in debug mode
+The QEMU/GDB flow uses ELF symbols to set breakpoints and access globals; it does not require DWARF debug information. Keep the executable unstripped so its symbol table is available, and build it in Release mode for fuzzing.
 
 ### Build with tasking
 
@@ -13,11 +13,11 @@ cmake -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_TOOLCHAIN_FILE:FILEPATH=../cmake
 cmake --build build_tasking --parallel
 ```
 
-### Build with gcc
+### Build with GCC for QEMU/GDB
 
 ```bash
 mkdir build_tricore_gcc
-cmake -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=$TRICORE_GCC_PATH/tricore-elf-gcc -DCMAKE_CXX_COMPILER=$TRICORE_GCC_PATH/tricore-elf-g++ -DENABLE_FUZZ=1 -DFUZZ_ONLY_WITH_DEBUGGER=1 -B build_tricore_gcc .
+cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=$TRICORE_GCC_PATH/tricore-elf-gcc -DCMAKE_CXX_COMPILER=$TRICORE_GCC_PATH/tricore-elf-g++ -DVB_ENABLE_ASSERTIONS=ON -DENABLE_FUZZ=1 -DFUZZ_ONLY_WITH_DEBUGGER=1 -B build_tricore_gcc .
 cmake --build build_tricore_gcc --parallel
 ```
 

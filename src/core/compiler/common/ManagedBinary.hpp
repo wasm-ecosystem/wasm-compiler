@@ -34,7 +34,7 @@ public:
   ///
   /// @brief Constructor a new ManagedBinary
   ///
-  inline ManagedBinary() VB_NOEXCEPT : ManagedBinary(ExtendableMemory(), 0U){};
+  inline ManagedBinary() VB_NOEXCEPT : ManagedBinary(ExtendableMemory(), 0U) {};
 
   ///
   /// @brief Constructor of active ManagedBinary
