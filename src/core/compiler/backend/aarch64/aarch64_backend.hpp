@@ -1033,7 +1033,7 @@ private:
   /// @param isDiv Whether the operation is a division
   /// @return StackElement that contains the result
   StackElement emitInstrsDivRem(StackElement *const arg0Ptr, StackElement *const arg1Ptr, StackElement const *const targetHint, bool const isSigned,
-                                bool const is64, bool const isDiv) const;
+                                bool const is64, bool const isDiv);
 
   ///
   /// @brief Calculate jobMem reg based on linMem reg

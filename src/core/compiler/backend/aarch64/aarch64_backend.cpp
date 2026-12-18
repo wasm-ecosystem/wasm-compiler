@@ -4723,13 +4723,12 @@ StackElement Backend::emitInstrsPopcnt(StackElement *const argPtr, StackElement 
 }
 
 StackElement Backend::emitInstrsDivRem(StackElement *const arg0Ptr, StackElement *const arg1Ptr, StackElement const *const targetHint,
-                                       bool const isSigned, bool const is64, bool const isDiv) const {
+                                       bool const isSigned, bool const is64, bool const isDiv) {
   DivRemAnalysisResult const validationResult{analyzeDivRem(arg0Ptr, arg1Ptr)};
   RegAllocTracker regAllocTracker{};
   regAllocTracker.futureLifts = mask(arg1Ptr);
   REG const arg0Reg{common_.liftToRegInPlaceProt(*arg0Ptr, false, regAllocTracker).reg};
   REG const arg1Reg{common_.liftToRegInPlaceProt(*arg1Ptr, false, regAllocTracker).reg};
-  RegElement const helperRegElem{common_.reqScratchRegProt(is64 ? MachineType::I64 : MachineType::I32, targetHint, regAllocTracker, false)};
 
   if (!validationResult.mustNotBeDivZero) {
     // Note:
@@ -4746,19 +4745,16 @@ StackElement Backend::emitInstrsDivRem(StackElement *const arg0Ptr, StackElement
     as_.cTRAP(TrapCode::DIV_OVERFLOW, CC::EQ);
   }
 
-  REG const helperReg{helperRegElem.reg};
-  if (isSigned) {
-    as_.INSTR(is64 ? SDIV_xD_xN_xM : SDIV_wD_wN_wM).setD(helperReg).setN(arg0Reg).setM(arg1Reg)();
-  } else {
-    as_.INSTR(is64 ? UDIV_xD_xN_xM : UDIV_wD_wN_wM).setD(helperReg).setN(arg0Reg).setM(arg1Reg)();
+  AbstrInstr const division{isSigned ? (is64 ? SDIV_xD_xN_xM : SDIV_wD_wN_wM) : (is64 ? UDIV_xD_xN_xM : UDIV_wD_wN_wM)};
+  if (isDiv) {
+    return emitInstruction(make_array(division), arg0Ptr, arg1Ptr, targetHint, RegMask::none(), false).element;
   }
 
-  if (!isDiv) {
-    // Wrapping arithmetic gives zero for signed INT_MIN % -1.
-    as_.INSTR(is64 ? MSUB_xD_xN_xM_xA_t : MSUB_wD_wN_wM_wA_t).setD(helperReg).setN(arg1Reg).setM(helperReg).setA(arg0Reg)();
-  }
-
-  return helperRegElem.elem;
+  // MSUB still needs both inputs. Its wrapping arithmetic also gives zero for signed INT_MIN % -1.
+  RegElement const result{common_.reqScratchRegProt(is64 ? MachineType::I64 : MachineType::I32, targetHint, regAllocTracker, false)};
+  as_.INSTR(division).setD(result.reg).setN(arg0Reg).setM(arg1Reg)();
+  as_.INSTR(is64 ? MSUB_xD_xN_xM_xA_t : MSUB_wD_wN_wM_wA_t).setD(result.reg).setN(arg1Reg).setM(result.reg).setA(arg0Reg)();
+  return result.elem;
 }
 
 void Backend::setupJobMemRegFromLinMemReg() const {
