@@ -241,50 +241,6 @@ void Common::spillStorageFromStack(VariableStorage const &storageToOverwrite, St
   }
 }
 
-void Common::loadReturnValues(Stack::iterator const returnValuesBase, uint32_t const numReturnValues, StackElement const *const targetBlockElem,
-                              bool const presFlags) const {
-  static_cast<void>(numReturnValues);
-  NBackend::RegStackTracker tracker{};
-  Stack::iterator currentIt{returnValuesBase};
-  uint32_t const stackFramePosition{(targetBlockElem == nullptr) ? 0U : targetBlockElem->data.blockInfo.blockResultsStackOffset};
-  RegMask returnValueRegMask{};
-  // coverity[autosar_cpp14_a8_5_2_violation]
-  auto visitor = [this, stackFramePosition, presFlags, &returnValueRegMask, &tracker, &currentIt](MachineType const machineType) {
-    StackElement targetElem{};
-    TReg const targetReg{compiler_.backend_.getREGForReturnValue(machineType, tracker)};
-    if (targetReg != TReg::NONE) {
-      targetElem = StackElement::scratchReg(targetReg, MachineTypeUtil::toStackTypeFlag(machineType));
-      compiler_.backend_.spillFromStack(targetElem, returnValueRegMask, false, presFlags, currentIt, currentIt.next());
-      returnValueRegMask.mask(compiler_.backend_.mask(targetReg, MachineTypeUtil::is64(machineType)));
-    } else {
-      uint32_t const targetStackFramePosition{stackFramePosition - TBackend::offsetInStackReturnValues(tracker, machineType)};
-      targetElem = StackElement::tempResult(machineType, VariableStorage::stackMemory(machineType, targetStackFramePosition),
-                                            compiler_.moduleInfo_.getStackMemoryReferencePosition());
-    }
-    VariableStorage const srcStorage{compiler_.moduleInfo_.getStorage(*currentIt)};
-    VariableStorage const dstStorage{compiler_.moduleInfo_.getStorage(targetElem)};
-    compiler_.backend_.emitMoveImpl(dstStorage, srcStorage, false, presFlags);
-    ++currentIt;
-  };
-
-  if (targetBlockElem == nullptr) {
-    // branch to function end
-    uint32_t const sigIndex{compiler_.moduleInfo_.getFuncDef(compiler_.moduleInfo_.fnc.index).sigIndex};
-    // coverity[autosar_cpp14_a5_1_4_violation]
-    compiler_.moduleInfo_.iterateResultsForSignature(sigIndex, FunctionRef<void(MachineType)>(visitor));
-  } else {
-    uint32_t const sigIndex{targetBlockElem->data.blockInfo.sigIndex};
-    if (targetBlockElem->type == StackType::LOOP) {
-      // branch to loop
-      // coverity[autosar_cpp14_a5_1_4_violation]
-      compiler_.moduleInfo_.iterateParamsForSignature(sigIndex, FunctionRef<void(MachineType)>(visitor));
-    } else {
-      // coverity[autosar_cpp14_a5_1_4_violation]
-      compiler_.moduleInfo_.iterateResultsForSignature(sigIndex, FunctionRef<void(MachineType)>(visitor));
-    }
-  }
-}
-
 void Common::popReturnValueElems(Stack::iterator const returnValuesBase, uint32_t const numReturnValues) const VB_NOEXCEPT {
   Stack::iterator currentIt{returnValuesBase};
   for (uint32_t i{0U}; i < numReturnValues; i++) {

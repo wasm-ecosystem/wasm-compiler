@@ -337,17 +337,6 @@ public:
   void condenseSideEffectInstructionBlewValentBlock(uint32_t const count);
 
   ///
-  /// @brief For multiple condensed return values, load it in the proper return value location
-  ///
-  /// @param returnValuesBase Iterator to the start (bottommost element) of the condensed valent block that should be loaded
-  /// @param numReturnValues number of return values
-  /// @param targetBlockElem Optional pointer (can be nullptr) to a StackElement representing a structural block, nullptr means a function
-  /// @param presFlags Whether to forcefully preserve CPU flags (e.g. for usage between a comparison and a conditional branch)
-  ///
-  void loadReturnValues(Stack::iterator const returnValuesBase, uint32_t const numReturnValues, StackElement const *const targetBlockElem = nullptr,
-                        bool const presFlags = false) const;
-
-  ///
   /// @brief Pop return value elements of the stack, and remove the reference
   ///
   /// @param returnValuesBase Pointer to the start (bottommost element) of the condensed valent block that should be removed

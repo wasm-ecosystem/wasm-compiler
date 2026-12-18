@@ -33,3 +33,29 @@
 )
 
 (assert_return (invoke "func")  (i64.const 0x1000) (i64.const 0x2000))
+
+(module
+
+
+  (func (result i64 f32 i32 f64 f64)
+    
+      
+        block (result i64 f32 i32 f64 f64)  ;; label = @3
+          
+          i64.const 9
+          f32.const 1
+          i32.const -2
+          f64.const 2
+          f64.const 3
+         
+          i32.const 2103641409
+          br_table 0 (;@3;)
+        
+      end
+      return
+    
+
+    )
+ 
+  (export "func" (func 0)))
+(assert_return (invoke "func") (i64.const 9) (f32.const 1) (i32.const -2) (f64.const 2) (f64.const 3))

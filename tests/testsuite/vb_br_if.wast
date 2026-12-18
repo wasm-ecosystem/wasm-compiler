@@ -146,3 +146,55 @@
 (assert_return (invoke "loop-false-value") (i32.const 20))
 (assert_return (invoke "nested-true-value") (i32.const 21))
 (assert_return (invoke "nested-false-value") (i32.const 26))
+
+(module
+  (func (export "loop") (param $repeat i32) (result i32)
+    ;; The third loop parameter uses a stack slot after two register parameters.
+    i32.const 0
+    i32.const 0
+    i32.const 7
+    loop $again (param i32 i32 i32) (result i32)
+      ;; Preparing (0, 0, 9) must preserve (0, 0, 7) when br_if is not taken.
+      i32.const 0
+      i32.const 0
+      i32.const 9
+      local.get $repeat
+      i32.const 0
+      local.set $repeat
+      br_if $again
+      drop
+      drop
+      drop
+      i32.add
+      i32.add
+    end
+  )
+  (func (export "nested") (param $repeat i32) (result i32)
+    i32.const 0
+    i32.const 0
+    i32.const 7
+    loop $again (param i32 i32 i32) (result i32)
+      ;; Old parameters remain live below the inner block's operand-stack frame.
+      block
+        i32.const 0
+        i32.const 0
+        i32.const 9
+        local.get $repeat
+        i32.const 0
+        local.set $repeat
+        br_if $again
+        drop
+        drop
+        drop
+      end
+      i32.add
+      i32.add
+    end
+  )
+)
+
+;; A false condition must leave the old third parameter equal to 7.
+(assert_return (invoke "loop" (i32.const 0)) (i32.const 7))
+;; A true condition takes one backedge and replaces the third parameter with 9.
+(assert_return (invoke "loop" (i32.const 1)) (i32.const 9))
+(assert_return (invoke "nested" (i32.const 0)) (i32.const 7))

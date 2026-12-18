@@ -119,9 +119,6 @@ b9 07 00 00 00  mov  ecx, 7
 33 d2  xor  edx, edx
 f7 f1  div  ecx
 85 d2  test  edx, edx
-8b 44 24 70  mov  eax, dword ptr [rsp + 0x70]
-48 8b 4c 24 68  mov  rcx, qword ptr [rsp + 0x68]
-48 c7 44 24 78 57 00 00 00  mov  qword ptr [rsp + 0x78], 0x57
 f2 0f 11 a4 24 d0 00 00 00  movsd  qword ptr [rsp + 0xd0], xmm4
 89 ac 24 c8 00 00 00  mov  dword ptr [rsp + 0xc8], ebp
 89 bc 24 c0 00 00 00  mov  dword ptr [rsp + 0xc0], edi
@@ -133,7 +130,11 @@ f2 0f 11 a4 24 d0 00 00 00  movsd  qword ptr [rsp + 0xd0], xmm4
 44 89 ac 24 90 00 00 00  mov  dword ptr [rsp + 0x90], r13d
 44 89 b4 24 88 00 00 00  mov  dword ptr [rsp + 0x88], r14d
 44 89 bc 24 80 00 00 00  mov  dword ptr [rsp + 0x80], r15d
-0f 85 12 00 00 00  jne  0x330
+74 17  je  0x31f
+8b 44 24 70  mov  eax, dword ptr [rsp + 0x70]
+48 8b 4c 24 68  mov  rcx, qword ptr [rsp + 0x68]
+48 c7 44 24 78 57 00 00 00  mov  qword ptr [rsp + 0x78], 0x57
+e9 12 00 00 00  jmp  0x331
 8b 44 24 70  mov  eax, dword ptr [rsp + 0x70]
 48 8b 4c 24 68  mov  rcx, qword ptr [rsp + 0x68]
 48 c7 44 24 78 57 00 00 00  mov  qword ptr [rsp + 0x78], 0x57
@@ -141,7 +142,6 @@ f2 44 0f 10 7c 24 78  movsd  xmm15, qword ptr [rsp + 0x78]
 f2 44 0f 11 bc 24 30 01 00 00  movsd  qword ptr [rsp + 0x130], xmm15
 48 8d a4 24 28 01 00 00  lea  rsp, [rsp + 0x128]
 c3  ret  
-00 00  add  byte ptr [rax], al
 9c 01 00 00  Size of the function body: 412
 
 Initial Linear Memory Data

@@ -1229,7 +1229,7 @@ void Backend::execReturnCall(uint32_t const fncIndex) {
     if (numReturnValues > 0U) {
       // No need to condense return values
       Stack::iterator const returnValuesBase{common_.skipValentBlock(numReturnValues)};
-      common_.loadReturnValues(returnValuesBase, numReturnValues);
+      loadReturnValues(returnValuesBase, numReturnValues);
       common_.popReturnValueElems(returnValuesBase, numReturnValues);
     }
     emitReturnAndUnwindStack(true);
@@ -1447,7 +1447,7 @@ void Backend::execReturnCallIndirect(uint32_t const sigIndex, uint32_t const tab
     uint32_t const numReturnValues{moduleInfo_.getNumReturnValuesForSignature(callerSigIndex)};
     if (numReturnValues > 0U) {
       Stack::iterator const returnValuesBase{common_.skipValentBlock(numReturnValues)};
-      common_.loadReturnValues(returnValuesBase, numReturnValues);
+      loadReturnValues(returnValuesBase, numReturnValues);
       common_.popReturnValueElems(returnValuesBase, numReturnValues);
     }
     emitReturnAndUnwindStack(true);
@@ -2212,7 +2212,7 @@ void Backend::executeTableBranch(uint32_t const numBranchTargets, FunctionRef<St
     writeToPtr<uint32_t>(output_.posToPtr(patchPos), offsetFromTableStart);
     Stack::iterator const blockRef{(i == 0U) ? firstBlockRef : getNextTableBranchDepthLambda()};
     if (numReturnValues > 0U) {
-      common_.loadReturnValues(returnValuesBase, numReturnValues, blockRef.raw(), true);
+      loadReturnValues(returnValuesBase, numReturnValues, blockRef.raw(), true);
     }
     emitBranch(blockRef.raw(), BC::UNCONDITIONAL);
   }
@@ -5301,7 +5301,7 @@ bool Backend::emitComparison(OPCode const opcode, StackElement const *const arg0
   return false; // Never reversed on TriCore
 }
 
-void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCond, bool const isNegative) {
+void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCond, bool const isNegative, FunctionRef<void()> const &onTaken) {
   assert(((moduleInfo_.lastBC == branchCond) || (moduleInfo_.lastBC == negateBC(branchCond)) || (branchCond == BC::UNCONDITIONAL)) &&
          "BranchCondition not matching");
   // coverity[autosar_cpp14_a8_5_2_violation]
@@ -5325,7 +5325,7 @@ void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCon
     // For a conditional loop back-edge in the same stack frame, use one disp15sx2 branch when its
     // backward distance is aligned and in range. Otherwise, the fallback below emits a conditional
     // branch around a long jump, using two branch instructions.
-    if (((branchCond != BC::UNCONDITIONAL) && (targetBlockElem->type == StackType::LOOP)) &&
+    if ((((!onTaken.notNull()) && (branchCond != BC::UNCONDITIONAL)) && (targetBlockElem->type == StackType::LOOP)) &&
         (targetBlockElem->data.blockInfo.entryStackFrameSize == moduleInfo_.fnc.stackFrameSize)) {
       uint32_t const loopStart{targetBlockElem->data.blockInfo.binaryPosition.loopStartOffset};
       size_t const loopStartPos{static_cast<size_t>(loopStart)};
@@ -5342,12 +5342,18 @@ void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCon
     }
 
     if (branchCond == BC::UNCONDITIONAL) {
+      if (onTaken.notNull()) {
+        onTaken();
+      }
       as_.setStackFrameSize(targetBlockElem->data.blockInfo.entryStackFrameSize, true);
       RelPatchObj const branchObj{as_.INSTR(J_disp24sx2).prepJmp()};
 
       linkBranchToBlock(branchObj, targetBlockElem);
     } else {
       RelPatchObj const conditionRelPatchObj{as_.INSTR(negEffJmpInstr).setAa(WasmABI::REGS::cmpRes).prepJmp()};
+      if (onTaken.notNull()) {
+        onTaken();
+      }
       as_.setStackFrameSize(targetBlockElem->data.blockInfo.entryStackFrameSize, true);
       RelPatchObj const branchObj{as_.INSTR(J_disp24sx2).prepJmp()};
       conditionRelPatchObj.linkToHere();
@@ -5357,10 +5363,16 @@ void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCon
   } else {
     // Targeting the function
     if (branchCond == BC::UNCONDITIONAL) {
+      if (onTaken.notNull()) {
+        onTaken();
+      }
       emitReturnAndUnwindStack(true);
     } else {
       // Negated condition -> jump over
       RelPatchObj const relPatchObj{as_.INSTR(negEffJmpInstr).setAa(WasmABI::REGS::cmpRes).prepJmp()};
+      if (onTaken.notNull()) {
+        onTaken();
+      }
       emitReturnAndUnwindStack(true);
       relPatchObj.linkToHere();
     }
@@ -5640,6 +5652,97 @@ bool Backend::stackElementConflictsWithParamReg(StackElement const &element, REG
 
   VariableStorage const storage{moduleInfo_.getStorage(element)};
   return storageOverlaps(storage, VariableStorage::reg(machineType, paramReg));
+}
+
+void Backend::loadReturnValues(Stack::iterator const returnValuesBase, uint32_t const numReturnValues, StackElement const *const targetBlockElem,
+                               bool const presFlags) const {
+  if (numReturnValues == 0U) {
+    return;
+  }
+  ParallelMoveResolver moveResolver{compiler_.getCompilerMemoryAllocFnc(), compiler_.getCompilerMemoryFreeFnc(), compiler_.getCompilerMemoryCtx(),
+                                    numReturnValues * 2U};
+  collectReturnMoves(moveResolver, returnValuesBase, targetBlockElem);
+  emitReturnMoves(moveResolver, presFlags);
+}
+
+void Backend::emitBranchWithReturnValues(StackElement *const targetBlockElem, BC const branchCondition, Stack::iterator const returnValuesBase,
+                                         uint32_t const numReturnValues) {
+  if (numReturnValues == 0U) {
+    emitBranch(targetBlockElem, branchCondition);
+    return;
+  }
+  ParallelMoveResolver moveResolver{compiler_.getCompilerMemoryAllocFnc(), compiler_.getCompilerMemoryFreeFnc(), compiler_.getCompilerMemoryCtx(),
+                                    numReturnValues * 2U};
+  collectReturnMoves(moveResolver, returnValuesBase, targetBlockElem);
+  if (moveResolver.getRecordsCount() == 0U) {
+    emitBranch(targetBlockElem, branchCondition);
+  } else {
+    // coverity[autosar_cpp14_a8_5_2_violation]
+    auto const onTaken = [this, &moveResolver]() {
+      emitReturnMoves(moveResolver, false);
+    };
+    emitBranch(targetBlockElem, branchCondition, false, FunctionRef<void()>(onTaken));
+  }
+}
+
+void Backend::collectReturnMoves(ParallelMoveResolver &moveResolver, Stack::iterator const returnValuesBase,
+                                 StackElement const *const targetBlockElem) const {
+  RegStackTracker iterTracker{};
+  Stack::iterator currentResult{returnValuesBase};
+  uint32_t const stackFramePosition{(targetBlockElem == nullptr) ? 0U : targetBlockElem->data.blockInfo.blockResultsStackOffset};
+  // coverity[autosar_cpp14_a8_5_2_violation]
+  auto visitor = [this, stackFramePosition, &moveResolver, &iterTracker, &currentResult](MachineType const machineType) VB_NOEXCEPT {
+    TReg const targetReg{getREGForReturnValue(machineType, iterTracker)};
+    VariableStorage const sourceStorage{moduleInfo_.getStorage(*currentResult)};
+    VariableStorage const targetStorage{
+        (targetReg != TReg::NONE)
+            ? VariableStorage::reg(machineType, targetReg)
+            : VariableStorage::stackMemory(machineType, stackFramePosition - offsetInStackReturnValues(iterTracker, machineType))};
+    if ((targetReg != TReg::NONE) && MachineTypeUtil::is64(machineType)) {
+      moveResolver.push(targetStorage, ParallelMoveTargetType::Extend, sourceStorage);
+      VariableStorage const placeholderSource{(sourceStorage.type == StorageType::REGISTER)
+                                                  ? VariableStorage::reg(machineType, RegUtil::getOtherExtReg(sourceStorage.location.reg))
+                                                  : sourceStorage};
+      moveResolver.push(VariableStorage::reg(machineType, RegUtil::getOtherExtReg(targetReg)), ParallelMoveTargetType::Extend_Placeholder,
+                        placeholderSource);
+    } else {
+      moveResolver.push(targetStorage, sourceStorage);
+    }
+    ++currentResult;
+  };
+
+  if (targetBlockElem == nullptr) {
+    // branch to function end
+    uint32_t const sigIndex{moduleInfo_.getFuncDef(moduleInfo_.fnc.index).sigIndex};
+    // coverity[autosar_cpp14_a5_1_4_violation]
+    moduleInfo_.iterateResultsForSignature(sigIndex, FunctionRef<void(MachineType)>(visitor));
+  } else {
+    uint32_t const sigIndex{targetBlockElem->data.blockInfo.sigIndex};
+    if (targetBlockElem->type == StackType::LOOP) {
+      // branch to loop
+      // coverity[autosar_cpp14_a5_1_4_violation]
+      moduleInfo_.iterateParamsForSignature(sigIndex, FunctionRef<void(MachineType)>(visitor));
+    } else {
+      // coverity[autosar_cpp14_a5_1_4_violation]
+      moduleInfo_.iterateResultsForSignature(sigIndex, FunctionRef<void(MachineType)>(visitor));
+    }
+  }
+}
+
+void Backend::emitReturnMoves(ParallelMoveResolver &moveResolver, bool const presFlags) const {
+  // coverity[autosar_cpp14_a8_5_2_violation]
+  auto const moveEmitter = [this, presFlags](VariableStorage const &targetStorage, VariableStorage const &sourceStorage) VB_THROW {
+    emitMoveImpl(targetStorage, sourceStorage, false, presFlags);
+  };
+  // coverity[autosar_cpp14_a5_1_4_violation]
+  moveResolver.resolveLinear(ParallelMoveEmitter(moveEmitter));
+  if (moveResolver.getRecordsCount() != 0U) {
+    // coverity[autosar_cpp14_a5_1_4_violation]
+    moveResolver.resolveCycle(ParallelMoveEmitter(moveEmitter),
+                              ParallelMoveTempProvider{[&moveResolver](VariableStorage const &sourceStorage) VB_THROW -> VariableStorage {
+                                return selectDefaultParallelMoveTemp(moveResolver, sourceStorage.machineType);
+                              }});
+  }
 }
 
 VariableStorage Backend::selectDefaultParallelMoveTemp(ParallelMoveResolver const &moveResolver, MachineType const machineType) VB_NOEXCEPT {

@@ -405,7 +405,9 @@ public:
   /// @param targetBlockElem Target block element to branch to
   /// @param branchCond Condition when to branch (BC::UNCONDITIONAL for an unconditional branch)
   /// @param isNegative Whether the branchCondition should be negated before emitting the branch
-  void emitBranch(StackElement *const targetBlockElem, BC const branchCond, bool const isNegative = false);
+  /// @param onTaken Optional code emitted only on the taken edge, before unwinding its frame
+  void emitBranch(StackElement *const targetBlockElem, BC const branchCond, bool const isNegative = false,
+                  FunctionRef<void()> const &onTaken = FunctionRef<void()>(nullptr));
 
   ///
   /// @brief Emits a return instruction and properly unwinds the stack to the entry point of the function
@@ -684,7 +686,35 @@ public:
   static VariableStorage selectDefaultParallelMoveTemp(ParallelMoveResolver const &moveResolver, MachineType const machineType,
                                                        RegMask const protectedRegs) VB_NOEXCEPT;
 
+  /// @brief Copy branch values to ABI locations without changing SP or operand references.
+  /// @param returnValuesBase First condensed operand
+  /// @param numReturnValues Number of operands
+  /// @param targetBlockElem Target block, or nullptr for a function return
+  /// @param presFlags Whether emitted moves must preserve condition flags
+  void loadReturnValues(Stack::iterator const returnValuesBase, uint32_t const numReturnValues, StackElement const *const targetBlockElem = nullptr,
+                        bool const presFlags = false) const;
+
+  /// @brief Emit a conditional branch with ABI copies only when the taken edge needs them.
+  /// @param targetBlockElem Target block, or nullptr for a function return
+  /// @param branchCondition Condition for taking the branch
+  /// @param returnValuesBase First condensed operand, unused if there are no operands
+  /// @param numReturnValues Number of operands
+  void emitBranchWithReturnValues(StackElement *const targetBlockElem, BC const branchCondition, Stack::iterator const returnValuesBase,
+                                  uint32_t const numReturnValues);
+
 private:
+  /// @brief Collect ABI copies without emitting instructions or changing operand references.
+  /// @param moveResolver Resolver receiving the copies
+  /// @param returnValuesBase First condensed operand
+  /// @param targetBlockElem Target block, or nullptr for a function return
+  void collectReturnMoves(ParallelMoveResolver &moveResolver, Stack::iterator const returnValuesBase,
+                          StackElement const *const targetBlockElem) const;
+
+  /// @brief Emit the collected ABI copies.
+  /// @param moveResolver Resolver containing the copies
+  /// @param presFlags Whether emitted moves must preserve condition flags
+  void emitReturnMoves(ParallelMoveResolver &moveResolver, bool const presFlags) const;
+
   ///
   /// @brief Integer constants that can be folded into conditional select instructions
   ///

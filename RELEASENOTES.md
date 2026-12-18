@@ -5,6 +5,7 @@
 ### Bug fix
 
 - Fix AArch64 V1 imports overwriting native arguments when register moves reuse overlapping Wasm scratch registers
+- Only load return value on demand and avoid spill in load return value
 
 ## 5.0.0-rc3
 
@@ -68,6 +69,11 @@
 - Support `return_call` instruction
 - Support `return_call_indirect` instruction
 - Performance improvement: defer emitting some move in `condenseParameter` to reduce spills
+
+## Release v4 known issues
+
+- loop parameter overwritten when br_if is not taken
+- br_table return dirty value when scratch reg holds the return value
 
 ## 4.2.0
 

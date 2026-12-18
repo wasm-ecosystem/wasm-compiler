@@ -228,3 +228,37 @@
 (assert_return (invoke "br_table_edge" (i32.const 13)) (i32.const 13))
 (assert_return (invoke "br_table_edge" (i32.const 14)) (i32.const 14))  ;; default
 (assert_return (invoke "br_table_edge" (i32.const 99)) (i32.const 14))  ;; out of range -> default
+
+(module
+  (func (export "dispatch") (param $seed i32) (param $index i32) (result i32)
+    (block $outer (result i32 i32 i32 i32 i32 i32 i32 i32
+                         i32 i32 i32 i32 i32 i32 i32 i32)
+      (block $inner (result i32 i32 i32 i32 i32 i32 i32 i32
+                           i32 i32 i32 i32 i32 i32 i32 i32)
+        (i32.add (local.get $seed) (i32.const 1))
+        (i32.add (local.get $seed) (i32.const 2))
+        (i32.add (local.get $seed) (i32.const 3))
+        (i32.add (local.get $seed) (i32.const 4))
+        (i32.add (local.get $seed) (i32.const 5))
+        (i32.add (local.get $seed) (i32.const 6))
+        (i32.add (local.get $seed) (i32.const 7))
+        (i32.add (local.get $seed) (i32.const 8))
+        (i32.add (local.get $seed) (i32.const 9))
+        (i32.add (local.get $seed) (i32.const 10))
+        (i32.add (local.get $seed) (i32.const 11))
+        (i32.add (local.get $seed) (i32.const 12))
+        (i32.add (local.get $seed) (i32.const 13))
+        (i32.add (local.get $seed) (i32.const 14))
+        (i32.add (local.get $seed) (i32.const 15))
+        (i32.add (local.get $seed) (i32.const 16))
+        (local.get $index)
+        br_table $inner $outer
+      )
+    )
+    i32.add i32.add i32.add i32.add i32.add i32.add i32.add
+    i32.add i32.add i32.add i32.add i32.add i32.add i32.add i32.add
+  )
+)
+
+(assert_return (invoke "dispatch" (i32.const 100) (i32.const 1)) (i32.const 1736))
+

@@ -1425,7 +1425,7 @@ void Frontend::parseCodeSection() {
 
           // Physical data transfer
           if (numLoopParams > 0U) {
-            common_.loadReturnValues(paramsBase, numLoopParams, &loopElem);
+            compiler_.backend_.loadReturnValues(paramsBase, numLoopParams, &loopElem);
             common_.popReturnValueElems(paramsBase, numLoopParams);
           }
 
@@ -1587,7 +1587,7 @@ void Frontend::parseCodeSection() {
         uint32_t const numBlockReturnValues{moduleInfo_.getNumReturnValuesForSignature(blockSigIndex)};
         if (isReachable && (numBlockReturnValues > 0U)) {
           Stack::iterator const returnValuesBase{common_.condenseMultipleValentBlocksWithTargetHintBelow(stack_.end(), blockSigIndex)};
-          common_.loadReturnValues(returnValuesBase, numBlockReturnValues, elseBlock.raw());
+          compiler_.backend_.loadReturnValues(returnValuesBase, numBlockReturnValues, elseBlock.raw());
           common_.popReturnValueElems(returnValuesBase, numBlockReturnValues);
         }
         if (!isReachable) {
@@ -1664,7 +1664,7 @@ void Frontend::parseCodeSection() {
 
             if (!originalFrameUnreachable && (numBlockReturnValues > 0U)) {
               Stack::iterator const returnValuesBase{common_.condenseMultipleValentBlocksWithTargetHintBelow(stack_.end(), blockSigIndex)};
-              common_.loadReturnValues(returnValuesBase, numBlockReturnValues, lastBlock.raw());
+              compiler_.backend_.loadReturnValues(returnValuesBase, numBlockReturnValues, lastBlock.raw());
               common_.popReturnValueElems(returnValuesBase, numBlockReturnValues);
               compiler_.backend_.emitBranch(outerIfBlock.raw(), BC::UNCONDITIONAL);
             }
@@ -1690,7 +1690,7 @@ void Frontend::parseCodeSection() {
 
           if (!originalFrameUnreachable && blockHasReturnElement) {
             Stack::iterator const returnValuesBase{common_.condenseMultipleValentBlocksWithTargetHintBelow(stack_.end(), blockSigIndex)};
-            common_.loadReturnValues(returnValuesBase, numBlockReturnValues, lastBlock.raw());
+            compiler_.backend_.loadReturnValues(returnValuesBase, numBlockReturnValues, lastBlock.raw());
             common_.popReturnValueElems(returnValuesBase, numBlockReturnValues);
           }
 
@@ -1743,7 +1743,7 @@ void Frontend::parseCodeSection() {
           } else {
             if (numReturnValues > 0U) {
               Stack::iterator const returnValuesBase{common_.condenseMultipleValentBlocksWithTargetHintBelow(stack_.end(), sigIndex)};
-              common_.loadReturnValues(returnValuesBase, numReturnValues);
+              compiler_.backend_.loadReturnValues(returnValuesBase, numReturnValues);
               common_.popReturnValueElems(returnValuesBase, numReturnValues);
             }
             compiler_.backend_.emitReturnAndUnwindStack();
@@ -1799,19 +1799,10 @@ void Frontend::parseCodeSection() {
           }
 
           BC const branchCondition{common_.condenseComparisonBelow(stack_.end())};
-
-          if (numReturnValues > 0U) {
-            common_.loadReturnValues(returnValuesBase, numReturnValues, targetBlockElem.raw(), true);
-          }
-
-          // there is no need to treat the conditional return as a control flow edge since there are no actually reachable instructions when condition
-          // matches.
-          if (targetKind == TargetKind::Return) {
-            compiler_.backend_.emitBranch(nullptr, branchCondition);
-          } else {
+          if (targetKind != TargetKind::Return) {
             common_.emitBranchDivergePoint(true, targetBlockElem);
-            compiler_.backend_.emitBranch(targetBlockElem.raw(), branchCondition);
           }
+          compiler_.backend_.emitBranchWithReturnValues(targetBlockElem.raw(), branchCondition, returnValuesBase, numReturnValues);
         }
 
         break;
@@ -1907,7 +1898,7 @@ void Frontend::parseCodeSection() {
           if (numReturnValues > 0U) {
             // Load return values and truncate stack
             Stack::iterator const returnValuesBase{common_.condenseMultipleValentBlocksWithTargetHintBelow(stack_.end(), sigIndex)};
-            common_.loadReturnValues(returnValuesBase, numReturnValues);
+            compiler_.backend_.loadReturnValues(returnValuesBase, numReturnValues);
             common_.popReturnValueElems(returnValuesBase, numReturnValues);
           }
           compiler_.backend_.emitReturnAndUnwindStack(true); // Emit actual return instruction and unwind the stack
@@ -3374,7 +3365,7 @@ void Frontend::compileBR(uint32_t const branchDepth) {
     common_.condenseSideEffectInstructionBlewValentBlock(numReturnValues);
     if (numReturnValues > 0U) {
       Stack::iterator const returnValuesBase{common_.condenseMultipleValentBlocksWithTargetHintBelow(stack_.end(), sigIndex, isLoop)};
-      common_.loadReturnValues(returnValuesBase, numReturnValues, targetBlockElem.raw());
+      compiler_.backend_.loadReturnValues(returnValuesBase, numReturnValues, targetBlockElem.raw());
       common_.popReturnValueElems(returnValuesBase, numReturnValues);
     }
 

@@ -153,7 +153,6 @@ b8 01 00 00 00  mov  eax, 1
 8d 14 0a  lea  edx, [rdx + rcx]
 03 94 24 80 00 00 00  add  edx, dword ptr [rsp + 0x80]
 83 fa 05  cmp  edx, 5
-48 8b 44 24 78  mov  rax, qword ptr [rsp + 0x78]
 bd 00 00 00 00  mov  ebp, 0
 bf 00 00 00 00  mov  edi, 0
 be 00 00 00 00  mov  esi, 0
@@ -174,11 +173,12 @@ be 00 00 00 00  mov  esi, 0
 44 89 ac 24 98 00 00 00  mov  dword ptr [rsp + 0x98], r13d
 44 89 b4 24 90 00 00 00  mov  dword ptr [rsp + 0x90], r14d
 44 89 bc 24 88 00 00 00  mov  dword ptr [rsp + 0x88], r15d
-0f 84 05 00 00 00  je  0x42d
+75 0a  jne  0x429
+48 8b 44 24 78  mov  rax, qword ptr [rsp + 0x78]
+e9 05 00 00 00  jmp  0x42e
 b8 00 00 00 00  mov  eax, 0
 48 8d a4 24 d8 00 00 00  lea  rsp, [rsp + 0xd8]
 c3  ret  
-00 00  add  byte ptr [rax], al
 88 02 00 00  Size of the function body: 648
 
 Initial Linear Memory Data

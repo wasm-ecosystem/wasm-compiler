@@ -44,6 +44,7 @@
 #include "src/core/compiler/Compiler.hpp"
 #include "src/core/compiler/backend/BackendBase.hpp"
 #include "src/core/compiler/backend/PlatformAdapter.hpp"
+#include "src/core/compiler/backend/RegAdapter.hpp"
 #include "src/core/compiler/backend/x86_64/ParallelMoveCost.hpp"
 #include "src/core/compiler/backend/x86_64/x86_64_call_dispatch.hpp"
 #include "src/core/compiler/backend/x86_64/x86_64_instruction.hpp"
@@ -754,79 +755,13 @@ void Backend::execReturnCall(uint32_t const fncIndex) {
       emitMoveImpl(targetStorage, sourceStorage, false);
     };
 
-    REG moveHelper{REG::NONE};
-    // coverity[autosar_cpp14_a8_5_2_violation]
-    auto const swapEmitter = [this, &moveResolver, &moveHelper](VariableStorage const &targetStorage, VariableStorage const &sourceStorage,
-                                                                bool const swapContains64) VB_THROW {
-      // GCOVR_EXCL_START
-      assert(targetStorage.type != StorageType::CONSTANT && sourceStorage.type != StorageType::CONSTANT && "Cannot swap constants");
-      assert(targetStorage.type != StorageType::INVALID && sourceStorage.type != StorageType::INVALID && "Cannot swap invalid storage");
-      assert(targetStorage.machineType == sourceStorage.machineType && "Only supports same-type swaps");
-      // GCOVR_EXCL_STOP
-
-      MachineType const moveHelperType{swapContains64 ? MachineType::I64 : MachineType::I32};
-      bool const isGPR{MachineTypeUtil::isInt(targetStorage.machineType)};
-      if (isGPR) {
-        if (sourceStorage.type == StorageType::REGISTER) {
-          if (targetStorage.type == StorageType::REGISTER) {
-            as_.INSTR(swapContains64 ? XCHG_rm64_r64_t : XCHG_rm32_r32_t).setR4RM(targetStorage.location.reg).setR(sourceStorage.location.reg)();
-          } else {
-            RegDisp const targetRegDisp{getMemRegDisp(targetStorage)};
-            as_.INSTR(swapContains64 ? XCHG_rm64_r64_t : XCHG_rm32_r32_t)
-                .setM4RM(targetRegDisp.reg, targetRegDisp.disp)
-                .setR(sourceStorage.location.reg)();
-          }
-        } else if (targetStorage.type == StorageType::REGISTER) {
-          RegDisp const sourceRegDisp{getMemRegDisp(sourceStorage)};
-          as_.INSTR(swapContains64 ? XCHG_rm64_r64_t : XCHG_rm32_r32_t)
-              .setM4RM(sourceRegDisp.reg, sourceRegDisp.disp)
-              .setR(targetStorage.location.reg)();
-        } else {
-          if (moveHelper == REG::NONE) {
-            moveHelper = selectDefaultParallelMoveTemp(moveResolver, moveHelperType).location.reg;
-          }
-          RegDisp const sourceRegDisp{getMemRegDisp(sourceStorage)};
-          RegDisp const targetRegDisp{getMemRegDisp(targetStorage)};
-          as_.INSTR(swapContains64 ? MOV_r64_rm64 : MOV_r32_rm32).setR(moveHelper).setM4RM(sourceRegDisp.reg, sourceRegDisp.disp)();
-          if (swapContains64) {
-            emitMoveWithCastTo64(sourceStorage, targetStorage, false, false);
-          } else {
-            emitMoveImpl(sourceStorage, targetStorage, false);
-          }
-          as_.INSTR(swapContains64 ? MOV_rm64_r64 : MOV_rm32_r32).setM4RM(targetRegDisp.reg, targetRegDisp.disp).setR(moveHelper)();
-        }
-      } else {
-        if (moveHelper == REG::NONE) {
-          moveHelper = selectDefaultParallelMoveTemp(moveResolver, moveHelperType).location.reg;
-        }
-        if (sourceStorage.type == StorageType::REGISTER) {
-          as_.INSTR(swapContains64 ? MOVQ_rm64_rf : MOVD_rm32_rf).setR4RM(moveHelper).setR(sourceStorage.location.reg)();
-        } else {
-          RegDisp const sourceRegDisp{getMemRegDisp(sourceStorage)};
-          as_.INSTR(swapContains64 ? MOV_r64_rm64 : MOV_r32_rm32).setR(moveHelper).setM4RM(sourceRegDisp.reg, sourceRegDisp.disp)();
-        }
-
-        if (swapContains64) {
-          emitMoveWithCastTo64(sourceStorage, targetStorage, false, false);
-        } else {
-          emitMoveImpl(sourceStorage, targetStorage, false);
-        }
-
-        if (targetStorage.type == StorageType::REGISTER) {
-          as_.INSTR(swapContains64 ? MOVQ_rf_rm64 : MOVD_rf_rm32).setR(targetStorage.location.reg).setR4RM(moveHelper)();
-        } else {
-          RegDisp const targetRegDisp{getMemRegDisp(targetStorage)};
-          as_.INSTR(swapContains64 ? MOV_rm64_r64 : MOV_rm32_r32).setM4RM(targetRegDisp.reg, targetRegDisp.disp).setR(moveHelper)();
-        }
-      }
-    };
     // coverity[autosar_cpp14_a5_1_4_violation]
     moveResolver.resolveLinear(ParallelMoveEmitter(moveEmitter));
     if (moveResolver.getRecordsCount() != 0U) {
       // coverity[autosar_cpp14_a7_1_2_violation]
       const MoveResolverCost::SwapType swapType{MoveResolverCost::getSwapType()};
       if (swapType == MoveResolverCost::SwapType::XCHG) {
-        moveResolver.resolveCycle(ParallelMoveEmitter(moveEmitter), SwapEmitter(swapEmitter));
+        resolveParallelMoveSwaps(moveResolver, ParallelMoveEmitter(moveEmitter));
       } else {
         // coverity[autosar_cpp14_a8_5_2_violation]
         // coverity[autosar_cpp14_a5_1_9_violation]
@@ -852,7 +787,7 @@ void Backend::execReturnCall(uint32_t const fncIndex) {
     if (numReturnValues > 0U) {
       // No need to condense return values
       Stack::iterator const returnValuesBase{common_.skipValentBlock(numReturnValues)};
-      common_.loadReturnValues(returnValuesBase, numReturnValues);
+      loadReturnValues(returnValuesBase, numReturnValues);
       common_.popReturnValueElems(returnValuesBase, numReturnValues);
     }
     emitReturnAndUnwindStack(true);
@@ -939,7 +874,7 @@ void Backend::execReturnCallIndirect(uint32_t const sigIndex, uint32_t const tab
     uint32_t const numReturnValues{moduleInfo_.getNumReturnValuesForSignature(callerSigIndex)};
     if (numReturnValues > 0U) {
       Stack::iterator const returnValuesBase{common_.skipValentBlock(numReturnValues)};
-      common_.loadReturnValues(returnValuesBase, numReturnValues);
+      loadReturnValues(returnValuesBase, numReturnValues);
       common_.popReturnValueElems(returnValuesBase, numReturnValues);
     }
     emitReturnAndUnwindStack(true);
@@ -2615,7 +2550,7 @@ bool Backend::emitComparison(OPCode const opcode, StackElement const *const arg0
   }
 }
 
-void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCond, bool const isNegative) {
+void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCond, bool const isNegative, FunctionRef<void()> const &onTaken) {
   assert(((moduleInfo_.lastBC == branchCond) || (moduleInfo_.lastBC == negateBC(branchCond)) || (moduleInfo_.lastBC == reverseBC(branchCond)) ||
           (branchCond == BC::UNCONDITIONAL)) &&
          "BranchCondition not matching");
@@ -2637,7 +2572,11 @@ void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCon
   CC const majorPositiveCC{isNegative ? negateCC(CCforBC(branchCond)) : CCforBC(branchCond)};
 
   if (targetBlockElem != nullptr) { // Targeting a block, loop or ifblock
-    if ((branchCond == BC::UNCONDITIONAL) || (moduleInfo_.fnc.stackFrameSize == targetBlockElem->data.blockInfo.entryStackFrameSize)) {
+    if ((branchCond == BC::UNCONDITIONAL) ||
+        ((!onTaken.notNull()) && (moduleInfo_.fnc.stackFrameSize == targetBlockElem->data.blockInfo.entryStackFrameSize))) {
+      if (onTaken.notNull()) {
+        onTaken();
+      }
       as_.setStackFrameSize(targetBlockElem->data.blockInfo.entryStackFrameSize,
                             true); // Either unconditional or no-op anyway
       if (bcIsFloat && branchOnNan) {
@@ -2662,6 +2601,9 @@ void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCon
       if (bcIsFloat && branchOnNan) {
         nanRelPatchObj.linkToHere();
       }
+      if (onTaken.notNull()) {
+        onTaken();
+      }
       as_.setStackFrameSize(targetBlockElem->data.blockInfo.entryStackFrameSize, true);
       RelPatchObj const branchObj{as_.prepareJMP(false)};
       if (bcIsFloat && (!branchOnNan)) {
@@ -2673,6 +2615,9 @@ void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCon
     }
   } else { // Targeting the function
     if (branchCond == BC::UNCONDITIONAL) {
+      if (onTaken.notNull()) {
+        onTaken();
+      }
       emitReturnAndUnwindStack(true);
     } else {
       RelPatchObj nanRelPatchObj{};
@@ -2682,6 +2627,9 @@ void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCon
       RelPatchObj const relPatchObj{as_.prepareJMP(true, negateCC(majorPositiveCC))}; // Negated condition -> jump over
       if (bcIsFloat && branchOnNan) {
         nanRelPatchObj.linkToHere();
+      }
+      if (onTaken.notNull()) {
+        onTaken();
       }
       emitReturnAndUnwindStack(true);
       if (bcIsFloat && (!branchOnNan)) {
@@ -2737,7 +2685,7 @@ void Backend::executeTableBranch(uint32_t const numBranchTargets, FunctionRef<St
     Stack::iterator const blockRef{(i == 0U) ? firstBlockRef : getNextTableBranchDepthLambda()};
 
     if (numReturnValues > 0U) {
-      common_.loadReturnValues(returnValuesBase, numReturnValues, blockRef.raw(), true);
+      loadReturnValues(returnValuesBase, numReturnValues, blockRef.raw(), true);
     }
     emitBranch(blockRef.raw(), BC::UNCONDITIONAL);
   }
@@ -4614,6 +4562,165 @@ bool Backend::stackElementConflictsWithParamReg(StackElement const &element, REG
     return storage.location.reg == paramReg;
   }
   return false;
+}
+
+void Backend::resolveParallelMoveSwaps(ParallelMoveResolver &moveResolver, ParallelMoveEmitter const &moveEmitter) const {
+  REG moveHelper{REG::NONE};
+  // coverity[autosar_cpp14_a8_5_2_violation]
+  auto const swapEmitter = [this, &moveResolver, &moveHelper](VariableStorage const &targetStorage, VariableStorage const &sourceStorage,
+                                                              bool const swapContains64) VB_THROW {
+    // GCOVR_EXCL_START
+    assert(targetStorage.type != StorageType::CONSTANT && sourceStorage.type != StorageType::CONSTANT && "Cannot swap constants");
+    assert(targetStorage.type != StorageType::INVALID && sourceStorage.type != StorageType::INVALID && "Cannot swap invalid storage");
+    assert(targetStorage.machineType == sourceStorage.machineType && "Only supports same-type swaps");
+    // GCOVR_EXCL_STOP
+
+    MachineType const moveHelperType{swapContains64 ? MachineType::I64 : MachineType::I32};
+    bool const isGPR{MachineTypeUtil::isInt(targetStorage.machineType)};
+    if (isGPR) {
+      if (sourceStorage.type == StorageType::REGISTER) {
+        if (targetStorage.type == StorageType::REGISTER) {
+          as_.INSTR(swapContains64 ? XCHG_rm64_r64_t : XCHG_rm32_r32_t).setR4RM(targetStorage.location.reg).setR(sourceStorage.location.reg)();
+        } else {
+          RegDisp const targetRegDisp{getMemRegDisp(targetStorage)};
+          as_.INSTR(swapContains64 ? XCHG_rm64_r64_t : XCHG_rm32_r32_t)
+              .setM4RM(targetRegDisp.reg, targetRegDisp.disp)
+              .setR(sourceStorage.location.reg)();
+        }
+      } else if (targetStorage.type == StorageType::REGISTER) {
+        RegDisp const sourceRegDisp{getMemRegDisp(sourceStorage)};
+        as_.INSTR(swapContains64 ? XCHG_rm64_r64_t : XCHG_rm32_r32_t)
+            .setM4RM(sourceRegDisp.reg, sourceRegDisp.disp)
+            .setR(targetStorage.location.reg)();
+      } else {
+        if (moveHelper == REG::NONE) {
+          moveHelper = selectDefaultParallelMoveTemp(moveResolver, moveHelperType).location.reg;
+        }
+        RegDisp const sourceRegDisp{getMemRegDisp(sourceStorage)};
+        RegDisp const targetRegDisp{getMemRegDisp(targetStorage)};
+        as_.INSTR(swapContains64 ? MOV_r64_rm64 : MOV_r32_rm32).setR(moveHelper).setM4RM(sourceRegDisp.reg, sourceRegDisp.disp)();
+        if (swapContains64) {
+          emitMoveWithCastTo64(sourceStorage, targetStorage, false, false);
+        } else {
+          emitMoveImpl(sourceStorage, targetStorage, false);
+        }
+        as_.INSTR(swapContains64 ? MOV_rm64_r64 : MOV_rm32_r32).setM4RM(targetRegDisp.reg, targetRegDisp.disp).setR(moveHelper)();
+      }
+    } else {
+      if (moveHelper == REG::NONE) {
+        moveHelper = selectDefaultParallelMoveTemp(moveResolver, moveHelperType).location.reg;
+      }
+      if (sourceStorage.type == StorageType::REGISTER) {
+        as_.INSTR(swapContains64 ? MOVQ_rm64_rf : MOVD_rm32_rf).setR4RM(moveHelper).setR(sourceStorage.location.reg)();
+      } else {
+        RegDisp const sourceRegDisp{getMemRegDisp(sourceStorage)};
+        as_.INSTR(swapContains64 ? MOV_r64_rm64 : MOV_r32_rm32).setR(moveHelper).setM4RM(sourceRegDisp.reg, sourceRegDisp.disp)();
+      }
+
+      if (swapContains64) {
+        emitMoveWithCastTo64(sourceStorage, targetStorage, false, false);
+      } else {
+        emitMoveImpl(sourceStorage, targetStorage, false);
+      }
+
+      if (targetStorage.type == StorageType::REGISTER) {
+        as_.INSTR(swapContains64 ? MOVQ_rf_rm64 : MOVD_rf_rm32).setR(targetStorage.location.reg).setR4RM(moveHelper)();
+      } else {
+        RegDisp const targetRegDisp{getMemRegDisp(targetStorage)};
+        as_.INSTR(swapContains64 ? MOV_rm64_r64 : MOV_rm32_r32).setM4RM(targetRegDisp.reg, targetRegDisp.disp).setR(moveHelper)();
+      }
+    }
+  };
+  // coverity[autosar_cpp14_a5_1_4_violation]
+  moveResolver.resolveCycle(moveEmitter, SwapEmitter(swapEmitter));
+}
+
+void Backend::loadReturnValues(Stack::iterator const returnValuesBase, uint32_t const numReturnValues, StackElement const *const targetBlockElem,
+                               bool const presFlags) const {
+  if (numReturnValues == 0U) {
+    return;
+  }
+  ParallelMoveResolver moveResolver{compiler_.getCompilerMemoryAllocFnc(), compiler_.getCompilerMemoryFreeFnc(), compiler_.getCompilerMemoryCtx(),
+                                    numReturnValues};
+  collectReturnMoves(moveResolver, returnValuesBase, targetBlockElem);
+  emitReturnMoves(moveResolver, presFlags);
+}
+
+void Backend::emitBranchWithReturnValues(StackElement *const targetBlockElem, BC const branchCondition, Stack::iterator const returnValuesBase,
+                                         uint32_t const numReturnValues) {
+  if (numReturnValues == 0U) {
+    emitBranch(targetBlockElem, branchCondition);
+    return;
+  }
+  ParallelMoveResolver moveResolver{compiler_.getCompilerMemoryAllocFnc(), compiler_.getCompilerMemoryFreeFnc(), compiler_.getCompilerMemoryCtx(),
+                                    numReturnValues};
+  collectReturnMoves(moveResolver, returnValuesBase, targetBlockElem);
+  if (moveResolver.getRecordsCount() == 0U) {
+    emitBranch(targetBlockElem, branchCondition);
+  } else {
+    // coverity[autosar_cpp14_a8_5_2_violation]
+    auto const onTaken = [this, &moveResolver]() {
+      emitReturnMoves(moveResolver, false);
+    };
+    emitBranch(targetBlockElem, branchCondition, false, FunctionRef<void()>(onTaken));
+  }
+}
+
+void Backend::collectReturnMoves(ParallelMoveResolver &moveResolver, Stack::iterator const returnValuesBase,
+                                 StackElement const *const targetBlockElem) const {
+  RegStackTracker iterTracker{};
+  Stack::iterator currentResult{returnValuesBase};
+  uint32_t const stackFramePosition{(targetBlockElem == nullptr) ? 0U : targetBlockElem->data.blockInfo.blockResultsStackOffset};
+  // coverity[autosar_cpp14_a8_5_2_violation]
+  auto visitor = [this, stackFramePosition, &moveResolver, &iterTracker, &currentResult](MachineType const machineType) VB_NOEXCEPT {
+    TReg const targetReg{getREGForReturnValue(machineType, iterTracker)};
+    VariableStorage const sourceStorage{moduleInfo_.getStorage(*currentResult)};
+    VariableStorage const targetStorage{
+        (targetReg != TReg::NONE)
+            ? VariableStorage::reg(machineType, targetReg)
+            : VariableStorage::stackMemory(machineType, stackFramePosition - offsetInStackReturnValues(iterTracker, machineType))};
+    moveResolver.push(targetStorage, sourceStorage);
+    ++currentResult;
+  };
+
+  if (targetBlockElem == nullptr) {
+    // branch to function end
+    uint32_t const sigIndex{moduleInfo_.getFuncDef(moduleInfo_.fnc.index).sigIndex};
+    // coverity[autosar_cpp14_a5_1_4_violation]
+    moduleInfo_.iterateResultsForSignature(sigIndex, FunctionRef<void(MachineType)>(visitor));
+  } else {
+    uint32_t const sigIndex{targetBlockElem->data.blockInfo.sigIndex};
+    if (targetBlockElem->type == StackType::LOOP) {
+      // branch to loop
+      // coverity[autosar_cpp14_a5_1_4_violation]
+      moduleInfo_.iterateParamsForSignature(sigIndex, FunctionRef<void(MachineType)>(visitor));
+    } else {
+      // coverity[autosar_cpp14_a5_1_4_violation]
+      moduleInfo_.iterateResultsForSignature(sigIndex, FunctionRef<void(MachineType)>(visitor));
+    }
+  }
+}
+
+void Backend::emitReturnMoves(ParallelMoveResolver &moveResolver, bool const presFlags) const {
+  // coverity[autosar_cpp14_a8_5_2_violation]
+  auto const moveEmitter = [this, presFlags](VariableStorage const &targetStorage, VariableStorage const &sourceStorage) VB_THROW {
+    emitMoveImpl(targetStorage, sourceStorage, false, presFlags);
+  };
+  // coverity[autosar_cpp14_a5_1_4_violation]
+  moveResolver.resolveLinear(ParallelMoveEmitter(moveEmitter));
+  if (moveResolver.getRecordsCount() != 0U) {
+    if (MoveResolverCost::getSwapType() == MoveResolverCost::SwapType::XCHG) {
+      // coverity[autosar_cpp14_a5_1_4_violation]
+      resolveParallelMoveSwaps(moveResolver, ParallelMoveEmitter(moveEmitter));
+    } else {
+      // coverity[autosar_cpp14_a8_5_2_violation]
+      auto const selectParallelMoveTemp = [&moveResolver](VariableStorage const &sourceStorage) VB_THROW -> VariableStorage {
+        return selectDefaultParallelMoveTemp(moveResolver, sourceStorage.machineType);
+      };
+      // coverity[autosar_cpp14_a5_1_4_violation]
+      moveResolver.resolveCycle(ParallelMoveEmitter(moveEmitter), ParallelMoveTempProvider{selectParallelMoveTemp});
+    }
+  }
 }
 
 VariableStorage Backend::selectDefaultParallelMoveTemp(ParallelMoveResolver const &moveResolver, MachineType const machineType) VB_NOEXCEPT {
