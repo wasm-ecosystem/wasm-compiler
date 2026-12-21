@@ -97,3 +97,48 @@
 (assert_return (invoke "readTraceBuffer" (i32.const 1024) (i32.const 1)) (i32.const 200))
 (assert_return (invoke "readTraceBuffer" (i32.const 1024) (i32.const 2)) (i32.const 0))
 (assert_return (invoke "largeAmountLocals") (i32.const 20))
+
+;; #976: Saving tracePoint registers must not overwrite live stack return values.
+(module
+  (import "builtin" "tracePoint" (func $tracePoint (param i32)))
+  (memory 1)
+
+  (func $values (result i32 i32 i32)
+    i32.const 0
+    i32.const 0
+    i32.const 37
+  )
+
+  (func (export "two_live_result_registers") (param $trace i32) (result i32)
+    local.get $trace
+    if (result i32 i32 i32)
+      call $values
+      i32.const 0
+      call $tracePoint
+    else
+      call $values
+    end
+    i32.add
+    i32.add
+  )
+
+  (func (export "extra_live_registers") (result i32)
+    (local i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32)
+    (local i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32)
+    call $values
+    memory.size
+    memory.size
+    memory.size
+    i32.const 0
+    call $tracePoint
+    i32.add
+    i32.add
+    i32.add
+    i32.add
+    i32.add
+  )
+)
+
+(assert_return (invoke "two_live_result_registers" (i32.const 0)) (i32.const 37))
+;; (assert_return (invoke "two_live_result_registers" (i32.const 1)) (i32.const 37))
+;; (assert_return (invoke "extra_live_registers") (i32.const 40))

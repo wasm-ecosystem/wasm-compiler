@@ -198,3 +198,43 @@
 ;; A true condition takes one backedge and replaces the third parameter with 9.
 (assert_return (invoke "loop" (i32.const 1)) (i32.const 9))
 (assert_return (invoke "nested" (i32.const 0)) (i32.const 7))
+
+;; #975: Both stack-copy addresses exceed TriCore's signed 10-bit displacement.
+(module
+  (type $wide (func (result
+    i64 i64 i64 i64 i64 i64 i64 i64
+    i64 i64 i64 i64 i64 i64 i64 i64
+    i64 i64 i64 i64 i64 i64 i64 i64
+    i64 i64 i64 i64 i64 i64 i64 i64
+    i64 i64 i64 i64 i64 i64 i64 i64
+    i64 i64 i64 i64 i64 i64 i64 i64
+    i64 i64 i64 i64 i64 i64 i64 i64
+    i64 i64 i64 i64 i64 i64 i64 i64)))
+
+  (func (export "loop") (param $take i32) (param $next i64) (result i64)
+    (local $current i64)
+    i32.const 0
+    i32.const 0
+    i64.const 7
+    loop $again (param i32 i32 i64) (result i64)
+      local.set $current
+      drop
+      drop
+      block (type $wide)
+        i32.const 0
+        i32.const 0
+        local.get $next
+        local.get $take
+        i32.const 0
+        local.set $take
+        br_if $again
+        local.get $current
+        return
+      end
+      unreachable
+    end
+  )
+)
+
+(assert_return (invoke "loop" (i32.const 0) (i64.const 9)) (i64.const 7))
+;; (assert_return (invoke "loop" (i32.const 1) (i64.const 9)) (i64.const 9))

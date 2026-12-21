@@ -17,6 +17,7 @@ SNAPSHOT_SUFFIX = ".snapshot"
 POSITION_RE = re.compile(r"^[0-9A-Fa-f]+[ \t]{2,}")
 KNOWN_SKIPS = {
     ("tricore", "vb_builtins_trace_point.0.wasm"): "Not implemented",
+    ("tricore", "vb_builtins_trace_point.1.wasm"): "Not implemented",
 }
 
 

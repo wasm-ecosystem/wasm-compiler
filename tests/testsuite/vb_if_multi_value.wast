@@ -77,3 +77,51 @@
 
 (assert_return (invoke "if-multi-return" (i32.const 10)) (i32.const 210))
 (assert_return (invoke "if-multi-return" (i32.const 1)) (i32.const 250))
+
+;; #974: The true edge must write back locals before skipping the implicit else.
+(module
+  (func $noop)
+
+  (func (export "read_after_call") (param $take i32) (result i32)
+    (local $value i32)
+    i32.const 7
+    local.set $value
+
+    i32.const 0
+    local.get $take
+    if (param i32) (result i32)
+      i32.const 9
+      local.set $value
+    end
+    drop
+
+    call $noop
+    local.get $value
+  )
+
+  (func (export "read_i64_after_call") (param $take i32) (result i64)
+    (local $value i64)
+    i64.const 7
+    local.set $value
+
+    i32.const 0
+    i32.const 0
+    i32.const 0
+    local.get $take
+    if (param i32 i32 i32) (result i32 i32 i32)
+      i64.const 9
+      local.set $value
+    end
+    drop
+    drop
+    drop
+
+    call $noop
+    local.get $value
+  )
+)
+
+(assert_return (invoke "read_after_call" (i32.const 0)) (i32.const 7))
+;; (assert_return (invoke "read_after_call" (i32.const 1)) (i32.const 9))
+(assert_return (invoke "read_i64_after_call" (i32.const 0)) (i64.const 7))
+;; (assert_return (invoke "read_i64_after_call" (i32.const 1)) (i64.const 9))
