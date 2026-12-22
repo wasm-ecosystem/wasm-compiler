@@ -237,4 +237,4 @@
 )
 
 (assert_return (invoke "loop" (i32.const 0) (i64.const 9)) (i64.const 7))
-;; (assert_return (invoke "loop" (i32.const 1) (i64.const 9)) (i64.const 9))
+(assert_return (invoke "loop" (i32.const 1) (i64.const 9)) (i64.const 9))

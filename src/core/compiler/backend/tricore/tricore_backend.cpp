@@ -3073,14 +3073,14 @@ void Backend::emitMoveImpl(VariableStorage const &dstStorage, VariableStorage co
     } else { // MEMORY -> MEMORY
 
       if (is64) {
-        RegDisp<10U> const dstRegDisp{getMemRegDisp<10U>(dstStorage, WasmABI::REGS::addrScrReg[2])};
         RegDisp<10U> const srcRegDisp{getMemRegDisp<10U>(srcStorage, WasmABI::REGS::addrScrReg[2])};
         as_.INSTR(LDDA_Pa_deref_Ab_off10sx).setPa(WasmABI::REGS::addrScrReg[0]).setAb(srcRegDisp.reg).setOff10sx(srcRegDisp.disp)();
+        RegDisp<10U> const dstRegDisp{getMemRegDisp<10U>(dstStorage, WasmABI::REGS::addrScrReg[2])};
         as_.INSTR(STDA_deref_Ab_off10sx_Pa).setAb(dstRegDisp.reg).setOff10sx(dstRegDisp.disp).setPa(WasmABI::REGS::addrScrReg[0])();
       } else {
-        RegDisp<16U> const dstRegDisp{getMemRegDisp<16U>(dstStorage, WasmABI::REGS::addrScrReg[2])};
         RegDisp<16U> const srcRegDisp{getMemRegDisp<16U>(srcStorage, WasmABI::REGS::addrScrReg[2])};
         as_.emitLoadDerefOff16sx(WasmABI::REGS::addrScrReg[0], srcRegDisp.reg, srcRegDisp.disp);
+        RegDisp<16U> const dstRegDisp{getMemRegDisp<16U>(dstStorage, WasmABI::REGS::addrScrReg[2])};
         as_.emitStoreDerefOff16sx(dstRegDisp.reg, WasmABI::REGS::addrScrReg[0], dstRegDisp.disp);
       }
     }
