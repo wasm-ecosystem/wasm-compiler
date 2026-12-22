@@ -419,6 +419,9 @@ RuntimeError::operator const char *() const VB_NOEXCEPT {
   case (Code::Binary_module_OS_page_size_mismatch): {
     return "Binary module OS page size does not match the current OS page size";
   }
+  case (Code::Runtime_initialization_failed): {
+    return "Runtime initialization failed";
+  }
   case (Code::Not_implemented): {
     return "Not implemented";
   }

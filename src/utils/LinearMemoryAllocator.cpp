@@ -88,7 +88,7 @@ void LinearMemoryAllocator::init(uint32_t const basedataSize, uint32_t const ini
 #endif
   // coverity[autosar_cpp14_a15_0_2_violation]
   if (!commit(initialCommit)) {
-    virtualMemoryAllocator_.freeVirtualMemory();
+    virtualMemoryAllocator_ = VirtualMemoryAllocator{};
     basedataStart_ = nullptr;
     // coverity[autosar_cpp14_a15_0_2_violation]
     throw RuntimeError(ErrorCode::Could_not_extend_linear_memory);

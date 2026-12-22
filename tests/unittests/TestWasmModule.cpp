@@ -139,6 +139,19 @@ TEST(TestWasmModule, testDebugBuild) {
   vb::WasmModule::destroyEnvironment();
 }
 
+TEST(TestWasmModule, printStacktraceAfterCompilationFailure) {
+  vb::WasmModule::initEnvironment(&malloc, &realloc, &free);
+  vb::STDCompilerLogger logger;
+  {
+    vb::WasmModule module(logger);
+    std::array<uint8_t, 8U> const invalidBytecode{};
+
+    EXPECT_THROW(module.initFromBytecode({invalidBytecode.data(), invalidBytecode.size()}, {}, false), vb::ValidationException);
+    EXPECT_NO_THROW(module.printStacktrace(logger));
+  }
+  vb::WasmModule::destroyEnvironment();
+}
+
 static inline void nop(void *const ctx) {
   static_cast<void>(ctx);
 }

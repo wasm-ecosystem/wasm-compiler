@@ -9,6 +9,10 @@
 - Fix if statements with return values but no else skipping local write-back on the true path
 - Fix AArch64 V1 imports overwriting native arguments when register moves reuse overlapping Wasm scratch registers
 - Only load return value on demand and avoid spill in load return value
+- Fix runtime initialization failure handling and cleanup:
+  - Prevent stacktrace printing from accessing uninitialized module metadata
+  - Report initialization failures as `RuntimeError`
+  - Reset released virtual-memory mappings to prevent repeated un-mapping during retries or destruction
 
 ## 5.0.0-rc3
 
@@ -75,6 +79,7 @@
 
 ## Release v4 known issues
 
+- Fix runtime initialization failure handling and cleanup
 - Fix x86-64 and AArch64 tracePoint register saves overwriting live stack return values
 - TriCore stack copies writing to the wrong slot when source and destination offsets are large
 - Fix if statements with return values but no else skipping local write-back on the true path
@@ -143,6 +148,7 @@
 
 ## Release v3 known issues
 
+- Fix runtime initialization failure handling and cleanup (stacktrace and virtual-memory mapping cleanup only in v3; fixed in 5.0.0):
 - Fix x86-64 and AArch64 tracePoint register saves overwriting live stack return values (AArch64 only in v3; fixed in 5.0.0)
 - TriCore stack copies writing to the wrong slot when source and destination offsets are large (fixed in 5.0.0)
 - Fix if statements with return values but no else skipping local write-back on the true path (fixed in 5.0.0)
@@ -205,6 +211,7 @@ Add u32 and u64 type to WasmValue
 
 ## Release v2 known issues
 
+- Fix runtime initialization failure handling and cleanup (stacktrace and virtual-memory mapping cleanup only in v2; fixed in 5.0.0):
 - TriCore stack copies writing to the wrong slot when source and destination offsets are large (fixed in 5.0.0)
 - [Bug fixed by 5.0.0](#5.0.0)
 - [Bug fixed by 5.0.0-rc2](#5.0.0-rc2)

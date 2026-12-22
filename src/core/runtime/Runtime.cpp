@@ -476,6 +476,11 @@ void Runtime::iterateStacktraceRecords(FunctionRef<void(uint32_t fncIndex)> cons
 }
 
 void Runtime::printStacktrace(ILogger &logger) const {
+  if (!hasBinaryModule()) {
+    logger << "Cannot print stacktrace: module is not initialized" << &endStatement<LogLevel::LOGERROR>;
+    return;
+  }
+
   uint8_t const *functionNamesSectionCursor{binaryModule_.getFunctionNameSectionEnd()};
   uint32_t const numFunctionNames{readNextValue<uint32_t>(&functionNamesSectionCursor)};
   uint8_t const *const functionNamesArray{functionNamesSectionCursor};

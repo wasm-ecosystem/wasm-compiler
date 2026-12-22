@@ -507,6 +507,7 @@ public:
   /// The stacktrace records get reset every time a function is executed. The stacktrace can be printed after the
   /// WebAssembly has trapped or whenever the WebAssembly has an active function frame (e.g. during a host function
   /// call)
+  /// If no module has been initialized, logs a diagnostic instead of reading stacktrace metadata.
   ///
   /// @param logger logger where to print the stacktrace to
   void printStacktrace(ILogger &logger) const;

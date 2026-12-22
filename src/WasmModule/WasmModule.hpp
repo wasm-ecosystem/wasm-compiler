@@ -178,8 +178,7 @@ public:
   /// @param bytecode The bytecode of the WebAssembly module
   /// @param linkedFunctions The list of functions that should be linked
   /// @param allowUnknownImports If true, the compiler will allow unknown imports and check for imports linking at runtime
-  /// @throws std::bad_alloc not enough memory for executable memory
-  /// @throws vb::RuntimeError If compilation failed
+  /// @throws vb::RuntimeError If compilation, executable memory allocation or runtime initialization failed
   void initFromBytecode(Span<uint8_t const> const &bytecode, Span<NativeSymbol const> const &linkedFunctions, bool const allowUnknownImports);
 
   /// @brief Load the WebAssembly module from bytecode
@@ -196,7 +195,7 @@ public:
   /// @param compiledBinary The pre compiled JIT code
   /// @param linkedFunctions The list of Wasm import functions that should be linked
   /// @param rawDebugSymbol The pre compiled rawDebugSymbol
-  /// @throw std::bad_alloc not enough memory for executable memory
+  /// @throw vb::RuntimeError Executable memory allocation failed
   /// @throw vb::RuntimeError Module has static liked library
   /// @throw vb::RuntimeError the input compiledBinary is invalid
   /// @throw vb::RuntimeError Could not init module linear memory
@@ -584,10 +583,13 @@ private:
   ///
   /// @brief Init the Wasm module from pre compiled JIT code
   ///
+  /// Clears previous runtime metadata before initializing the replacement.
+  /// All exceptions leaving this function derive from RuntimeError.
+  ///
   /// @param compiledBinary The pre compiled JIT code
   /// @param linkedFunctions The list of Wasm import functions that should be linked
   /// @param rawDebugSymbol The pre compiled rawDebugSymbol
-  /// @throw std::bad_alloc not enough memory
+  /// @throws RuntimeError Executable memory allocation, runtime initialization or extension registration failed
   void setupRuntime(Span<uint8_t const> const &compiledBinary, Span<NativeSymbol const> const &linkedFunctions,
                     Span<uint8_t const> const &rawDebugSymbol);
 

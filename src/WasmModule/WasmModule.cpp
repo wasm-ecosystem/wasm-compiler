@@ -310,31 +310,42 @@ void WasmModule::setStackTop(uint8_t const *stackTop) const {
 
 void WasmModule::setupRuntime(Span<uint8_t const> const &compiledBinary, Span<NativeSymbol const> const &linkedFunctions,
                               Span<uint8_t const> const &rawDebugSymbol) {
-  Span<uint8_t const> machineCode{};
-
+  try {
+    Span<uint8_t const> machineCode{};
 #ifndef JIT_TARGET_TRICORE
-  executableMemory_ = vb::ExecutableMemory::make_executable_copy(compiledBinary);
-  machineCode = executableMemory_.span();
+    // coverity[autosar_cpp14_a15_1_5_violation]
+    executableMemory_ = vb::ExecutableMemory::make_executable_copy(compiledBinary);
+    machineCode = executableMemory_.span();
 #else
-  machineCode = compiledBinary;
+    machineCode = compiledBinary;
 #endif
 #if LINEAR_MEMORY_BOUNDS_CHECKS
-  runtime_.~Runtime();
-  // coverity[autosar_cpp14_a15_0_2_violation]
-  new (&runtime_) vb::Runtime(machineCode, runtimeMemoryManager_, linkedFunctions, this, MemUtils::getModuleOSMemoryPageSize(), defaultImportSymbols);
+    runtime_.~Runtime();
+    // coverity[autosar_cpp14_a15_0_2_violation]
+    new (&runtime_)
+        vb::Runtime(machineCode, runtimeMemoryManager_, linkedFunctions, this, MemUtils::getModuleOSMemoryPageSize(), defaultImportSymbols);
 #else
-  // coverity[autosar_cpp14_a15_0_2_violation]
-  linearMemoryAllocator_.setMemoryLimit(maxRam_);
-  runtime_.~Runtime();
-  // coverity[autosar_cpp14_a15_0_2_violation]
-  new (&runtime_) Runtime(machineCode, linearMemoryAllocator_, linkedFunctions, this, MemUtils::getModuleOSMemoryPageSize(), defaultImportSymbols);
+    // coverity[autosar_cpp14_a15_0_2_violation]
+    linearMemoryAllocator_.setMemoryLimit(maxRam_);
+    runtime_.~Runtime();
+    // coverity[autosar_cpp14_a15_0_2_violation]
+    new (&runtime_) Runtime(machineCode, linearMemoryAllocator_, linkedFunctions, this, MemUtils::getModuleOSMemoryPageSize(), defaultImportSymbols);
 #endif
 
 #if ENABLE_EXTENSIONS
-  extension::registerRuntime(runtime_, moduleId_);
+    extension::registerRuntime(runtime_, moduleId_);
 #endif
 
-  sendDebugSymbolToDebugger(rawDebugSymbol);
+    sendDebugSymbolToDebugger(rawDebugSymbol);
+  } catch (RuntimeError const &) {
+    // Restore a live default member if placement construction failed.
+    // coverity[autosar_cpp14_a15_0_2_violation]
+    throw;
+  } catch (std::bad_alloc const &) {
+    throw RuntimeError(ErrorCode::Memory_allocation_failed);
+  } catch (...) {
+    throw RuntimeError(ErrorCode::Runtime_initialization_failed);
+  }
 }
 
 #if LINEAR_MEMORY_BOUNDS_CHECKS

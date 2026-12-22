@@ -177,6 +177,15 @@ private:
   std::stringstream bufferStream_; ///< Intermediate buffer
 };
 
+TEST(TestStacktrace, stacktraceWithoutInitializedModule) {
+  Runtime const runtime;
+  Logger logger;
+
+  runtime.printStacktrace(logger);
+
+  EXPECT_EQ(logger.get(), "Cannot print stacktrace: module is not initialized\n");
+}
+
 // NOLINTNEXTLINE(cert-err58-cpp, cppcoreguidelines-special-member-functions)
 TEST(TestStacktrace, stacktracePersistsIfRetrievedMultipleTimes) {
   Compiler compiler = Compiler(memoryFnc, allocFnc, freeFnc, nullptr, memoryFnc, MemUtils::getModuleOSMemoryPageSize());

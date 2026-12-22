@@ -173,6 +173,7 @@ public:
 
     Memory_allocation_failed,
     Binary_module_OS_page_size_mismatch,
+    Runtime_initialization_failed,
   };
 
   ///
