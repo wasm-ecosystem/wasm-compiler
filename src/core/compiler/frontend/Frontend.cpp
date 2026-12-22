@@ -1666,9 +1666,12 @@ void Frontend::parseCodeSection() {
               Stack::iterator const returnValuesBase{common_.condenseMultipleValentBlocksWithTargetHintBelow(stack_.end(), blockSigIndex)};
               compiler_.backend_.loadReturnValues(returnValuesBase, numBlockReturnValues, lastBlock.raw());
               common_.popReturnValueElems(returnValuesBase, numBlockReturnValues);
-              compiler_.backend_.emitBranch(outerIfBlock.raw(), BC::UNCONDITIONAL);
             }
             common_.emitBranchMergePoint(!originalFrameUnreachable, lastBlock.raw());
+
+            if (!originalFrameUnreachable && (numBlockReturnValues > 0U)) {
+              compiler_.backend_.emitBranch(outerIfBlock.raw(), BC::UNCONDITIONAL);
+            }
 
             // Finalize the inner block
             compiler_.backend_.finalizeBlock(lastBlock.raw());

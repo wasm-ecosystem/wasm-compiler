@@ -122,6 +122,6 @@
 )
 
 (assert_return (invoke "read_after_call" (i32.const 0)) (i32.const 7))
-;; (assert_return (invoke "read_after_call" (i32.const 1)) (i32.const 9))
+(assert_return (invoke "read_after_call" (i32.const 1)) (i32.const 9))
 (assert_return (invoke "read_i64_after_call" (i32.const 0)) (i64.const 7))
-;; (assert_return (invoke "read_i64_after_call" (i32.const 1)) (i64.const 9))
+(assert_return (invoke "read_i64_after_call" (i32.const 1)) (i64.const 9))
