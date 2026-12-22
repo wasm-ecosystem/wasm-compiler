@@ -67,8 +67,8 @@ class ParallelMoveResolver final {
 
 public:
   /// @brief Construct a resolver with fixed-capacity runtime buffers.
-  /// @param compilerMemoryAllocFnc Allocator used for resolver-owned buffers
-  /// @param compilerMemoryFreeFnc Deallocator used for resolver-owned buffers
+  /// @param compilerMemoryAllocFnc Allocator used for resolver-owned buffers larger than the inline capacity
+  /// @param compilerMemoryFreeFnc Deallocator used for resolver-owned buffers larger than the inline capacity
   /// @param ctx User-defined context forwarded to allocator and deallocator
   /// @param recordsCapacity Maximum number of parallel moves the resolver can hold
   /// @throws RuntimeError if backing allocation fails
@@ -78,19 +78,27 @@ public:
                                                                            recordsCapacity_(recordsCapacity),
                                                                            recordsCount_(0U),
                                                                            memorySourceCount_(0U),
+                                                                           inlineRecordsStorage_{},
+                                                                           inlineMemorySourceMapStorage_{},
                                                                            records_(nullptr),
                                                                            memorySourceMap_(nullptr),
                                                                            regSourceMap_() {
     assert(recordsCapacity_ <= (ImplementationLimits::numParams * 2U) && "ParallelMoveResolver storage overflow");
 
-    records_ = pCast<ParallelMoveRecord *>(compilerMemoryAllocFnc(static_cast<uint32_t>(sizeof(ParallelMoveRecord)) * recordsCapacity_, ctx_));
-    if (records_ == nullptr) {
-      throw RuntimeError(ErrorCode::Could_not_extend_memory);
-    }
-    memorySourceMap_ = pCast<MemorySourceEntry *>(compilerMemoryAllocFnc(static_cast<uint32_t>(sizeof(MemorySourceEntry)) * recordsCapacity_, ctx_));
-    if (memorySourceMap_ == nullptr) {
-      freeFnc_(records_, ctx_);
-      throw RuntimeError(ErrorCode::Could_not_extend_memory);
+    if (recordsCapacity_ <= inlineStorageCapacity) {
+      records_ = pCast<ParallelMoveRecord *>(inlineRecordsStorage_.data());
+      memorySourceMap_ = pCast<MemorySourceEntry *>(inlineMemorySourceMapStorage_.data());
+    } else {
+      records_ = pCast<ParallelMoveRecord *>(compilerMemoryAllocFnc(static_cast<uint32_t>(sizeof(ParallelMoveRecord)) * recordsCapacity_, ctx_));
+      if (records_ == nullptr) {
+        throw RuntimeError(ErrorCode::Could_not_extend_memory);
+      }
+      memorySourceMap_ =
+          pCast<MemorySourceEntry *>(compilerMemoryAllocFnc(static_cast<uint32_t>(sizeof(MemorySourceEntry)) * recordsCapacity_, ctx_));
+      if (memorySourceMap_ == nullptr) {
+        freeFnc_(records_, ctx_);
+        throw RuntimeError(ErrorCode::Could_not_extend_memory);
+      }
     }
 
     for (uint32_t recordsIndex{0U}; recordsIndex < recordsCapacity_; recordsIndex++) {
@@ -111,8 +119,10 @@ public:
       // coverity[autosar_cpp14_a5_2_2_violation]
       static_cast<void>(records_[recordsIndex].~ParallelMoveRecord());
     }
-    freeFnc_(records_, ctx_);
-    freeFnc_(memorySourceMap_, ctx_);
+    if (recordsCapacity_ > inlineStorageCapacity) {
+      freeFnc_(records_, ctx_);
+      freeFnc_(memorySourceMap_, ctx_);
+    }
   }
 
   /// @brief Resolve the pending parallel moves without cycles.
@@ -575,11 +585,16 @@ private:
   FreeFnc freeFnc_; ///< Deallocator for resolver-owned buffers.
   void *ctx_;       ///< User-defined allocator context.
 
-  static constexpr size_t notFound{SIZE_MAX}; ///< Alias when a record is not found
-  uint32_t recordsCapacity_;                  ///< Maximum number of active records supported by @ref records_ and @ref memorySourceMap_.
-  size_t recordsCount_;                       ///< Number of active records in @ref records_.
-  size_t memorySourceCount_;                  ///< Number of active entries in @ref memorySourceMap_. Includes both stack and linkData sources.
+  static constexpr size_t notFound{SIZE_MAX};           ///< Alias when a record is not found
+  static constexpr uint32_t inlineStorageCapacity{16U}; ///< Inline storage capacity for records and memory source map.
+  uint32_t recordsCapacity_;                            ///< Maximum number of active records supported by @ref records_ and @ref memorySourceMap_.
+  size_t recordsCount_;                                 ///< Number of active records in @ref records_.
+  size_t memorySourceCount_; ///< Number of active entries in @ref memorySourceMap_. Includes both stack and linkData sources.
 
+  alignas(ParallelMoveRecord)
+      std::array<uint8_t, inlineStorageCapacity * sizeof(ParallelMoveRecord)> inlineRecordsStorage_; ///< Raw storage for inline move records.
+  alignas(MemorySourceEntry) std::array<
+      uint8_t, inlineStorageCapacity * sizeof(MemorySourceEntry)> inlineMemorySourceMapStorage_; ///< Raw storage for inline memory-source entries.
   ParallelMoveRecord *records_;        ///< Fixed-capacity array of pending move operations to resolve. Will not fill in the blank slot with tail.
   MemorySourceEntry *memorySourceMap_; ///< Fixed-capacity array of active memory-source usage counts. Will fill in the blank slot with tail.
   std::array<uint32_t, static_cast<size_t>(TReg::NUMREGS)> regSourceMap_; ///< Register-source usage counts indexed by register number.

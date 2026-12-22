@@ -70,6 +70,43 @@ static void testCompilerFree(void *const ptr, void *const ctx) VB_NOEXCEPT {
   ::operator delete(ptr);
 }
 
+struct AllocatorCallCounts final {
+  uint32_t allocations{0U};
+  uint32_t deallocations{0U};
+};
+
+static void *countingCompilerAlloc(uint32_t const size, void *const ctx) VB_NOEXCEPT {
+  auto &counts{*static_cast<AllocatorCallCounts *>(ctx)};
+  counts.allocations++;
+  return ::operator new(static_cast<size_t>(size), std::nothrow);
+}
+
+static void countingCompilerFree(void *const ptr, void *const ctx) VB_NOEXCEPT {
+  auto &counts{*static_cast<AllocatorCallCounts *>(ctx)};
+  counts.deallocations++;
+  ::operator delete(ptr);
+}
+
+TEST(ParallelMoveResolverTest, UsesInlineStorageForCapacityUpToSixteen) {
+  AllocatorCallCounts counts{};
+  {
+    ParallelMoveResolver const resolver{&countingCompilerAlloc, &countingCompilerFree, &counts, 16U};
+    EXPECT_EQ(resolver.getRecordsCount(), 0U);
+  }
+  EXPECT_EQ(counts.allocations, 0U);
+  EXPECT_EQ(counts.deallocations, 0U);
+}
+
+TEST(ParallelMoveResolverTest, UsesAllocatorForCapacityAboveSixteen) {
+  AllocatorCallCounts counts{};
+  {
+    ParallelMoveResolver const resolver{&countingCompilerAlloc, &countingCompilerFree, &counts, 17U};
+    EXPECT_EQ(resolver.getRecordsCount(), 0U);
+  }
+  EXPECT_EQ(counts.allocations, 2U);
+  EXPECT_EQ(counts.deallocations, 2U);
+}
+
 TEST(ParallelMoveResolverTest, ResolvesRegisterStackCycleWithTemp) {
   // Mixed register/stack cycle: the temp must break the dependency before the rotation can start.
   ParallelMoveResolver resolver{&testCompilerAlloc, &testCompilerFree, nullptr, 2U};
