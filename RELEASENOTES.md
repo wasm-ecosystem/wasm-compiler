@@ -4,6 +4,7 @@
 
 ### Bug fix
 
+- Fix x86-64 and AArch64 tracePoint register saves overwriting live stack return values
 - Fix TriCore stack copies writing to the wrong slot when source and destination offsets are large
 - Fix if statements with return values but no else skipping local write-back on the true path
 - Fix AArch64 V1 imports overwriting native arguments when register moves reuse overlapping Wasm scratch registers
@@ -74,6 +75,7 @@
 
 ## Release v4 known issues
 
+- Fix x86-64 and AArch64 tracePoint register saves overwriting live stack return values
 - TriCore stack copies writing to the wrong slot when source and destination offsets are large
 - Fix if statements with return values but no else skipping local write-back on the true path
 - loop parameter overwritten when br_if is not taken
@@ -141,6 +143,7 @@
 
 ## Release v3 known issues
 
+- Fix x86-64 and AArch64 tracePoint register saves overwriting live stack return values (AArch64 only in v3; fixed in 5.0.0)
 - TriCore stack copies writing to the wrong slot when source and destination offsets are large (fixed in 5.0.0)
 - Fix if statements with return values but no else skipping local write-back on the true path (fixed in 5.0.0)
 - [Bug fixed by 5.0.0](#5.0.0)

@@ -2103,7 +2103,7 @@ void Backend::execBuiltinFncCall(BuiltinFunction const builtinFunction) {
 
     as_.setStackFrameSize(as_.alignStackFrameSize(origStackFrameSize + (numSavedRegs * 8U)));
 
-    int32_t cursor{1};
+    int32_t cursor{0};
     for (uint32_t i{0U}; i < numSavedRegs; ++i) {
       as_.INSTR(MOV_rm64_r64).setM4RM(REG::SP, cursor * 8).setR(savedRegs[i])();
       cursor++;
@@ -2113,7 +2113,7 @@ void Backend::execBuiltinFncCall(BuiltinFunction const builtinFunction) {
     RelPatchObj const branchObj{RelPatchObj(false, output_.size(), output_)};
     branchObj.linkToBinaryPos(moduleInfo_.helperFunctionBinaryPositions.builtinTracePointHandler);
 
-    cursor = static_cast<int32_t>(numSavedRegs);
+    cursor = static_cast<int32_t>(numSavedRegs) - 1;
     for (int32_t i{static_cast<int32_t>(numSavedRegs) - 1}; i >= 0; i--) {
       as_.INSTR(MOV_r64_rm64).setR(savedRegs[static_cast<size_t>(i)]).setM4RM(REG::SP, cursor * 8)();
       cursor--;

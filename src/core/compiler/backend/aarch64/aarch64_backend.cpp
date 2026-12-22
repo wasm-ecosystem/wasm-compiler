@@ -2520,7 +2520,7 @@ void Backend::execBuiltinFncCall(BuiltinFunction const builtinFunction) {
     uint32_t const newAlignedSize{as_.alignStackFrameSize(origStackFrameSize + stackSize)};
     as_.setStackFrameSize(newAlignedSize);
 
-    constexpr uint32_t tmpReg3And4Offset{16U};
+    constexpr uint32_t tmpReg3And4Offset{0U};
     constexpr uint32_t tmpReg1And2Offset{tmpReg3And4Offset + 16U};
 
     if (needPushTempReg1And2ToStack) {

@@ -140,5 +140,5 @@
 )
 
 (assert_return (invoke "two_live_result_registers" (i32.const 0)) (i32.const 37))
-;; (assert_return (invoke "two_live_result_registers" (i32.const 1)) (i32.const 37))
-;; (assert_return (invoke "extra_live_registers") (i32.const 40))
+(assert_return (invoke "two_live_result_registers" (i32.const 1)) (i32.const 37))
+(assert_return (invoke "extra_live_registers") (i32.const 40))
