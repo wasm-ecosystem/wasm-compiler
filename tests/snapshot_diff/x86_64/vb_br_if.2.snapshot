@@ -90,21 +90,21 @@ b9 00 00 00 00  mov  ecx, 0
 45 85 c9  test  r9d, r9d
 89 ac 24 30 02 00 00  mov  dword ptr [rsp + 0x230], ebp
 48 89 b4 24 20 02 00 00  mov  qword ptr [rsp + 0x220], rsi
-74 15  je  0x23b
+0f 84 15 00 00 00  je  0x23f
 48 89 bc 24 18 02 00 00  mov  qword ptr [rsp + 0x218], rdi
 48 8d a4 24 a0 01 00 00  lea  rsp, [rsp + 0x1a0]
-e9 b2 ff ff ff  jmp  0x1ed
+e9 ae ff ff ff  jmp  0x1ed
 44 8b c8  mov  r9d, eax
 48 8b c6  mov  rax, rsi
 48 8d a4 24 38 02 00 00  lea  rsp, [rsp + 0x238]
 c3  ret  
 b8 01 00 00 00  mov  eax, 1
-e9 b2 fd ff ff  jmp  6
+e9 ae fd ff ff  jmp  6
 b8 00 00 00 00  mov  eax, 0
 48 8d a4 24 38 02 00 00  lea  rsp, [rsp + 0x238]
 c3  ret  
 00 00  add  byte ptr [rax], al
-b4 00 00 00  Size of the function body: 180
+b8 00 00 00  Size of the function body: 184
 
 Initial Linear Memory Data
 00 00 00 00  Number of data segments: 0
@@ -146,7 +146,7 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 48 89 14 24  mov  qword ptr [rsp], rdx
 48 89 4c 24 20  mov  qword ptr [rsp + 0x20], rcx
 48 83 7b d8 00  cmp  qword ptr [rbx - 0x28], 0
-75 1b  jne  0x2ed
+75 1b  jne  0x2f1
 48 89 63 d8  mov  qword ptr [rbx - 0x28], rsp
 4c 8d 2d 24 00 00 00  lea  r13, [rip + 0x24]
 4c 89 6b e0  mov  qword ptr [rbx - 0x20], r13
@@ -154,11 +154,11 @@ vv vv vv vv vv vv vv vv vv vv  Function wrapper, translates C++ ABI to Wasm ABI,
 48 81 6b e8 40 42 0f 00  sub  qword ptr [rbx - 0x18], 0xf4240
 41 8b 2f  mov  ebp, dword ptr [r15]
 49 8b 7f 08  mov  rdi, qword ptr [r15 + 8]
-e8 b7 fe ff ff  call  0x1b0
+e8 b3 fe ff ff  call  0x1b0
 4c 8b 74 24 20  mov  r14, qword ptr [rsp + 0x20]
 49 89 06  mov  qword ptr [r14], rax
 48 3b 63 d8  cmp  rsp, qword ptr [rbx - 0x28]
-75 10  jne  0x317
+75 10  jne  0x31b
 48 c7 43 d8 00 00 00 00  mov  qword ptr [rbx - 0x28], 0
 48 c7 43 e0 00 00 00 00  mov  qword ptr [rbx - 0x20], 0
 48 83 c4 28  add  rsp, 0x28
@@ -189,9 +189,9 @@ WebAssembly Table
 
 More Info
 00 00 00 00  Size of link data: 0
-58 03 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 856
+5c 03 00 00  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 1c): 860
 00 00 00 00  Stacktrace records 0, debugMode: 0
 00 10 00 00  OS memory page size (0 = active protection): 4096
 04 00 00 00  Version of this binary module: 4
-84 03 00 00  Module binary size (excl. this value): 900
+88 03 00 00  Module binary size (excl. this value): 904
 

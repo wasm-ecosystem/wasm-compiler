@@ -238,3 +238,47 @@
 
 (assert_return (invoke "loop" (i32.const 0) (i64.const 9)) (i64.const 7))
 (assert_return (invoke "loop" (i32.const 1) (i64.const 9)) (i64.const 9))
+
+;; The taken-edge moves for these results exceed x86-64's rel8 jump range.
+(module
+  (func (export "many-results") (param $to-block f32) (param $to-function f32)
+    (result i32 i32 i32 i32 i32 i32 i32 i32
+            i32 i32 i32 i32 i32 i32 i32 i32
+            i32 i32 i32 i32 i32 i32 i32 i32)
+    block $out
+      (result i32 i32 i32 i32 i32 i32 i32 i32
+              i32 i32 i32 i32 i32 i32 i32 i32
+              i32 i32 i32 i32 i32 i32 i32 i32)
+      i32.const 1  i32.const 2  i32.const 3  i32.const 4
+      i32.const 5  i32.const 6  i32.const 7  i32.const 8
+      i32.const 9  i32.const 10 i32.const 11 i32.const 12
+      i32.const 13 i32.const 14 i32.const 15 i32.const 16
+      i32.const 17 i32.const 18 i32.const 19 i32.const 20
+      i32.const 21 i32.const 22 i32.const 23 i32.const 24
+      local.get $to-block
+      f32.const 1
+      f32.eq
+      br_if $out
+      local.get $to-function
+      f32.const 0
+      f32.ne
+      br_if 1
+      drop
+      i32.const 40
+    end
+    i32.const 1
+    i32.add)
+)
+
+(assert_return (invoke "many-results" (f32.const 1) (f32.const 1))
+  (i32.const 1)  (i32.const 2)  (i32.const 3)  (i32.const 4)  (i32.const 5)  (i32.const 6)  (i32.const 7)  (i32.const 8)
+  (i32.const 9)  (i32.const 10) (i32.const 11) (i32.const 12) (i32.const 13) (i32.const 14) (i32.const 15) (i32.const 16)
+  (i32.const 17) (i32.const 18) (i32.const 19) (i32.const 20) (i32.const 21) (i32.const 22) (i32.const 23) (i32.const 25))
+(assert_return (invoke "many-results" (f32.const nan) (f32.const nan))
+  (i32.const 1)  (i32.const 2)  (i32.const 3)  (i32.const 4)  (i32.const 5)  (i32.const 6)  (i32.const 7)  (i32.const 8)
+  (i32.const 9)  (i32.const 10) (i32.const 11) (i32.const 12) (i32.const 13) (i32.const 14) (i32.const 15) (i32.const 16)
+  (i32.const 17) (i32.const 18) (i32.const 19) (i32.const 20) (i32.const 21) (i32.const 22) (i32.const 23) (i32.const 24))
+(assert_return (invoke "many-results" (f32.const 0) (f32.const 0))
+  (i32.const 1)  (i32.const 2)  (i32.const 3)  (i32.const 4)  (i32.const 5)  (i32.const 6)  (i32.const 7)  (i32.const 8)
+  (i32.const 9)  (i32.const 10) (i32.const 11) (i32.const 12) (i32.const 13) (i32.const 14) (i32.const 15) (i32.const 16)
+  (i32.const 17) (i32.const 18) (i32.const 19) (i32.const 20) (i32.const 21) (i32.const 22) (i32.const 23) (i32.const 41))

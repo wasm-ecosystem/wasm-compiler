@@ -2584,6 +2584,8 @@ void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCon
   bool const branchOnNan{isNegative ? (branchCond != BC::NE_F) : (branchCond == BC::NE_F)};
 
   CC const majorPositiveCC{isNegative ? negateCC(CCforBC(branchCond)) : CCforBC(branchCond)};
+  CC const skipTakenCC{negateCC(majorPositiveCC)};
+  bool const shortSkipOverTaken{!hasOnTaken};
 
   if (targetBlockElem != nullptr) { // Targeting a block, loop or ifblock
     if ((!hasOnTaken) && (moduleInfo_.fnc.stackFrameSize == targetBlockElem->data.blockInfo.entryStackFrameSize)) {
@@ -2593,20 +2595,19 @@ void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCon
         linkBranchToBlock(nanRelPatchObj, targetBlockElem);
         linkBranchToBlock(as_.prepareJMP(false, majorPositiveCC), targetBlockElem);
       } else if (bcIsFloat) {
-        RelPatchObj const nanRelPatchObj{as_.prepareJMP(true, CC::P)};
+        RelPatchObj const nanRelPatchObj2{as_.prepareJMP(true, CC::P)};
         linkBranchToBlock(as_.prepareJMP(false, majorPositiveCC), targetBlockElem);
-        nanRelPatchObj.linkToHere();
+        nanRelPatchObj2.linkToHere();
       } else {
         linkBranchToBlock(as_.prepareJMP(false, majorPositiveCC), targetBlockElem);
       }
       return;
     }
 
-    CC const skipTakenCC{negateCC(majorPositiveCC)};
     if (bcIsFloat && branchOnNan) {
-      RelPatchObj const skipJccOnNan{as_.prepareJMP(true, CC::P)};
-      RelPatchObj const conditionRelPatchObj{as_.prepareJMP(true, skipTakenCC)};
-      skipJccOnNan.linkToHere();
+      RelPatchObj const nanRelPatchObj{as_.prepareJMP(true, CC::P)};
+      RelPatchObj const conditionRelPatchObj{as_.prepareJMP(shortSkipOverTaken, skipTakenCC)};
+      nanRelPatchObj.linkToHere();
       if (hasOnTaken) {
         onTaken();
       }
@@ -2615,8 +2616,8 @@ void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCon
       conditionRelPatchObj.linkToHere();
       linkBranchToBlock(branchObj, targetBlockElem);
     } else if (bcIsFloat) {
-      RelPatchObj const nanRelPatchObj{as_.prepareJMP(true, CC::P)};
-      RelPatchObj const conditionRelPatchObj{as_.prepareJMP(true, skipTakenCC)};
+      RelPatchObj const nanRelPatchObj{as_.prepareJMP(shortSkipOverTaken, CC::P)};
+      RelPatchObj const conditionRelPatchObj{as_.prepareJMP(shortSkipOverTaken, skipTakenCC)};
       if (hasOnTaken) {
         onTaken();
       }
@@ -2626,7 +2627,7 @@ void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCon
       conditionRelPatchObj.linkToHere();
       linkBranchToBlock(branchObj, targetBlockElem);
     } else {
-      RelPatchObj const conditionRelPatchObj{as_.prepareJMP(true, skipTakenCC)};
+      RelPatchObj const conditionRelPatchObj{as_.prepareJMP(shortSkipOverTaken, skipTakenCC)};
       if (hasOnTaken) {
         onTaken();
       }
@@ -2639,19 +2640,18 @@ void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCon
   }
 
   // Targeting the function
-  CC const skipTakenCC{negateCC(majorPositiveCC)};
   if (bcIsFloat && branchOnNan) {
-    RelPatchObj const skipJccOnNan{as_.prepareJMP(true, CC::P)};
-    RelPatchObj const conditionRelPatchObj{as_.prepareJMP(true, skipTakenCC)};
-    skipJccOnNan.linkToHere();
+    RelPatchObj const nanRelPatchObj{as_.prepareJMP(true, CC::P)};
+    RelPatchObj const conditionRelPatchObj{as_.prepareJMP(shortSkipOverTaken, skipTakenCC)};
+    nanRelPatchObj.linkToHere();
     if (hasOnTaken) {
       onTaken();
     }
     emitReturnAndUnwindStack(true);
     conditionRelPatchObj.linkToHere();
   } else if (bcIsFloat) {
-    RelPatchObj const nanRelPatchObj{as_.prepareJMP(true, CC::P)};
-    RelPatchObj const conditionRelPatchObj{as_.prepareJMP(true, skipTakenCC)};
+    RelPatchObj const nanRelPatchObj{as_.prepareJMP(shortSkipOverTaken, CC::P)};
+    RelPatchObj const conditionRelPatchObj{as_.prepareJMP(shortSkipOverTaken, skipTakenCC)};
     if (hasOnTaken) {
       onTaken();
     }
@@ -2659,7 +2659,7 @@ void Backend::emitBranch(StackElement *const targetBlockElem, BC const branchCon
     nanRelPatchObj.linkToHere();
     conditionRelPatchObj.linkToHere();
   } else {
-    RelPatchObj const conditionRelPatchObj{as_.prepareJMP(true, skipTakenCC)};
+    RelPatchObj const conditionRelPatchObj{as_.prepareJMP(shortSkipOverTaken, skipTakenCC)};
     if (hasOnTaken) {
       onTaken();
     }
