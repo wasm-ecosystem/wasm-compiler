@@ -1,6 +1,6 @@
 # Wasm Compiler Release Notes
 
-## 5.0.0(Unreleased)
+## 5.0.0
 
 ### Bug fix
 
