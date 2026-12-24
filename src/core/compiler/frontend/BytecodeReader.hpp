@@ -17,8 +17,10 @@
 #ifndef BYTECODEREADER_HPP
 #define BYTECODEREADER_HPP
 
+#include <cstddef>
 #include <cstdint>
 
+#include "src/core/common/ByteReader.hpp"
 #include "src/core/common/Span.hpp"
 #include "src/core/common/VbExceptions.hpp"
 #include "src/core/compiler/common/util.hpp"
@@ -41,8 +43,7 @@ public:
   ///
   /// @return size_t Current offset within the bytecode binary
   inline size_t getOffset() const VB_NOEXCEPT {
-    static_assert(sizeof(size_t) >= sizeof(ptrdiff_t), "Type mismatch");
-    return static_cast<size_t>(pSubAddr(ptr_, bytecode_.data()));
+    return reader_.cursor();
   }
 
   ///
@@ -50,7 +51,7 @@ public:
   ///
   /// @return size_t Number of bytes left in the binary
   inline size_t getBytesLeft() const VB_NOEXCEPT {
-    return bytecode_.size() - getOffset();
+    return reader_.bytesLeft();
   }
 
   ///
@@ -71,9 +72,9 @@ public:
     static_assert(std::is_trivially_copyable<Dest>::value, "readByte requires the destination type to be copyable");
     static_assert(sizeof(Dest) == 1, "Size of type of readByte needs to be 1");
     Dest dest;
-    uint8_t const *const oldPtr{ptr_};
-    step(1U);
-    static_cast<void>(std::memcpy(&dest, oldPtr, static_cast<size_t>(sizeof(Dest))));
+    if (!reader_.readByte(dest)) {
+      throw ValidationException(ErrorCode::Bytecode_out_of_range);
+    }
     return dest;
   }
 
@@ -109,7 +110,9 @@ public:
   /// @param count Number of bytes to skip
   /// @throws ValidationException if the new pointer is out of bounds
   inline void step(uint32_t const count) {
-    jumpTo(pAddI(ptr_, count));
+    if (!reader_.skip(static_cast<size_t>(count))) {
+      throw ValidationException(ErrorCode::Bytecode_out_of_range);
+    }
   }
 
   ///
@@ -124,11 +127,11 @@ public:
   ///
   /// @return uint8_t const* Current pointer the cursor points to
   inline uint8_t const *getPtr() const VB_NOEXCEPT {
-    return ptr_;
+    return reader_.getPtr();
   };
 
 private:
-  uint8_t const *ptr_;                  ///< Pointer to the current cursor spot of the BytecodeReader
+  ByteReader reader_;                   ///< Cursor and byte-reading primitives
   Span<uint8_t const> const &bytecode_; ///< Underlying bytecode binary to read from
 
   ///
