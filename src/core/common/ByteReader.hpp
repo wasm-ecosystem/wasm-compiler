@@ -37,6 +37,15 @@ public:
   }
 
   ///
+  /// @brief Get the size of the input
+  ///
+  /// @return Input size
+  ///
+  size_t size() const VB_NOEXCEPT {
+    return bytes_.size();
+  }
+
+  ///
   /// @brief Get the number of remaining bytes
   ///
   /// @return Remaining byte count
