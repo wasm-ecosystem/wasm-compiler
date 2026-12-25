@@ -3331,19 +3331,9 @@ void Frontend::startCompilation(bool const forceHighRegisterPressureForTesting) 
 
 void Frontend::popBlockAndPushReturnValues(Stack::iterator const blockIt) VB_NOEXCEPT {
   if (blockIt != stack_.last()) {
-    Stack::SubChain const returnValues{stack_.split(blockIt)};
-    // GCOVR_EXCL_START
-    assert(blockIt == stack_.last());
-    // GCOVR_EXCL_STOP
-    stack_.pop();
-
-    if (!stack_.empty()) {
-      returnValues.begin()->sibling = stack_.last();
-    } else {
-      returnValues.begin()->sibling = Stack::iterator();
-    }
-
-    stack_.contactAtEnd(returnValues);
+    Stack::iterator const previous{blockIt.prev()};
+    Stack::iterator const firstResult{stack_.erase(blockIt)};
+    firstResult->sibling = (previous == stack_.end()) ? Stack::iterator{} : previous;
   } else {
     stack_.pop();
   }
