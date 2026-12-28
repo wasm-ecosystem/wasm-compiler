@@ -29,6 +29,8 @@ class ConsoleHandler(logging.StreamHandler):
 
 
 class DbgFuzz:
+    _exitOnFirstError = False
+
     __recordTypes = {
         ImportFunction.LogI32.value: (ValueType.I32,),
         ImportFunction.LogI64.value: (ValueType.I64,),
@@ -75,7 +77,8 @@ class DbgFuzz:
             self.startTime = datetime.datetime.now()
             self.oldTime = datetime.datetime.now()
         else:
-            self.__checkLastError()
+            if self.__checkLastError() and self._exitOnFirstError:
+                return True
             if self.count % 300 == 0:
                 functionsExecuted = self.getIntByVariableName("functionsExecuted")
 
@@ -131,12 +134,12 @@ class DbgFuzz:
         self.count = self.count + 1
         return False
 
-    def __checkLastError(self) -> None:
+    def __checkLastError(self) -> bool:
         if self.getIntByVariableName("VBHELPER_GDB_FUZZ_ITERATION_SKIPPED"):
             self.__logger.debug(
                 "Iteration skipped due to resource or implementation limits"
             )
-            return
+            return False
         last_iteration_failed = self.getIntByVariableName(
             "VBHELPER_GDB_FUZZ_ITERATION_FAILED"
         )
@@ -229,6 +232,9 @@ class DbgFuzz:
             if self.errorMessageFiler(errorMessage):
                 self.__failedExecutions += 1
                 self.__fuzzModuleManager.saveLastModule(errorMessage)
+                print(errorMessage, flush=True)
+                return True
+        return False
 
     @classmethod
     def __readRecords(cls, data: bytes) -> list[tuple[int, list[tuple[int, int]]]]:

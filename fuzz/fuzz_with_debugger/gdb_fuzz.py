@@ -33,6 +33,8 @@ compileNatively = False
 
 
 class GDBFuzz(DbgFuzz, gdb.Breakpoint):
+    _exitOnFirstError = True
+
     __BOOL_VARIABLES = {
         "VBHELPER_GDB_FUZZ_ITERATION_FAILED",
         "VBHELPER_GDB_FUZZ_ITERATION_SKIPPED",
@@ -93,4 +95,4 @@ GDBFuzz(targetDir, execPrefix, nativeBuildFolder, fuzzOffset, compileNatively)
 print("Fuzzing in " + targetDir)
 
 gdb.execute("continue")
-gdb.execute("quit")
+gdb.execute("quit 1")
