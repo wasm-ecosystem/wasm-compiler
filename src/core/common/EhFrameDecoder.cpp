@@ -14,18 +14,12 @@
 #include "EhFrameDecoder.hpp"
 #include "FunctionRef.hpp"
 #include "Span.hpp"
+#include "util.hpp"
 
 #include "src/config.hpp"
 
 namespace vb {
 namespace eh_frame {
-
-Decoder::Decoder(Span<uint8_t const> const &ehFrameSection) VB_NOEXCEPT : reader_(ehFrameSection),
-                                                                          fdeOffset_(0U),
-                                                                          cieCfiOffset_(0U),
-                                                                          cieEnd_(0U),
-                                                                          returnAddressRegister_(0U) {
-}
 
 FrameState Decoder::interpretCfi(FdeHeader const &header, uint32_t const exitPc, CfiObserver const &observer) VB_NOEXCEPT {
   constexpr uint8_t cfiPrimaryMask{0xC0U};
@@ -152,6 +146,32 @@ FrameState Decoder::interpretCfi(FdeHeader const &header, uint32_t const exitPc,
         instruction.operands.cfaOffset = static_cast<uint32_t>(byteOffset);
         break;
       }
+      case cfiExpression: {
+        uint64_t reg{0U};
+        uint64_t length{0U};
+        if ((!reader_.readLEB128(false, 32U, reg)) || (reg != returnAddressRegister_)) {
+          return FrameState::invalid();
+        }
+        if ((!reader_.readLEB128(false, 32U, length)) || (length > reader_.bytesLeft())) {
+          return FrameState::invalid();
+        }
+        size_t const expressionEnd{reader_.cursor() + static_cast<size_t>(length)};
+        uint8_t expressionOpcode{0U};
+        if (!reader_.readByte(expressionOpcode)) {
+          return FrameState::invalid();
+        }
+        if ((expressionOpcode < dwarfOpBreg0) || (expressionOpcode > dwarfOpBreg31)) {
+          return FrameState::invalid();
+        }
+        uint64_t displacement{0U};
+        if ((!reader_.readLEB128(true, 32U, displacement)) || (reader_.cursor() != expressionEnd)) {
+          return FrameState::invalid();
+        }
+        instruction.opcode = CfiOpcode::ReturnAddressExpression;
+        instruction.operands.address =
+            CfiAddressOperands{static_cast<uint32_t>(expressionOpcode) - dwarfOpBreg0, bit_cast<int32_t>(static_cast<uint32_t>(displacement))};
+        break;
+      }
       default: {
         return FrameState::invalid();
       }
@@ -176,11 +196,11 @@ FrameState Decoder::interpretCfi(FdeHeader const &header, uint32_t const exitPc,
     }
     case CfiOpcode::Offset: {
       if (instruction.operands.offset.registerNumber == returnAddressRegister_) {
-        if (instruction.operands.offset.offsetFactor > (std::numeric_limits<uint32_t>::max() / dataAlignmentMagnitude)) {
+        if (instruction.operands.offset.offsetFactor > (std::numeric_limits<uint32_t>::max() / dataAlignmentMagnitude_)) {
           return FrameState::invalid();
         }
         state.returnAddressLocation.type = FrameLocation::Type::Stack;
-        state.returnAddressLocation.value.stackOffset = instruction.operands.offset.offsetFactor * dataAlignmentMagnitude;
+        state.returnAddressLocation.value.stackOffset = instruction.operands.offset.offsetFactor * dataAlignmentMagnitude_;
       }
       break;
     }
@@ -202,6 +222,11 @@ FrameState Decoder::interpretCfi(FdeHeader const &header, uint32_t const exitPc,
     }
     case CfiOpcode::DefCfaOffset: {
       state.cfaOffset = instruction.operands.cfaOffset;
+      break;
+    }
+    case CfiOpcode::ReturnAddressExpression: {
+      state.returnAddressLocation.type = FrameLocation::Type::Memory;
+      state.returnAddressLocation.value.address = instruction.operands.address;
       break;
     }
     default: {
@@ -351,13 +376,14 @@ bool Decoder::init() VB_NOEXCEPT {
   if (codeAlignment != 1U) {
     return false;
   }
-  if (dataAlignment != (uint64_t{0U} - dataAlignmentMagnitude)) {
+  if ((dataAlignment != (uint64_t{0U} - dataAlignmentMagnitude)) && (dataAlignment != (uint64_t{0U} - 4U))) {
     return false;
   }
   if (augmentationLength != 0U) {
     return false;
   }
   returnAddressRegister_ = returnAddressRegister;
+  dataAlignmentMagnitude_ = static_cast<uint8_t>(uint64_t{0U} - dataAlignment);
   cieCfiOffset_ = reader_.cursor();
   cieEnd_ = cieEnd;
   fdeOffset_ = cieEnd;

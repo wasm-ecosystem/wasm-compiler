@@ -16,41 +16,51 @@
 
 #include <array>
 #include <cstdint>
+#include <cstdlib>
 #include <gtest/gtest.h>
 #include <limits>
 
 #include "src/core/common/EhFrameDecoder.hpp"
 #include "src/core/common/EhFrameEncoder.hpp"
+#include "src/core/common/VbExceptions.hpp"
+#include "src/core/compiler/common/ManagedBinary.hpp"
 
 namespace vb {
 namespace {
 
-void writeExample(Span<uint8_t> const output, uint32_t &encodedSize) {
-  eh_frame::Encoder encoder{output, 30U};
-  ASSERT_TRUE(encoder.writeCie());
-  ASSERT_TRUE(encoder.beginFde(0x1000U, 42U));
-  ASSERT_TRUE(encoder.advanceLoc(4U));
-  ASSERT_TRUE(encoder.defCfaOffset(32U));
-  ASSERT_TRUE(encoder.advanceLoc(4U));
-  ASSERT_TRUE(encoder.offsetReturnAddress(1U));
-  ASSERT_TRUE(encoder.advanceLoc(4U));
-  ASSERT_TRUE(encoder.defCfaOffset(96U));
-  ASSERT_TRUE(encoder.advanceLoc(8U));
-  ASSERT_TRUE(encoder.defCfaOffset(32U));
-  ASSERT_TRUE(encoder.advanceLoc(4U));
-  ASSERT_TRUE(encoder.sameValueReturnAddress());
-  ASSERT_TRUE(encoder.advanceLoc(4U));
-  ASSERT_TRUE(encoder.defCfaOffset(0U));
-  ASSERT_TRUE(encoder.endFde(0x20U));
-  encodedSize = encoder.position();
+void resizeEhFrameMemory(ExtendableMemory &memory, uint32_t const size, void *const context) {
+  static_cast<void>(context);
+  if (size == 0U) {
+    std::free(memory.data());
+    memory.reset(nullptr, 0U);
+    return;
+  }
+  void *const resized{std::realloc(memory.data(), static_cast<size_t>(size))};
+  if (resized != nullptr) {
+    memory.reset(static_cast<uint8_t *>(resized), size);
+  }
+}
+
+constexpr eh_frame::EntryRules entryRules{31U, 30U, 0U, 0U, eh_frame::dataAlignmentMagnitude};
+
+void writeExample(eh_frame::Encoder &encoder) {
+  encoder.writeCie(entryRules);
+  encoder.beginFunction(0x1000U, 42U);
+  encoder.setCfaOffset(0x1004U, 32U);
+  encoder.setReturnAddressOnStack(0x1008U, 24);
+  encoder.setCfaOffset(0x100cU, 96U);
+  encoder.setCfaOffset(0x1014U, 32U);
+  encoder.setReturnAddressInRegister(0x1018U);
+  encoder.setCfaOffset(0x101cU, 0U);
+  ASSERT_TRUE(encoder.endFunction(0x1020U));
 }
 
 } // namespace
 
 TEST(TestEhFrame, encodesAndStreamsDesignedFde) {
-  std::array<uint8_t, 96U> output{};
-  uint32_t encodedSize{0U};
-  writeExample(Span<uint8_t>{output.data(), output.size()}, encodedSize);
+  eh_frame::Encoder encoder{resizeEhFrameMemory, nullptr};
+  writeExample(encoder);
+  ManagedBinary const output{encoder.takeSection()};
 
   size_t step{0U};
   using eh_frame::CfiOpcode;
@@ -117,7 +127,7 @@ TEST(TestEhFrame, encodesAndStreamsDesignedFde) {
     ++step;
   };
   eh_frame::CfiObserver const callback{observe};
-  eh_frame::Decoder decoder{Span<uint8_t const>{output.data(), encodedSize}};
+  eh_frame::Decoder decoder{output.span()};
   ASSERT_TRUE(decoder.init());
   eh_frame::FrameState const state{decoder.decodeUntil(0x101cU, callback)};
   ASSERT_NE(state.returnAddressLocation.type, eh_frame::FrameLocation::Type::None);
@@ -129,22 +139,35 @@ TEST(TestEhFrame, encodesAndStreamsDesignedFde) {
   EXPECT_EQ(step, expectedSteps.size());
 }
 
-TEST(TestEhFrame, rejectsInsufficientOutputBuffer) {
-  std::array<uint8_t, 23U> output{};
-  eh_frame::Encoder encoder{Span<uint8_t>{output.data(), output.size()}, 30U};
-  EXPECT_FALSE(encoder.writeCie());
+TEST(TestEhFrame, failsWhenOutputCannotGrow) {
+  eh_frame::Encoder encoder{nullptr, nullptr};
+  EXPECT_THROW(encoder.writeCie(entryRules), RuntimeError);
+}
+
+TEST(TestEhFrame, writesConfiguredCieEntryRules) {
+  eh_frame::Encoder encoder{resizeEhFrameMemory, nullptr};
+  encoder.writeCie(eh_frame::EntryRules{7U, 30U, 16U, 1U, eh_frame::dataAlignmentMagnitude});
+  encoder.beginFunction(0x4000U, 8U);
+  ASSERT_TRUE(encoder.endFunction(0x4004U));
+
+  ManagedBinary const output{encoder.takeSection()};
+  eh_frame::Decoder decoder{output.span()};
+  ASSERT_TRUE(decoder.init());
+  eh_frame::FrameState const state{decoder.decodeUntil(0x4000U)};
+  EXPECT_EQ(state.functionIndex, 8U);
+  EXPECT_EQ(state.cfaRegister, 7U);
+  EXPECT_EQ(state.cfaOffset, 16U);
+  EXPECT_EQ(state.returnAddressLocation.type, eh_frame::FrameLocation::Type::Stack);
+  EXPECT_EQ(state.returnAddressLocation.value.stackOffset, 8U);
 }
 
 TEST(TestEhFrame, usesConfiguredReturnAddressRegister) {
-  std::array<uint8_t, 96U> output{};
-  eh_frame::Encoder encoder{Span<uint8_t>{output.data(), output.size()}, 64U};
-  ASSERT_TRUE(encoder.writeCie());
-  ASSERT_TRUE(encoder.beginFde(0x1000U, 1U));
-  ASSERT_TRUE(encoder.advanceLoc(4U));
-  ASSERT_TRUE(encoder.offsetReturnAddress(1U));
-  ASSERT_TRUE(encoder.advanceLoc(4U));
-  ASSERT_TRUE(encoder.sameValueReturnAddress());
-  ASSERT_TRUE(encoder.endFde(12U));
+  eh_frame::Encoder encoder{resizeEhFrameMemory, nullptr};
+  encoder.writeCie(eh_frame::EntryRules{31U, 64U, 0U, 0U, eh_frame::dataAlignmentMagnitude});
+  encoder.beginFunction(0x1000U, 1U);
+  encoder.setReturnAddressOnStack(0x1004U, -8);
+  encoder.setReturnAddressInRegister(0x1008U);
+  ASSERT_TRUE(encoder.endFunction(0x100cU));
 
   size_t step{0U};
   auto const observe = [&step](eh_frame::CfiInstruction const &instruction, eh_frame::FrameState const &state) {
@@ -187,7 +210,8 @@ TEST(TestEhFrame, usesConfiguredReturnAddressRegister) {
     }
   };
   eh_frame::CfiObserver const callback{observe};
-  eh_frame::Decoder decoder{Span<uint8_t const>{output.data(), encoder.position()}};
+  ManagedBinary const output{encoder.takeSection()};
+  eh_frame::Decoder decoder{output.span()};
   ASSERT_TRUE(decoder.init());
   eh_frame::FrameState const state{decoder.decodeUntil(0x1008U, callback)};
   ASSERT_NE(state.returnAddressLocation.type, eh_frame::FrameLocation::Type::None);
@@ -196,23 +220,121 @@ TEST(TestEhFrame, usesConfiguredReturnAddressRegister) {
   EXPECT_EQ(step, 4U);
 }
 
-TEST(TestEhFrame, looksUpMultiplePcsAfterOneInit) {
-  std::array<uint8_t, 128U> output{};
-  eh_frame::Encoder encoder{Span<uint8_t>{output.data(), output.size()}, 30U};
-  ASSERT_TRUE(encoder.writeCie());
-  ASSERT_TRUE(encoder.beginFde(0x1000U, 17U));
-  ASSERT_TRUE(encoder.advanceLoc(4U));
-  ASSERT_TRUE(encoder.defCfaOffset(16U));
-  ASSERT_TRUE(encoder.endFde(8U));
-  ASSERT_TRUE(encoder.beginFde(0x2000U, 42U));
-  ASSERT_TRUE(encoder.advanceLoc(4U));
-  ASSERT_TRUE(encoder.defCfaOffset(32U));
-  ASSERT_TRUE(encoder.offsetReturnAddress(2U));
-  ASSERT_TRUE(encoder.advanceLoc(4U));
-  ASSERT_TRUE(encoder.sameValueReturnAddress());
-  ASSERT_TRUE(encoder.endFde(12U));
+TEST(TestEhFrame, recordsCfaAndReturnAddressRules) {
+  eh_frame::Encoder encoder{resizeEhFrameMemory, nullptr};
+  encoder.writeCie(entryRules);
+  encoder.beginFunction(0x3000U, 7U);
+  encoder.setCfaOffset(0x3004U, 16U);
+  encoder.setCfaRegister(0x3008U, 29U);
+  encoder.setReturnAddressAt(0x300cU, 28U, -88);
+  encoder.setReturnAddressOnStack(0x3010U, -8);
+  encoder.setReturnAddressInRegister(0x3014U);
+  ASSERT_TRUE(encoder.endFunction(0x3018U));
 
-  eh_frame::Decoder decoder{Span<uint8_t const>{output.data(), encoder.position()}};
+  ManagedBinary const output{encoder.takeSection()};
+  eh_frame::Decoder decoder{output.span()};
+  ASSERT_TRUE(decoder.init());
+
+  constexpr std::array<eh_frame::CfiOpcode, 10U> expectedOpcodes{{
+      eh_frame::CfiOpcode::AdvanceLoc,
+      eh_frame::CfiOpcode::DefCfaOffset,
+      eh_frame::CfiOpcode::AdvanceLoc,
+      eh_frame::CfiOpcode::DefCfaRegister,
+      eh_frame::CfiOpcode::AdvanceLoc,
+      eh_frame::CfiOpcode::ReturnAddressExpression,
+      eh_frame::CfiOpcode::AdvanceLoc,
+      eh_frame::CfiOpcode::Offset,
+      eh_frame::CfiOpcode::AdvanceLoc,
+      eh_frame::CfiOpcode::SameValue,
+  }};
+  constexpr std::array<uint32_t, 10U> expectedPcs{{0x3004U, 0x3004U, 0x3008U, 0x3008U, 0x300cU, 0x300cU, 0x3010U, 0x3010U, 0x3014U, 0x3014U}};
+  size_t instructionIndex{0U};
+  auto const observe = [&instructionIndex, &expectedOpcodes, &expectedPcs](eh_frame::CfiInstruction const &instruction,
+                                                                           eh_frame::FrameState const &) {
+    ASSERT_LT(instructionIndex, expectedOpcodes.size());
+    EXPECT_EQ(instruction.opcode, expectedOpcodes[instructionIndex]);
+    EXPECT_EQ(instruction.pc, expectedPcs[instructionIndex]);
+    switch (instruction.opcode) {
+    case eh_frame::CfiOpcode::DefCfaOffset:
+      EXPECT_EQ(instruction.operands.cfaOffset, 16U);
+      break;
+    case eh_frame::CfiOpcode::DefCfaRegister:
+      EXPECT_EQ(instruction.operands.registerNumber, 29U);
+      break;
+    case eh_frame::CfiOpcode::ReturnAddressExpression:
+      EXPECT_EQ(instruction.operands.address.baseRegister, 28U);
+      EXPECT_EQ(instruction.operands.address.displacement, -88);
+      break;
+    case eh_frame::CfiOpcode::Offset:
+      EXPECT_EQ(instruction.operands.offset.registerNumber, 30U);
+      EXPECT_EQ(instruction.operands.offset.offsetFactor, 3U);
+      break;
+    case eh_frame::CfiOpcode::SameValue:
+      EXPECT_EQ(instruction.operands.registerNumber, 30U);
+      break;
+    default:
+      break;
+    }
+    ++instructionIndex;
+  };
+
+  eh_frame::FrameState state{decoder.decodeUntil(0x3014U, eh_frame::CfiObserver{observe})};
+  ASSERT_NE(state.returnAddressLocation.type, eh_frame::FrameLocation::Type::None);
+  EXPECT_EQ(instructionIndex, expectedOpcodes.size());
+  EXPECT_EQ(state.cfaRegister, 29U);
+  EXPECT_EQ(state.cfaOffset, 16U);
+  EXPECT_EQ(state.returnAddressLocation.type, eh_frame::FrameLocation::Type::Register);
+  EXPECT_EQ(state.returnAddressLocation.value.registerNumber, 30U);
+
+  state = decoder.decodeUntil(0x300cU);
+  ASSERT_EQ(state.returnAddressLocation.type, eh_frame::FrameLocation::Type::Memory);
+  EXPECT_EQ(state.returnAddressLocation.value.address.baseRegister, 28U);
+  EXPECT_EQ(state.returnAddressLocation.value.address.displacement, -88);
+  state = decoder.decodeUntil(0x3010U);
+  ASSERT_EQ(state.returnAddressLocation.type, eh_frame::FrameLocation::Type::Stack);
+  EXPECT_EQ(state.returnAddressLocation.value.stackOffset, 24U);
+}
+
+TEST(TestEhFrame, recordsReturnAddressAtCfa) {
+  eh_frame::Encoder encoder{resizeEhFrameMemory, nullptr};
+  encoder.writeCie(eh_frame::EntryRules{31U, 30U, 0U, 0U, eh_frame::dataAlignmentMagnitude});
+  encoder.beginFunction(0x5000U, 11U);
+  encoder.setReturnAddressOnStack(0x5004U, 0);
+  ASSERT_TRUE(encoder.endFunction(0x5008U));
+
+  ManagedBinary const output{encoder.takeSection()};
+  eh_frame::Decoder decoder{output.span()};
+  ASSERT_TRUE(decoder.init());
+  bool offsetAtCfaObserved{false};
+  auto const observe = [&offsetAtCfaObserved](eh_frame::CfiInstruction const &instruction, eh_frame::FrameState const &state) {
+    if (instruction.opcode == eh_frame::CfiOpcode::Offset) {
+      EXPECT_EQ(instruction.pc, 0x5004U);
+      EXPECT_EQ(instruction.operands.offset.offsetFactor, 0U);
+      EXPECT_EQ(state.returnAddressLocation.type, eh_frame::FrameLocation::Type::Stack);
+      EXPECT_EQ(state.returnAddressLocation.value.stackOffset, 0U);
+      offsetAtCfaObserved = true;
+    }
+  };
+  eh_frame::FrameState const state{decoder.decodeUntil(0x5004U, eh_frame::CfiObserver{observe})};
+  EXPECT_TRUE(offsetAtCfaObserved);
+  EXPECT_EQ(state.returnAddressLocation.type, eh_frame::FrameLocation::Type::Stack);
+  EXPECT_EQ(state.returnAddressLocation.value.stackOffset, 0U);
+}
+
+TEST(TestEhFrame, looksUpMultiplePcsAfterOneInit) {
+  eh_frame::Encoder encoder{resizeEhFrameMemory, nullptr};
+  encoder.writeCie(entryRules);
+  encoder.beginFunction(0x1000U, 17U);
+  encoder.setCfaOffset(0x1004U, 16U);
+  ASSERT_TRUE(encoder.endFunction(0x1008U));
+  encoder.beginFunction(0x2000U, 42U);
+  encoder.setCfaOffset(0x2004U, 32U);
+  encoder.setReturnAddressOnStack(0x2004U, 16);
+  encoder.setReturnAddressInRegister(0x2008U);
+  ASSERT_TRUE(encoder.endFunction(0x200cU));
+
+  ManagedBinary const output{encoder.takeSection()};
+  eh_frame::Decoder decoder{output.span()};
   ASSERT_TRUE(decoder.init());
   size_t step{0U};
   auto const observe = [&step](eh_frame::CfiInstruction const &instruction, eh_frame::FrameState const &current) {
@@ -270,51 +392,51 @@ TEST(TestEhFrame, looksUpMultiplePcsAfterOneInit) {
 }
 
 TEST(TestEhFrame, handlesWidePcAdvancesLargeCfaOffsetAndTruncatedFde) {
-  std::array<uint8_t, 96U> output{};
-  eh_frame::Encoder encoder{Span<uint8_t>{output.data(), output.size()}, 30U};
-  ASSERT_TRUE(encoder.writeCie());
-  ASSERT_TRUE(encoder.beginFde(0x1000U, 9U));
-  ASSERT_TRUE(encoder.advanceLoc(63U));
-  ASSERT_TRUE(encoder.advanceLoc(64U));
-  ASSERT_TRUE(encoder.advanceLoc(256U));
-  ASSERT_TRUE(encoder.advanceLoc(65536U));
+  eh_frame::Encoder encoder{resizeEhFrameMemory, nullptr};
+  encoder.writeCie(entryRules);
+  encoder.beginFunction(0x1000U, 9U);
   uint32_t const maxOffset{std::numeric_limits<uint32_t>::max()};
-  ASSERT_TRUE(encoder.defCfaOffset(maxOffset));
-  ASSERT_TRUE(encoder.endFde(65920U));
+  encoder.setCfaOffset(0x103fU, 8U);
+  encoder.setCfaOffset(0x107fU, 16U);
+  encoder.setCfaOffset(0x117fU, 24U);
+  encoder.setCfaOffset(0x1117fU, maxOffset);
+  ASSERT_TRUE(encoder.endFunction(0x1000U + 65920U));
 
   constexpr std::array<uint32_t, 4U> expectedDeltas{{63U, 64U, 256U, 65536U}};
   constexpr std::array<uint32_t, 4U> expectedPcs{{0x103fU, 0x107fU, 0x117fU, 0x1117fU}};
+  constexpr std::array<uint32_t, 4U> expectedOffsets{{8U, 16U, 24U, maxOffset}};
   size_t step{0U};
-  auto const observe = [&step, &expectedDeltas, &expectedPcs, maxOffset](eh_frame::CfiInstruction const &instruction,
-                                                                         eh_frame::FrameState const &state) {
+  auto const observe = [&step, &expectedDeltas, &expectedPcs, &expectedOffsets](eh_frame::CfiInstruction const &instruction,
+                                                                                eh_frame::FrameState const &state) {
     EXPECT_EQ(state.functionIndex, 9U);
     EXPECT_EQ(state.cfaRegister, 31U);
-    if (step < expectedDeltas.size()) {
+    size_t const index{step / 2U};
+    if ((step % 2U) == 0U) {
       EXPECT_EQ(instruction.opcode, eh_frame::CfiOpcode::AdvanceLoc);
-      EXPECT_EQ(instruction.operands.advanceLoc, expectedDeltas[step]);
-      EXPECT_EQ(instruction.pc, expectedPcs[step]);
-      EXPECT_EQ(state.cfaOffset, 0U);
-      EXPECT_EQ(state.returnAddressLocation.type, eh_frame::FrameLocation::Type::Register);
-      EXPECT_EQ(state.returnAddressLocation.value.registerNumber, 30U);
+      EXPECT_EQ(instruction.operands.advanceLoc, expectedDeltas[index]);
+      EXPECT_EQ(instruction.pc, expectedPcs[index]);
+      EXPECT_EQ(state.cfaOffset, (index == 0U) ? 0U : expectedOffsets[index - 1U]);
     } else {
-      EXPECT_EQ(step, expectedDeltas.size());
       EXPECT_EQ(instruction.opcode, eh_frame::CfiOpcode::DefCfaOffset);
-      EXPECT_EQ(instruction.operands.cfaOffset, maxOffset);
-      EXPECT_EQ(instruction.pc, expectedPcs.back());
-      EXPECT_EQ(state.cfaOffset, maxOffset);
+      EXPECT_EQ(instruction.operands.cfaOffset, expectedOffsets[index]);
+      EXPECT_EQ(instruction.pc, expectedPcs[index]);
+      EXPECT_EQ(state.cfaOffset, expectedOffsets[index]);
+    }
+    if (step < (expectedDeltas.size() * 2U)) {
       EXPECT_EQ(state.returnAddressLocation.type, eh_frame::FrameLocation::Type::Register);
       EXPECT_EQ(state.returnAddressLocation.value.registerNumber, 30U);
     }
     ++step;
   };
   eh_frame::CfiObserver const callback{observe};
-  eh_frame::Decoder decoder{Span<uint8_t const>{output.data(), encoder.position()}};
+  ManagedBinary const output{encoder.takeSection()};
+  eh_frame::Decoder decoder{output.span()};
   ASSERT_TRUE(decoder.init());
   eh_frame::FrameState const state{decoder.decodeUntil(0x1117fU, callback)};
   ASSERT_NE(state.returnAddressLocation.type, eh_frame::FrameLocation::Type::None);
   EXPECT_EQ(state.cfaOffset, maxOffset);
-  EXPECT_EQ(step, expectedDeltas.size() + 1U);
-  eh_frame::Decoder truncatedDecoder{Span<uint8_t const>{output.data(), encoder.position() - 1U}};
+  EXPECT_EQ(step, expectedDeltas.size() * 2U);
+  eh_frame::Decoder truncatedDecoder{Span<uint8_t const>{output.data(), output.size() - 1U}};
   ASSERT_TRUE(truncatedDecoder.init());
   EXPECT_EQ(truncatedDecoder.decodeUntil(0x1000U).returnAddressLocation.type, eh_frame::FrameLocation::Type::None);
   eh_frame::Decoder truncatedCie{Span<uint8_t const>{output.data(), 23U}};

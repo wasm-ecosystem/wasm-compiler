@@ -3,33 +3,167 @@
 /// @copyright Copyright (C) 2025 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)
 /// SPDX-License-Identifier: Apache-2.0
 ///
+#include <array>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#include <utility>
 
 #include "EhFrame.hpp"
 #include "EhFrameEncoder.hpp"
+#include "ExtendableMemory.hpp"
 #include "Span.hpp"
 
 #include "src/config.hpp"
+#include "src/core/common/VbExceptions.hpp"
+#include "src/core/compiler/common/ManagedBinary.hpp"
 
 namespace vb {
 namespace eh_frame {
 
-Encoder::Encoder(Span<uint8_t> const &output, uint8_t const returnAddressRegister) VB_NOEXCEPT : output_{output},
-                                                                                                 position_{0U},
-                                                                                                 activeRecordOffset_{0U},
-                                                                                                 activeRangeOffset_{0U},
-                                                                                                 returnAddressRegister_{returnAddressRegister} {
+namespace {
+
+/// @brief Report a failed write after reserving space in the owned section
+/// @param success Whether the write succeeded
+void checkWrite(bool const success) {
+  if (!success) {
+    throw RuntimeError(ErrorCode::Maximum_number_of_bytes_written);
+  }
 }
 
-bool Encoder::writeCie() VB_NOEXCEPT {
-  constexpr uint8_t stackPointerRegister{31U};
+uint32_t encodeSleb128(int32_t value, std::array<uint8_t, 5U> &bytes) VB_NOEXCEPT {
+  uint32_t length{0U};
+  while (true) {
+    uint8_t const digit{static_cast<uint8_t>(static_cast<uint32_t>(value) & 0x7FU)};
+    // Subtract the low bits so division rounds negative values down.
+    value = (value - static_cast<int32_t>(digit)) / 128;
+    if (((value == 0) && (digit < 0x40U)) || ((value == -1) && (digit >= 0x40U))) {
+      bytes[length] = digit;
+      return length + 1U;
+    }
+    bytes[length] = static_cast<uint8_t>(digit | 0x80U);
+    ++length;
+  }
+}
+
+} // namespace
+
+void Encoder::writeCie(EntryRules const &rules) {
+  returnAddressRegister_ = rules.returnAddressRegister;
+  alignmentMagnitude_ = rules.alignmentMagnitude;
+  entryCfaOffset_ = rules.cfaOffset;
+  reserve();
+  checkWrite(writeCie(rules.stackPointerRegister, rules.cfaOffset, rules.returnAddressOffsetFactor, rules.alignmentMagnitude));
+}
+
+ManagedBinary Encoder::takeSection() VB_NOEXCEPT {
+  assert(!functionActive_);
+  if (position_ == 0U) {
+    return ManagedBinary{};
+  }
+  assert(memory_.data() != nullptr);
+  ManagedBinary result{std::move(memory_), position_};
+  output_ = Span<uint8_t>{};
+  position_ = 0U;
+  return result;
+}
+
+void Encoder::reserve() {
+  constexpr uint32_t maxWriteSize{32U}; // A record header or a PC advance plus one CFI instruction.
+  if (position_ > (UINT32_MAX - maxWriteSize)) {
+    throw RuntimeError(ErrorCode::Maximum_number_of_bytes_written);
+  }
+  uint32_t const required{position_ + maxWriteSize};
+  if (required > memory_.size()) {
+    uint32_t const growth{memory_.size() / 2U};
+    memory_.resize((growth < (UINT32_MAX - required)) ? (required + growth) : required);
+  }
+  output_ = Span<uint8_t>{memory_.data(), memory_.size()};
+}
+
+void Encoder::beginFunction(uint32_t const pc, uint32_t const functionIndex) {
+  if (position_ == 0U) {
+    return;
+  }
+  assert(!functionActive_);
+  reserve();
+  checkWrite(beginFde(pc, functionIndex));
+  functionActive_ = true;
+  functionStart_ = pc;
+  rowPc_ = pc;
+  cfaOffset_ = entryCfaOffset_;
+}
+
+bool Encoder::endFunction(uint32_t const pc) {
+  if (!functionActive_) {
+    return false;
+  }
+  assert(pc >= rowPc_);
+  reserve();
+  checkWrite(endFde(pc - functionStart_));
+  functionActive_ = false;
+  return true;
+}
+
+void Encoder::advanceTo(uint32_t const pc) {
+  assert(pc >= rowPc_);
+  reserve();
+  if (pc != rowPc_) {
+    checkWrite(advanceLoc(pc - rowPc_));
+    rowPc_ = pc;
+  }
+}
+
+void Encoder::setCfaOffset(uint32_t const pc, uint32_t const offset) {
+  if (functionActive_ && (cfaOffset_ != offset)) {
+    advanceTo(pc);
+    checkWrite(defCfaOffset(offset));
+    cfaOffset_ = offset;
+  }
+}
+
+void Encoder::setCfaRegister(uint32_t const pc, uint32_t const reg) {
+  if (functionActive_) {
+    advanceTo(pc);
+    checkWrite(defCfaRegister(reg));
+  }
+}
+
+void Encoder::setReturnAddressOnStack(uint32_t const pc, int32_t const spOffset) {
+  if (functionActive_) {
+    int64_t const belowCfa{static_cast<int64_t>(cfaOffset_) - static_cast<int64_t>(spOffset)};
+    int64_t const alignmentMagnitude{static_cast<int64_t>(alignmentMagnitude_)};
+    assert(belowCfa >= 0);
+    assert(belowCfa <= static_cast<int64_t>(std::numeric_limits<uint32_t>::max()));
+    assert(alignmentMagnitude > 0);
+    assert((belowCfa % alignmentMagnitude) == 0);
+    advanceTo(pc);
+    checkWrite(offsetReturnAddress(static_cast<uint32_t>(belowCfa) / static_cast<uint32_t>(alignmentMagnitude)));
+  }
+}
+
+void Encoder::setReturnAddressInRegister(uint32_t const pc) {
+  if (functionActive_) {
+    advanceTo(pc);
+    checkWrite(sameValueReturnAddress());
+  }
+}
+
+void Encoder::setReturnAddressAt(uint32_t const pc, uint32_t const reg, int32_t const displacement) {
+  if (functionActive_) {
+    advanceTo(pc);
+    checkWrite(returnAddressAt(reg, displacement));
+  }
+}
+
+bool Encoder::writeCie(uint8_t const stackPointerRegister, uint32_t const cfaOffset, uint32_t const returnAddressOffsetFactor,
+                       uint8_t const alignmentMagnitude) VB_NOEXCEPT {
   constexpr uint8_t cieVersion{1U};
   constexpr uint8_t codeAlignmentFactor{1U};
-  constexpr uint8_t dataAlignmentFactorEncoding{static_cast<uint8_t>(0x80U - dataAlignmentMagnitude)};
+  assert((alignmentMagnitude == 4U) || (alignmentMagnitude == dataAlignmentMagnitude));
+  uint8_t const dataAlignmentFactorEncoding{static_cast<uint8_t>(0x80U - alignmentMagnitude)};
   activeRecordOffset_ = position_;
   // CIE length; patched after the record is complete.
   if (!writeLittleEndian(0U, recordLengthSize)) {
@@ -80,15 +214,10 @@ bool Encoder::writeCie() VB_NOEXCEPT {
     return false;
   }
   // Initial CFA offset.
-  if (!writeUleb128(0U)) {
+  if (!writeUleb128(static_cast<uint64_t>(cfaOffset))) {
     return false;
   }
-  // Initial return-address rule opcode.
-  if (!writeByte(cfiSameValue)) {
-    return false;
-  }
-  // Initial return-address register.
-  if (!writeUleb128(static_cast<uint64_t>(returnAddressRegister_))) {
+  if (!((returnAddressOffsetFactor == 0U) ? sameValueReturnAddress() : offsetReturnAddress(returnAddressOffsetFactor))) {
     return false;
   }
   // CIE padding.
@@ -168,6 +297,13 @@ bool Encoder::defCfaOffset(uint32_t const byteOffset) VB_NOEXCEPT {
   return writeCfiInstruction(instruction);
 }
 
+bool Encoder::defCfaRegister(uint32_t const registerNumber) VB_NOEXCEPT {
+  CfiInstruction instruction{};
+  instruction.opcode = CfiOpcode::DefCfaRegister;
+  instruction.operands.registerNumber = registerNumber;
+  return writeCfiInstruction(instruction);
+}
+
 bool Encoder::offsetReturnAddress(uint32_t const factoredOffset) VB_NOEXCEPT {
   CfiInstruction instruction{};
   instruction.opcode = CfiOpcode::Offset;
@@ -179,6 +315,13 @@ bool Encoder::sameValueReturnAddress() VB_NOEXCEPT {
   CfiInstruction instruction{};
   instruction.opcode = CfiOpcode::SameValue;
   instruction.operands.registerNumber = returnAddressRegister_;
+  return writeCfiInstruction(instruction);
+}
+
+bool Encoder::returnAddressAt(uint32_t const reg, int32_t const displacement) VB_NOEXCEPT {
+  CfiInstruction instruction{};
+  instruction.opcode = CfiOpcode::ReturnAddressExpression;
+  instruction.operands.address = CfiAddressOperands{reg, displacement};
   return writeCfiInstruction(instruction);
 }
 
@@ -226,6 +369,31 @@ bool Encoder::writeCfiInstruction(CfiInstruction const &instruction) VB_NOEXCEPT
   }
   case CfiOpcode::DefCfaOffset: {
     return writeByte(cfiDefCfaOffset) && writeUleb128(static_cast<uint64_t>(instruction.operands.cfaOffset));
+  }
+  case CfiOpcode::ReturnAddressExpression: {
+    if (instruction.operands.address.baseRegister > (dwarfOpBreg31 - dwarfOpBreg0)) {
+      return false;
+    }
+    std::array<uint8_t, 5U> sleb{};
+    uint32_t const length{encodeSleb128(instruction.operands.address.displacement, sleb)};
+    if (!writeByte(cfiExpression)) {
+      return false;
+    }
+    if (!writeUleb128(static_cast<uint64_t>(returnAddressRegister_))) {
+      return false;
+    }
+    if (!writeUleb128(static_cast<uint64_t>(length) + static_cast<uint64_t>(1U))) {
+      return false;
+    }
+    if (!writeByte(static_cast<uint8_t>(dwarfOpBreg0 + instruction.operands.address.baseRegister))) {
+      return false;
+    }
+    for (uint32_t i{0U}; i < length; ++i) {
+      if (!writeByte(sleb[i])) {
+        return false;
+      }
+    }
+    return true;
   }
   default: {
     return false;

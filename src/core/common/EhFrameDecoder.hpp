@@ -20,8 +20,9 @@ namespace eh_frame {
 
 /// @brief Storage for a recovered value's register or CFA-relative stack offset
 union FrameLocationStorage final {
-  uint32_t registerNumber; ///< Register containing the value
-  uint32_t stackOffset;    ///< Bytes below the CFA
+  uint32_t registerNumber;    ///< Register containing the value
+  uint32_t stackOffset;       ///< Bytes below the CFA
+  CfiAddressOperands address; ///< Address relative to a register other than the CFA
 };
 
 /// @brief Location of a recovered value
@@ -32,6 +33,7 @@ public:
     None,     ///< No matching recovery rule
     Register, ///< Value is in a register
     Stack,    ///< Value is at an offset below the CFA
+    Memory,   ///< Value is at a register plus a signed displacement
   };
 
   Type type{Type::None};          ///< Active location member
@@ -67,7 +69,13 @@ public:
   ///
   /// @param ehFrameSection Serialized .eh_frame data, valid for the lifetime of the decoder
   ///
-  explicit Decoder(Span<uint8_t const> const &ehFrameSection) VB_NOEXCEPT;
+  inline explicit Decoder(Span<uint8_t const> const &ehFrameSection) VB_NOEXCEPT : reader_(ehFrameSection),
+                                                                                   fdeOffset_(0U),
+                                                                                   cieCfiOffset_(0U),
+                                                                                   cieEnd_(0U),
+                                                                                   returnAddressRegister_(0U),
+                                                                                   dataAlignmentMagnitude_(dataAlignmentMagnitude) {
+  }
 
   ///
   /// @brief Read the CIE header and locate the first FDE
@@ -121,11 +129,12 @@ private:
   ///
   FrameState interpretCfi(FdeHeader const &header, uint32_t const exitPc, CfiObserver const &observer) VB_NOEXCEPT;
 
-  ByteReader reader_;             ///< Reader for the serialized section and current CIE or FDE
-  size_t fdeOffset_;              ///< Offset of the first FDE after initialization
-  size_t cieCfiOffset_;           ///< Offset of the CIE instructions
-  size_t cieEnd_;                 ///< End offset of the CIE record
-  uint8_t returnAddressRegister_; ///< CIE return-address register
+  ByteReader reader_;              ///< Reader for the serialized section and current CIE or FDE
+  size_t fdeOffset_;               ///< Offset of the first FDE after initialization
+  size_t cieCfiOffset_;            ///< Offset of the CIE instructions
+  size_t cieEnd_;                  ///< End offset of the CIE record
+  uint8_t returnAddressRegister_;  ///< CIE return-address register
+  uint8_t dataAlignmentMagnitude_; ///< CIE data alignment magnitude
 };
 
 } // namespace eh_frame
