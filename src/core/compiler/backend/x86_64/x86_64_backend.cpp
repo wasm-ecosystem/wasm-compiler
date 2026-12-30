@@ -3302,13 +3302,11 @@ void Backend::executeMemGrow() {
   static_assert(sizeof(uintptr_t) <= 8, "uintptr_t datatype too large");
   as_.INSTR(CALL_rm64_t).setM4RM(WasmABI::REGS::linMem, -BD::FromEnd::memoryHelperPtr)();
 
-  // Check return value
+  // Compare before restoring the return register, then preserve the flags until the trap check.
   as_.INSTR(CMP_rm64_imm8sx).setR4RM(NABI::gpRetReg).setImm8(0U)();
-  as_.cTRAP(TrapCode::LINMEM_COULDNOTEXTEND, CC::E);
-
-  // Restore all previously spilled registers, then unwind the stack
   spillRestoreRegsRaw({NABI::volRegs.data(), NABI::volRegs.size()}, true, NABI::shadowSpaceSize);
-  as_.INSTR(ADD_rm64_imm32sx).setR4RM(REG::SP).setImm32(stackFrameSizeDelta)();
+  as_.INSTR(LEA_r64_m_t).setR(REG::SP).setM4RM(REG::SP, static_cast<int32_t>(stackFrameSizeDelta))();
+  as_.cTRAP(TrapCode::LINMEM_COULDNOTEXTEND, CC::E);
 #endif
 
   as_.INSTR(XCHG_rm32_r32_t).setM4RM(WasmABI::REGS::linMem, -BD::FromEnd::linMemWasmSize).setR(gpOutputRegElem.reg)();

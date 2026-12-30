@@ -82,7 +82,7 @@ vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B
 41 83 f8 02  cmp  r8d, 2
 76 0b  jbe  0x1e2
 41 b8 ff ff ff ff  mov  r8d, 0xffffffff
-e9 99 01 00 00  jmp  0x37b
+e9 9a 01 00 00  jmp  0x37c
 48 3b 63 e8  cmp  rsp, qword ptr [rbx - 0x18]
 7f 0a  jg  0x1f2
 b8 0d 00 00 00  mov  eax, 0xd
@@ -117,9 +117,6 @@ f2 44 0f 11 bc 24 c0 00 00 00  movsd  qword ptr [rsp + 0xc0], xmm15
 48 8b fb  mov  rdi, rbx
 ff 53 98  call  qword ptr [rbx - 0x68]
 48 83 f8 00  cmp  rax, 0
-75 0a  jne  0x2c1
-b8 04 00 00 00  mov  eax, 4
-e9 45 fd ff ff  jmp  6
 48 8b 04 24  mov  rax, qword ptr [rsp]
 48 8b 4c 24 08  mov  rcx, qword ptr [rsp + 8]
 48 8b 54 24 10  mov  rdx, qword ptr [rsp + 0x10]
@@ -145,7 +142,10 @@ f2 44 0f 10 a4 24 a8 00 00 00  movsd  xmm12, qword ptr [rsp + 0xa8]
 f2 44 0f 10 ac 24 b0 00 00 00  movsd  xmm13, qword ptr [rsp + 0xb0]
 f2 44 0f 10 b4 24 b8 00 00 00  movsd  xmm14, qword ptr [rsp + 0xb8]
 f2 44 0f 10 bc 24 c0 00 00 00  movsd  xmm15, qword ptr [rsp + 0xc0]
-48 81 c4 d0 00 00 00  add  rsp, 0xd0
+48 8d a4 24 d0 00 00 00  lea  rsp, [rsp + 0xd0]
+75 0a  jne  0x378
+b8 04 00 00 00  mov  eax, 4
+e9 8e fc ff ff  jmp  6
 44 87 43 f4  xchg  dword ptr [rbx - 0xc], r8d
 44 8b 43 f4  mov  r8d, dword ptr [rbx - 0xc]
 89 84 24 80 00 00 00  mov  dword ptr [rsp + 0x80], eax
@@ -177,9 +177,9 @@ be 00 00 00 00  mov  esi, 0
 44 89 ac 24 98 00 00 00  mov  dword ptr [rsp + 0x98], r13d
 44 89 b4 24 90 00 00 00  mov  dword ptr [rsp + 0x90], r14d
 44 89 bc 24 88 00 00 00  mov  dword ptr [rsp + 0x88], r15d
-0f 85 0a 00 00 00  jne  0x43d
+0f 85 0a 00 00 00  jne  0x43e
 48 8b 44 24 78  mov  rax, qword ptr [rsp + 0x78]
-e9 05 00 00 00  jmp  0x442
+e9 05 00 00 00  jmp  0x443
 b8 00 00 00 00  mov  eax, 0
 48 8d a4 24 d8 00 00 00  lea  rsp, [rsp + 0xd8]
 c3  ret  

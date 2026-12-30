@@ -311,7 +311,7 @@ vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B
 83 ff 64  cmp  edi, 0x64
 76 0a  jbe  0x5d7
 bf ff ff ff ff  mov  edi, 0xffffffff
-e9 98 01 00 00  jmp  0x76f
+e9 99 01 00 00  jmp  0x770
 48 3b 63 e8  cmp  rsp, qword ptr [rbx - 0x18]
 7f 0a  jg  0x5e7
 b8 0d 00 00 00  mov  eax, 0xd
@@ -346,9 +346,6 @@ f2 44 0f 11 bc 24 c0 00 00 00  movsd  qword ptr [rsp + 0xc0], xmm15
 48 8b fb  mov  rdi, rbx
 ff 53 98  call  qword ptr [rbx - 0x68]
 48 83 f8 00  cmp  rax, 0
-75 0a  jne  0x6b6
-b8 04 00 00 00  mov  eax, 4
-e9 50 f9 ff ff  jmp  6
 48 8b 04 24  mov  rax, qword ptr [rsp]
 48 8b 4c 24 08  mov  rcx, qword ptr [rsp + 8]
 48 8b 54 24 10  mov  rdx, qword ptr [rsp + 0x10]
@@ -374,12 +371,14 @@ f2 44 0f 10 a4 24 a8 00 00 00  movsd  xmm12, qword ptr [rsp + 0xa8]
 f2 44 0f 10 ac 24 b0 00 00 00  movsd  xmm13, qword ptr [rsp + 0xb0]
 f2 44 0f 10 b4 24 b8 00 00 00  movsd  xmm14, qword ptr [rsp + 0xb8]
 f2 44 0f 10 bc 24 c0 00 00 00  movsd  xmm15, qword ptr [rsp + 0xc0]
-48 81 c4 d0 00 00 00  add  rsp, 0xd0
+48 8d a4 24 d0 00 00 00  lea  rsp, [rsp + 0xd0]
+75 0a  jne  0x76d
+b8 04 00 00 00  mov  eax, 4
+e9 99 f8 ff ff  jmp  6
 87 7b f4  xchg  dword ptr [rbx - 0xc], edi
 8b c7  mov  eax, edi
 48 8d a4 24 88 00 00 00  lea  rsp, [rsp + 0x88]
 c3  ret  
-00 00  add  byte ptr [rax], al
 d0 01 00 00  Size of the function body: 464
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 48 8d a4 24 78 ff ff ff  lea  rsp, [rsp - 0x88]
