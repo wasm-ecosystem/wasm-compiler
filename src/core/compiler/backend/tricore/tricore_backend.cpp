@@ -2305,6 +2305,9 @@ void Backend::emitExtensionRequestFunction() {
     // of (Wasm) pages
     as_.cTRAP(TrapCode::LINMEM_OUTOFBOUNDSACCESS, JumpCondition::i32EqConst4sx(helperReg, SafeInt<4U>::fromConst<-1>()));
 
+    // Restore lower context before writing linMem. The result in D15 survives LDLCX.
+    as_.INSTR(LDLCX_Ab_off10sx).setAb(REG::SP).setOff10sx(SafeInt<10>::fromConst<16>())();
+
     // If all succeeded, the return value now points to the start of the job memory
     as_.INSTR(MOVA_Aa_Db).setAa(WasmABI::REGS::linMem).setDb(helperReg)();
 
@@ -2312,13 +2315,6 @@ void Backend::emitExtensionRequestFunction() {
     // REGS::linMem
     as_.addImmToReg(WasmABI::REGS::linMem, basedataLength);
   }
-
-  // Spill the new WasmABI::REGS::linMem register so it will not be reverted my LDLCX
-  as_.INSTR(STA_deref_Ab_Aa).setAb(REG::SP).setAa(WasmABI::REGS::linMem)();
-  // Restore the link register and all other previously spilled registers, then unwind the stack
-  as_.INSTR(LDLCX_Ab_off10sx).setAb(REG::SP).setOff10sx(SafeInt<10>::fromConst<16>())();
-  // Restore the new WasmABI::REGS::linMem register
-  as_.INSTR(LDA_Ac_deref_Ab).setAc(WasmABI::REGS::linMem).setAb(REG::SP)();
 
   // Load alignment difference and add it to the stack pointer
   as_.INSTR(LDA_Aa_deref_Ab_off16sx).setAa(WasmABI::REGS::memSize).setAb(REG::SP).setOff16sx(SafeInt<16U>::fromConst<8>())();

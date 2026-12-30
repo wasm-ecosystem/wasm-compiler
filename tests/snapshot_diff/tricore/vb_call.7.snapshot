@@ -48,29 +48,27 @@ df 0f 05 80  jne  d15, #0, #0x82
 df ff 05 80  jne  d15, #-1, #0x8c
 82 30  mov  d0, #3
 1d ff d7 ff  j  #0x36
+49 a0 10 09  ldlcx  [sp]#0x10
 60 f2  mov.a  a2, d15
 d9 22 08 20  lea  a2, [a2]#0x88
-f4 a2  st.a  [sp], a2
-49 a0 10 09  ldlcx  [sp]#0x10
-d4 a2  ld.a  a2, [sp]
 99 a3 08 00  ld.a  a3, [sp]#8
 30 3a  add.a  sp, a3
 d9 aa 10 10  lea  sp, [sp]#0x50
 99 23 e8 ff  ld.a  a3, [a2]#-0x18
 44 af  ld.w  d15, [sp+]
 00 70  fret  
-64 00 00 00  Size of the function body: 100
+60 00 00 00  Size of the function body: 96
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 20 c4  sub.a  sp, #0xc4
 99 2c e0 ef  ld.a  a12, [a2]#-0x60
 01 ac 30 e4  ge.a  d14, a12, sp
-6f 0e 06 00  jz.t  d14, #0, #0xc6
+6f 0e 06 00  jz.t  d14, #0, #0xc2
 bb d0 00 00  mov.u  d0, #0xd
-1d ff ba ff  j  #0x36
+1d ff bc ff  j  #0x36
 39 25 f8 ff  ld.bu  d5, [a2]#-8
-df 05 05 00  jeq  d5, #0, #0xd4
+df 05 05 00  jeq  d5, #0, #0xd0
 02 50  mov  d0, d5
-1d ff f9 ff  j  #0xc2
+1d ff f9 ff  j  #0xbe
 0b 98 00 20  add  d2, d8, d9
 42 62  add  d2, d6
 42 72  add  d2, d7
@@ -92,11 +90,11 @@ vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B
 d9 aa fc bf  lea  sp, [sp]#-0x104
 99 2c e0 ef  ld.a  a12, [a2]#-0x60
 01 ac 30 e4  ge.a  d14, a12, sp
-6f 0e d7 ff  jnz.t  d14, #0, #0xbe
+6f 0e d7 ff  jnz.t  d14, #0, #0xba
 39 25 f8 ff  ld.bu  d5, [a2]#-8
-df 05 05 00  jeq  d5, #0, #0x122
+df 05 05 00  jeq  d5, #0, #0x11e
 02 50  mov  d0, d5
-1d ff d2 ff  j  #0xc2
+1d ff d2 ff  j  #0xbe
 82 08  mov  d8, #0
 82 19  mov  d9, #1
 82 26  mov  d6, #2
@@ -111,20 +109,20 @@ da 09  mov  d15, #9
 d9 ff 24 10  lea  a15, [a15]#0x64
 bb 40 06 00  mov.u  d0, #0x64
 80 f1  mov.d  d1, a15
-0e 15  jltz  d1, #0x150
+0e 15  jltz  d1, #0x14c
 b0 4f  add.a  a15, #4
 01 f3 30 14  ge.a  d1, a3, a15
-f6 13  jnz  d1, #0x154
-61 ff 7c ff  fcall  #0x48
+f6 13  jnz  d1, #0x150
+61 ff 7e ff  fcall  #0x48
 59 20 24 10  st.w  [a2]#0x64, d0
 91 00 00 f0  movh.a  a15, #0
 d9 ff 24 10  lea  a15, [a15]#0x64
 80 f0  mov.d  d0, a15
-0e 05  jltz  d0, #0x16c
+0e 05  jltz  d0, #0x168
 b0 4f  add.a  a15, #4
 01 f3 30 14  ge.a  d1, a3, a15
-f6 13  jnz  d1, #0x170
-61 ff 6e ff  fcall  #0x48
+f6 13  jnz  d1, #0x16c
+61 ff 70 ff  fcall  #0x48
 19 20 24 10  ld.w  d0, [a2]#0x64
 59 a8 08 30  st.w  [sp]#0xc8, d8
 59 a9 00 30  st.w  [sp]#0xc0, d9
@@ -163,7 +161,7 @@ d9 aa 20 10  lea  sp, [sp]#0x60
 1b 16 00 00  addi  d0, d6, #1
 59 a0 28 00  st.w  [sp]#0x28, d0
 d9 aa 28 00  lea  sp, [sp]#0x28
-61 ff 58 ff  fcall  #0xb0
+61 ff 58 ff  fcall  #0xac
 19 a0 18 00  ld.w  d0, [sp]#0x18
 42 02  add  d2, d0
 a0 0c  mov.a  a12, #0
@@ -239,21 +237,21 @@ b5 a6 00 00  st.a  [sp]#0, a6
 b5 a7 14 00  st.a  [sp]#0x14, a7
 99 23 e8 ff  ld.a  a3, [a2]#-0x18
 99 2c e0 ff  ld.a  a12, [a2]#-0x20
-bd 0c 0e 80  jnz.a  a12, #0x2e4
+bd 0c 0e 80  jnz.a  a12, #0x2e0
 b5 2a e0 ff  st.a  [a2]#-0x20, sp
-5d 00 02 00  jl  #0x2d4
+5d 00 02 00  jl  #0x2d0
 d9 bb 26 00  lea  a11, [a11]#0x26
 b5 2b e4 ff  st.a  [a2]#-0x1c, a11
 4d 00 e0 ef  mfcr  d14, #0xfe00
 59 2e f0 ff  st.w  [a2]#-0x10, d14
 99 2c e0 ef  ld.a  a12, [a2]#-0x60
 01 ac 30 e4  ge.a  d14, a12, sp
-6f 0e e9 fe  jnz.t  d14, #0, #0xbe
-61 ff 0a ff  fcall  #0x104
+6f 0e e9 fe  jnz.t  d14, #0, #0xba
+61 ff 0a ff  fcall  #0x100
 99 a7 14 00  ld.a  a7, [sp]#0x14
 74 72  st.w  [a7], d2
 99 2c e0 ff  ld.a  a12, [a2]#-0x20
-7d ca 07 80  jne.a  sp, a12, #0x30c
+7d ca 07 80  jne.a  sp, a12, #0x308
 82 0f  mov  d15, #0
 59 2f e0 ff  st.w  [a2]#-0x20, d15
 59 2f e4 ff  st.w  [a2]#-0x1c, d15
@@ -279,9 +277,9 @@ WebAssembly Table
 
 More Info
 00 00 00 00  Size of link data: 0
-ff ff ff ff  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 349): 4294967295
+ff ff ff ff  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 345): 4294967295
 00 00 00 00  Stacktrace records 0, debugMode: 0
 00 00 00 00  OS memory page size (0 = active protection): 0
 04 00 00 00  Version of this binary module: 4
-58 03 00 00  Module binary size (excl. this value): 856
+54 03 00 00  Module binary size (excl. this value): 852
 

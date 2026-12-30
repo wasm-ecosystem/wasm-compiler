@@ -48,71 +48,69 @@ df 0f 05 80  jne  d15, #0, #0x82
 df ff 05 80  jne  d15, #-1, #0x8c
 82 30  mov  d0, #3
 1d ff d7 ff  j  #0x36
+49 a0 10 09  ldlcx  [sp]#0x10
 60 f2  mov.a  a2, d15
 d9 22 08 20  lea  a2, [a2]#0x88
-f4 a2  st.a  [sp], a2
-49 a0 10 09  ldlcx  [sp]#0x10
-d4 a2  ld.a  a2, [sp]
 99 a3 08 00  ld.a  a3, [sp]#8
 30 3a  add.a  sp, a3
 d9 aa 10 10  lea  sp, [sp]#0x50
 99 23 e8 ff  ld.a  a3, [a2]#-0x18
 44 af  ld.w  d15, [sp+]
 00 70  fret  
-64 00 00 00  Size of the function body: 100
+60 00 00 00  Size of the function body: 96
 vv vv vv vv vv vv vv vv vv vv  Function or wrapper body, padded to 4B 
 d9 aa ec bf  lea  sp, [sp]#-0x114
 99 2c e0 ef  ld.a  a12, [a2]#-0x60
 01 ac 30 e4  ge.a  d14, a12, sp
-6f 0e 06 00  jz.t  d14, #0, #0xc8
+6f 0e 06 00  jz.t  d14, #0, #0xc4
 bb d0 00 00  mov.u  d0, #0xd
-1d ff b9 ff  j  #0x36
+1d ff bb ff  j  #0x36
 39 25 f8 ff  ld.bu  d5, [a2]#-8
-df 05 05 00  jeq  d5, #0, #0xd6
+df 05 05 00  jeq  d5, #0, #0xd2
 02 50  mov  d0, d5
-1d ff f9 ff  j  #0xc4
+1d ff f9 ff  j  #0xc0
 a0 0f  mov.a  a15, #0
 80 ff  mov.d  d15, a15
-0e f5  jltz  d15, #0xe4
+0e f5  jltz  d15, #0xe0
 b0 4f  add.a  a15, #4
 01 f3 30 94  ge.a  d9, a3, a15
-f6 93  jnz  d9, #0xe8
-61 ff b2 ff  fcall  #0x48
+f6 93  jnz  d9, #0xe4
+61 ff b4 ff  fcall  #0x48
 54 2f  ld.w  d15, [a2]
 a0 0f  mov.a  a15, #0
 80 f9  mov.d  d9, a15
-0e 95  jltz  d9, #0xf8
+0e 95  jltz  d9, #0xf4
 b0 4f  add.a  a15, #4
 01 f3 30 64  ge.a  d6, a3, a15
-f6 63  jnz  d6, #0xfc
-61 ff a8 ff  fcall  #0x48
+f6 63  jnz  d6, #0xf8
+61 ff aa ff  fcall  #0x48
 54 29  ld.w  d9, [a2]
 a0 0f  mov.a  a15, #0
 80 f6  mov.d  d6, a15
-0e 65  jltz  d6, #0x10c
+0e 65  jltz  d6, #0x108
 b0 4f  add.a  a15, #4
 01 f3 30 74  ge.a  d7, a3, a15
-f6 73  jnz  d7, #0x110
-61 ff 9e ff  fcall  #0x48
+f6 73  jnz  d7, #0x10c
+61 ff a0 ff  fcall  #0x48
 54 26  ld.w  d6, [a2]
 a0 0f  mov.a  a15, #0
 80 f7  mov.d  d7, a15
-0e 75  jltz  d7, #0x120
+0e 75  jltz  d7, #0x11c
 b0 4f  add.a  a15, #4
 01 f3 30 a4  ge.a  d10, a3, a15
-f6 a3  jnz  d10, #0x124
-61 ff 94 ff  fcall  #0x48
+f6 a3  jnz  d10, #0x120
+61 ff 96 ff  fcall  #0x48
 54 27  ld.w  d7, [a2]
 09 aa 58 49  ld.d  e10, [sp]#0x118
 02 ac  mov  d12, d10
-df 0c 06 80  jne  d12, #0, #0x138
+df 0c 06 80  jne  d12, #0, #0x134
 bb 90 00 00  mov.u  d0, #9
-1d ff 81 ff  j  #0x36
+1d ff 83 ff  j  #0x36
 7b 00 00 a8  movh  d10, #0x8000
-5f a8 07 80  jne  d8, d10, #0x14a
-df fc 05 80  jne  d12, #-1, #0x14a
+5f a8 07 80  jne  d8, d10, #0x146
+df fc 05 80  jne  d12, #-1, #0x146
 82 0b  mov  d11, #0
-1d 00 04 00  j  #0x14e
+1d 00 04 00  j  #0x14a
 4b c8 01 a2  div  e10, d8, d12
 02 bc  mov  d12, d11
 82 0d  mov  d13, #0
@@ -165,9 +163,9 @@ b5 a6 00 00  st.a  [sp]#0, a6
 b5 a7 14 00  st.a  [sp]#0x14, a7
 99 23 e8 ff  ld.a  a3, [a2]#-0x18
 99 2c e0 ff  ld.a  a12, [a2]#-0x20
-bd 0c 0e 80  jnz.a  a12, #0x1dc
+bd 0c 0e 80  jnz.a  a12, #0x1d8
 b5 2a e0 ff  st.a  [a2]#-0x20, sp
-5d 00 02 00  jl  #0x1cc
+5d 00 02 00  jl  #0x1c8
 d9 bb 36 00  lea  a11, [a11]#0x36
 b5 2b e4 ff  st.a  [a2]#-0x1c, a11
 4d 00 e0 ef  mfcr  d14, #0xfe00
@@ -175,16 +173,16 @@ b5 2b e4 ff  st.a  [a2]#-0x1c, a11
 20 08  sub.a  sp, #8
 99 2c e0 ef  ld.a  a12, [a2]#-0x60
 01 ac 30 e4  ge.a  d14, a12, sp
-6f 0e 6d ff  jnz.t  d14, #0, #0xc0
+6f 0e 6d ff  jnz.t  d14, #0, #0xbc
 54 48  ld.w  d8, [a4]
 09 4e 48 09  ld.d  e14, [a4]#8
 89 ae 40 09  st.d  [sp]#0, e14
-61 ff 5e ff  fcall  #0xb0
+61 ff 5e ff  fcall  #0xac
 99 a7 1c 00  ld.a  a7, [sp]#0x1c
 74 72  st.w  [a7], d2
 d9 aa 08 00  lea  sp, [sp]#8
 99 2c e0 ff  ld.a  a12, [a2]#-0x20
-7d ca 07 80  jne.a  sp, a12, #0x214
+7d ca 07 80  jne.a  sp, a12, #0x210
 82 0f  mov  d15, #0
 59 2f e0 ff  st.w  [a2]#-0x20, d15
 59 2f e4 ff  st.w  [a2]#-0x1c, d15
@@ -210,9 +208,9 @@ WebAssembly Table
 
 More Info
 00 00 00 00  Size of link data: 0
-ff ff ff ff  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 255): 4294967295
+ff ff ff ff  Offset from here for the landing pad function body (0xFFFF'FFFF = undefined, pos: 251): 4294967295
 00 00 00 00  Stacktrace records 0, debugMode: 0
 00 00 00 00  OS memory page size (0 = active protection): 0
 04 00 00 00  Version of this binary module: 4
-64 02 00 00  Module binary size (excl. this value): 612
+60 02 00 00  Module binary size (excl. this value): 608
 

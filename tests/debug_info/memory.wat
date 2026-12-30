@@ -30,16 +30,16 @@
 ;; X86_64_ACTIVE-NEXT:      [[@LINE-18]]: 5f  pop  rdi
 ;; X86_64_ACTIVE-NEXT:      [[@LINE-19]]: 89 3c 2b  mov  dword ptr [rbx + rbp], edi
 ;; TRICORE_ACTIVE:          [[@LINE-20]]: 60 8f  mov.a  a15, d8
-;; TRICORE_ACTIVE-NEXT:     [[@LINE-21]]: 0e 85  jltz  d8, #0x10a
+;; TRICORE_ACTIVE-NEXT:     [[@LINE-21]]: 0e 85  jltz  d8, #0x106
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-22]]: b0 4f  add.a  a15, #4
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-23]]: 01 f3 30 64  ge.a  d6, a3, a15
-;; TRICORE_ACTIVE-NEXT:     [[@LINE-24]]: f6 63  jnz  d6, #0x10e
-;; TRICORE_ACTIVE-NEXT:     [[@LINE-25]]: 61 ff af ff  fcall  #0x68
+;; TRICORE_ACTIVE-NEXT:     [[@LINE-24]]: f6 63  jnz  d6, #0x10a
+;; TRICORE_ACTIVE-NEXT:     [[@LINE-25]]: 61 ff b1 ff  fcall  #0x68
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-26]]: 30 2f  add.a  a15, a2
-;; TRICORE_ACTIVE-NEXT:     [[@LINE-27]]: 6f 08 06 80  jnz.t  d8, #0, #0x11c
+;; TRICORE_ACTIVE-NEXT:     [[@LINE-27]]: 6f 08 06 80  jnz.t  d8, #0, #0x118
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-28]]: 59 f9 fc ff  st.w  [a15]#-4, d9
-;; TRICORE_ACTIVE-NEXT:     [[@LINE-29]]: 1d 00 14 00  j  #0x140
-;; TRICORE_ACTIVE-NEXT:     [[@LINE-30]]: 1d 00 0f 00  j  #0x13a
+;; TRICORE_ACTIVE-NEXT:     [[@LINE-29]]: 1d 00 14 00  j  #0x13c
+;; TRICORE_ACTIVE-NEXT:     [[@LINE-30]]: 1d 00 0f 00  j  #0x136
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-31]]: 89 a0 3c f5  st.w  [+sp]#-4, d0
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-32]]: 80 e0  mov.d  d0, a14
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-33]]: 89 f0 3c f4  st.b  [+a15]#-4, d0
@@ -50,7 +50,7 @@
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-38]]: 44 a0  ld.w  d0, [sp+]
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-39]]: 00 70  fret
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-40]]: 60 9e  mov.a  a14, d9
-;; TRICORE_ACTIVE-NEXT:     [[@LINE-41]]: 61 ff f2 ff  fcall  #0x120
+;; TRICORE_ACTIVE-NEXT:     [[@LINE-41]]: 61 ff f2 ff  fcall  #0x11c
 
     return
 ;; AARCH64_PASSIVE-NEXT:    [[@LINE-1]]: ff 43 02 91  add  sp, sp, #0x90
@@ -90,16 +90,16 @@
 ;; X86_64_ACTIVE-NEXT:      [[@LINE-17]]: 5f  pop  rdi
 ;; X86_64_ACTIVE-NEXT:      [[@LINE-18]]: 8b 04 2b  mov  eax, dword ptr [rbx + rbp]
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-19]]: 60 8f  mov.a  a15, d8
-;; TRICORE_ACTIVE-NEXT:     [[@LINE-20]]: 0e 85  jltz  d8, #0x17e
+;; TRICORE_ACTIVE-NEXT:     [[@LINE-20]]: 0e 85  jltz  d8, #0x17a
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-21]]: b0 4f  add.a  a15, #4
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-22]]: 01 f3 30 94  ge.a  d9, a3, a15
-;; TRICORE_ACTIVE-NEXT:     [[@LINE-23]]: f6 93  jnz  d9, #0x182
-;; TRICORE_ACTIVE-NEXT:     [[@LINE-24]]: 61 ff 75 ff  fcall  #0x68
+;; TRICORE_ACTIVE-NEXT:     [[@LINE-23]]: f6 93  jnz  d9, #0x17e
+;; TRICORE_ACTIVE-NEXT:     [[@LINE-24]]: 61 ff 77 ff  fcall  #0x68
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-25]]: 30 2f  add.a  a15, a2
-;; TRICORE_ACTIVE-NEXT:     [[@LINE-26]]: 6f 08 06 80  jnz.t  d8, #0, #0x190
+;; TRICORE_ACTIVE-NEXT:     [[@LINE-26]]: 6f 08 06 80  jnz.t  d8, #0, #0x18c
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-27]]: 19 f2 fc ff  ld.w  d2, [a15]#-4
-;; TRICORE_ACTIVE-NEXT:     [[@LINE-28]]: 1d 00 12 00  j  #0x1b0
-;; TRICORE_ACTIVE-NEXT:     [[@LINE-29]]: 1d 00 0d 00  j  #0x1aa
+;; TRICORE_ACTIVE-NEXT:     [[@LINE-28]]: 1d 00 12 00  j  #0x1ac
+;; TRICORE_ACTIVE-NEXT:     [[@LINE-29]]: 1d 00 0d 00  j  #0x1a6
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-30]]: 89 a0 78 f5  st.d  [+sp]#-8, e0
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-31]]: 09 f0 3b f5  ld.w  d0, [+a15]#-5
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-32]]: 08 41  ld.bu  d1, [a15]#4
@@ -107,7 +107,7 @@
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-34]]: 60 0f  mov.a  a15, d0
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-35]]: 09 a0 48 01  ld.d  e0, [sp+]#8
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-36]]: 00 70  fret
-;; TRICORE_ACTIVE-NEXT:     [[@LINE-37]]: 61 ff f5 ff  fcall  #0x194
+;; TRICORE_ACTIVE-NEXT:     [[@LINE-37]]: 61 ff f5 ff  fcall  #0x190
 ;; TRICORE_ACTIVE-NEXT:     [[@LINE-38]]: 80 f2  mov.d  d2, a15
 
     return
@@ -484,12 +484,12 @@
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000c: DW_TAG_compile_unit
 ;; DWO_TRICORE_ACTIVE-EMPTY:
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000d:   DW_TAG_subprogram
-;; DWO_TRICORE_ACTIVE-NEXT:                 DW_AT_low_pc	(0x00000000000000d0)
-;; DWO_TRICORE_ACTIVE-NEXT:                 DW_AT_high_pc	(0x0000000000000146)
+;; DWO_TRICORE_ACTIVE-NEXT:                 DW_AT_low_pc	(0x00000000000000cc)
+;; DWO_TRICORE_ACTIVE-NEXT:                 DW_AT_high_pc	(0x0000000000000142)
 ;; DWO_TRICORE_ACTIVE-EMPTY:
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000001e:   DW_TAG_subprogram
-;; DWO_TRICORE_ACTIVE-NEXT:                 DW_AT_low_pc	(0x000000000000014c)
-;; DWO_TRICORE_ACTIVE-NEXT:                 DW_AT_high_pc	(0x00000000000001b6)
+;; DWO_TRICORE_ACTIVE-NEXT:                 DW_AT_low_pc	(0x0000000000000148)
+;; DWO_TRICORE_ACTIVE-NEXT:                 DW_AT_high_pc	(0x00000000000001b2)
 ;; DWO_TRICORE_ACTIVE-EMPTY:
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000002f:   NULL
 ;; DWO_TRICORE_ACTIVE-EMPTY:
@@ -519,76 +519,76 @@
 ;; DWO_TRICORE_ACTIVE-EMPTY:
 ;; DWO_TRICORE_ACTIVE-NEXT: Address            Line   Column File   ISA Discriminator OpIndex Flags
 ;; DWO_TRICORE_ACTIVE-NEXT: ------------------ ------ ------ ------ --- ------------- ------- -------------
-;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000d0     36      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000cc     36      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000ce     36      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000d2     36      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000d6     36      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000da     36      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000de     36      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000e2     36      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000e6     36      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000ea     36      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000e8     36      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000ec     36      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000f0     36      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000f4     36      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000f8     36      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000fa     36      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000f6     36      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000fa     41      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000fc     41      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000000fe     41      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000100     41      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000102     41      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000104     41      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000108     41      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000106     41      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000010a     41      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000010e     41      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000010c     41      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000110     41      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000114     41      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000118     41      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000011c     41      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000120     41      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000124     41      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000122     41      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000126     41      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000012a     41      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000128     41      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000012c     41      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000130     41      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000132     41      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000134     41      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000136     41      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000138     41      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000013a     41      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000013c     41      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000013c     44      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000140     44      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000144     44      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000014c     47      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000148     47      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000014a     47      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000014e     47      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000152     47      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000156     47      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000015a     47      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000015e     47      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000015c     47      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000160     47      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000164     47      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000168     47      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000016c     47      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000016e     47      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000016a     47      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000016e     50      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000170     50      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000172     50      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000174     50      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000176     50      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000178     50      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000017c     50      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000017a     50      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000017e     50      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000182     50      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000180     50      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000184     50      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000188     50      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000018c     50      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000190     50      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000194     50      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x0000000000000198     50      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000019c     50      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000019a     50      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x000000000000019e     50      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000001a2     50      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000001a0     50      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000001a4     50      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000001a8     50      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000001a6     50      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000001aa     50      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000001ae     50      0      1   0             0       0  is_stmt
+;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000001ac     53      0      1   0             0       0  is_stmt
 ;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000001b0     53      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000001b4     53      0      1   0             0       0  is_stmt
-;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000001b4     53      0      1   0             0       0  is_stmt end_sequence
+;; DWO_TRICORE_ACTIVE-NEXT: 0x00000000000001b0     53      0      1   0             0       0  is_stmt end_sequence
 ;; DWO_TRICORE_ACTIVE-EMPTY:
 ;; DWO_TRICORE_ACTIVE-EMPTY:
