@@ -33,6 +33,7 @@
 #include "src/core/common/Span.hpp"
 #include "src/core/common/TrapCode.hpp"
 #include "src/core/common/VbExceptions.hpp"
+#include "src/core/common/basedataoffsets.hpp"
 #include "src/core/common/implementationlimits.hpp"
 #include "src/core/common/util.hpp"
 #include "src/core/compiler/Compiler.hpp"
@@ -360,6 +361,17 @@ void Assembler::checkStackFence(REG const scratchReg) {
       .setUnscSImm9(SafeInt<9>::fromConst<-Basedata::FromEnd::stackFence>())();
   INSTR(CMP_SP_xM_t).setM(scratchReg)();
   cTRAP(TrapCode::STACKFENCEBREACHED, CC::LO);
+}
+#endif
+
+#if MAX_WASM_STACKSIZE_BEFORE_NATIVE_CALL != 0 && !ACTIVE_STACK_OVERFLOW_CHECK
+void Assembler::checkNativeStackFence(REG const scratchReg) const {
+  INSTR(LDUR_xT_deref_xN_unscSImm9_t)
+      .setT(scratchReg)
+      .setN(WasmABI::REGS::linMem)
+      .setUnscSImm9(SafeInt<9U>::fromConst<-Basedata::FromEnd::nativeStackFence>())();
+  INSTR(CMP_SP_xM_t).setM(scratchReg)();
+  cTRAP(TrapCode::STACKFENCEBREACHED, CC::LS);
 }
 #endif
 

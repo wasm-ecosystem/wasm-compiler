@@ -1784,8 +1784,7 @@ void Backend::emitRawFunctionCall(uint32_t const fncIndex) {
     }
 
 #if MAX_WASM_STACKSIZE_BEFORE_NATIVE_CALL != 0 && !ACTIVE_STACK_OVERFLOW_CHECK
-    as_.INSTR(CMP_r64_rm64).setM4RM(WasmABI::REGS::linMem, -BD::FromEnd::nativeStackFence).setR(REG::SP)(); // Compare stack pointer to stack fence
-    as_.cTRAP(TrapCode::STACKFENCEBREACHED, CC::LE);
+    as_.checkNativeStackFence();
 #endif
 
     // We have to call an actual C++ host function
@@ -2913,6 +2912,9 @@ void Backend::emitLinMemBoundsCheck(REG const addrReg, int32_t displ, uint8_t co
     }
 
     RelPatchObj const withinBounds = as_.prepareJMP(true, CC::GE);
+#if MAX_WASM_STACKSIZE_BEFORE_NATIVE_CALL != 0 && !ACTIVE_STACK_OVERFLOW_CHECK
+    as_.checkNativeStackFence();
+#endif
     as_.INSTR(PUSH_r64_t).setR(NABI::gpParams[0])(); // push
     as_.INSTR(PUSH_r64_t).setR(NABI::gpParams[0])(); // push twice so RSP is aligned
     if (in_range<int32_t>(static_cast<int64_t>(bytesNeeded))) {
@@ -2931,6 +2933,9 @@ void Backend::emitLinMemBoundsCheck(REG const addrReg, int32_t displ, uint8_t co
     as_.INSTR(CMP_rm64_r64).setR4RM(WasmABI::REGS::memSize).setR(addrReg)();
 
     RelPatchObj const withinBounds = as_.prepareJMP(true, CC::GE);
+#if MAX_WASM_STACKSIZE_BEFORE_NATIVE_CALL != 0 && !ACTIVE_STACK_OVERFLOW_CHECK
+    as_.checkNativeStackFence();
+#endif
     as_.INSTR(PUSH_r64_t).setR(NABI::gpParams[0])(); // push
     as_.INSTR(PUSH_r64_t).setR(NABI::gpParams[0])(); // push twice so RSP is aligned
     as_.INSTR(LEA_r64_m_t).setR(NABI::gpParams[0]).setM4RM(addrReg, memObjSize)();
@@ -3282,6 +3287,9 @@ void Backend::executeMemGrow() {
   uint32_t const newStackFrameSize{as_.alignStackFrameSize(moduleInfo_.fnc.stackFrameSize + spillSize)};
   uint32_t const stackFrameSizeDelta{(NABI::shadowSpaceSize + newStackFrameSize) - moduleInfo_.fnc.stackFrameSize};
 
+#if MAX_WASM_STACKSIZE_BEFORE_NATIVE_CALL != 0 && !ACTIVE_STACK_OVERFLOW_CHECK
+  as_.checkNativeStackFence();
+#endif
   // Reserve space on stack and spill all volatile registers since we will call a native function
   as_.INSTR(SUB_rm64_imm32sx).setR4RM(REG::SP).setImm32(stackFrameSizeDelta)();
   spillRestoreRegsRaw({NABI::volRegs.data(), NABI::volRegs.size()}, false, NABI::shadowSpaceSize);

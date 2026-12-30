@@ -78,6 +78,12 @@ public:
   void checkStackFence(REG const scratchReg);
 #endif
 
+#if MAX_WASM_STACKSIZE_BEFORE_NATIVE_CALL != 0 && !ACTIVE_STACK_OVERFLOW_CHECK
+  /// @brief Trap if the passive-mode stack budget for entering native code is exhausted.
+  /// @param scratchReg Register to use as a scratch register
+  void checkNativeStackFence(REG const scratchReg) const;
+#endif
+
   ///
   /// @brief Stack probing mechanism similar to Windows' _chkstk() function
   /// This function probes a newly allocated stack portion page by page so auto-extension via guard pages is correctly

@@ -1,6 +1,12 @@
 # Wasm Compiler Release Notes
 
-## 5.0.0(Unreleased)
+## 6.0.0(Unreleased)
+
+### Bug fix
+
+- fix memory.grow may stack overflow in native helper in passive protection mode
+
+## 5.0.0
 
 ### Bug fix
 

@@ -158,6 +158,13 @@ void Assembler::checkStackFence() const {
 }
 #endif
 
+#if MAX_WASM_STACKSIZE_BEFORE_NATIVE_CALL != 0 && !ACTIVE_STACK_OVERFLOW_CHECK
+void Assembler::checkNativeStackFence() const {
+  INSTR(CMP_r64_rm64).setR(REG::SP).setM4RM(WasmABI::REGS::linMem, -Basedata::FromEnd::nativeStackFence)();
+  cTRAP(TrapCode::STACKFENCEBREACHED, CC::LE);
+}
+#endif
+
 void Assembler::probeStack(uint32_t const delta, REG const scratchReg1, REG const scratchReg2) const {
   assert(scratchReg1 != REG::NONE && scratchReg2 != REG::NONE && "Scratch register needed");
 

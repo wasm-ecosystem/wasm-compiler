@@ -1622,12 +1622,7 @@ void Backend::emitRawFunctionCall(uint32_t const fncIndex, bool const linkRegist
     }
 
 #if MAX_WASM_STACKSIZE_BEFORE_NATIVE_CALL != 0 && !ACTIVE_STACK_OVERFLOW_CHECK
-    as_.INSTR(LDUR_xT_deref_xN_unscSImm9_t)
-        .setT(callScrRegs[0])
-        .setN(WasmABI::REGS::linMem)
-        .setUnscSImm9(SafeInt<9>::fromConst<-BD::FromEnd::nativeStackFence>())();
-    as_.INSTR(CMP_SP_xM_t).setM(callScrRegs[0])();
-    as_.cTRAP(TrapCode::STACKFENCEBREACHED, CC::LS);
+    as_.checkNativeStackFence(callScrRegs[0]);
 #endif
 
     ModuleInfo::ImpFuncDef const impFuncDef{moduleInfo_.getImpFuncDef(fncIndex)};
@@ -3409,6 +3404,9 @@ void Backend::emitExtensionRequestFunction() {
   uint32_t const lrWidth = 8U;
   uint32_t const spillSize = roundUpToPow2((static_cast<uint32_t>(NABI::volRegs.size()) * 8U) + lrWidth, 4U);
   static_assert(STACK_HEAD_ROOM > spillSize, "STACK_HEAD_ROOM must exceed the extension helper spill size");
+#if MAX_WASM_STACKSIZE_BEFORE_NATIVE_CALL != 0 && !ACTIVE_STACK_OVERFLOW_CHECK
+  as_.checkNativeStackFence(callScrRegs[0]);
+#endif
   as_.INSTR(SUB_xD_xN_imm12zxols12).setD(REG::SP).setN(REG::SP).setImm12zx(SafeUInt<12U>::fromConst<spillSize>())();
   as_.INSTR(STR_xT_deref_xN_imm12zxls3_t)
       .setT(REG::LR)
@@ -3937,6 +3935,9 @@ void Backend::executeMemGrow() {
   constexpr uint32_t lrWidth{8U};
   constexpr uint32_t spillSize{roundUpToPow2(static_cast<uint32_t>((NABI::volRegs.size()) * 8U) + lrWidth, 4U)};
   static_assert(STACK_HEAD_ROOM > spillSize, "STACK_HEAD_ROOM must exceed the memory growth helper spill size");
+#if MAX_WASM_STACKSIZE_BEFORE_NATIVE_CALL != 0 && !ACTIVE_STACK_OVERFLOW_CHECK
+  as_.checkNativeStackFence(intermReg);
+#endif
 
   // Reserve space on stack and spill all volatile registers since we will call a native function
   as_.INSTR(SUB_xD_xN_imm12zxols12).setD(REG::SP).setN(REG::SP).setImm12zx(SafeUInt<12>::fromConst<spillSize>())();
