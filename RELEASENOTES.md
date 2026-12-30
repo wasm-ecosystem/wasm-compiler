@@ -5,6 +5,7 @@
 ### Bug fix
 
 - fix memory.grow may stack overflow in native helper in passive protection mode
+- Exclude the passive interruption page from module RAM usage
 
 ## 5.0.0
 

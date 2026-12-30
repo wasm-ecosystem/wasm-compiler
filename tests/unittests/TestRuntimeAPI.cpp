@@ -85,10 +85,7 @@ TEST(TestRuntimeAPI, testGetMemoryUsage) {
   vb::LinearMemoryAllocator linearMemoryAllocator;
   vb::Runtime const runtime(executableMemory, linearMemoryAllocator, nullptr, vb::MemUtils::getModuleOSMemoryPageSize());
   uint64_t const mem = linearMemoryAllocator.getMemoryUsage();
-  uint64_t expectedMemory{Basedata::length(0U, 0U, compiler.getOSMemoryPageSize())};
-#if PASSIVE_INTERRUPTION_REQUEST
-  expectedMemory += vb::MemUtils::getOSMemoryPageSize();
-#endif
+  uint64_t const expectedMemory{Basedata::length(0U, 0U, compiler.getOSMemoryPageSize())};
   ASSERT_EQ(mem, expectedMemory);
 #endif
 }

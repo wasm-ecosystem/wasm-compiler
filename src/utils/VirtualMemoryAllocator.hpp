@@ -38,6 +38,7 @@ public:
   /// @brief Reserve virtual memory without committing it
   ///
   /// @param totalSize The virtual memory size to be reserved from OS
+  /// Includes one OS-page interruption prefix when PASSIVE_INTERRUPTION_REQUEST is enabled
   /// @throws RuntimeError Virtual memory reservation failed on POSIX systems
   ///
   explicit VirtualMemoryAllocator(size_t const totalSize);
@@ -110,7 +111,7 @@ public:
   ///
   /// @brief resize the committed memory
   ///
-  /// @param size The new size. This size must be aligned to OS page size
+  /// @param size The new size, excluding the interruption prefix and aligned to OS page size
   /// @return size_t finally committed size. The size should be equals to given size if commit success
   /// @throws RuntimeError Requested size exceeds the reservation, or committing or un-committing memory failed
   ///

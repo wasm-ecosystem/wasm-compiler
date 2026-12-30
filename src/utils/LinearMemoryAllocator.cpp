@@ -71,14 +71,17 @@ void LinearMemoryAllocator::init(uint32_t const basedataSize, uint32_t const ini
 
   pagedBasedataSize_ = MemUtils::roundUpToOSMemoryPageSize(static_cast<size_t>(basedataSize));
 #if PASSIVE_INTERRUPTION_REQUEST
-  pagedBasedataSize_ += MemUtils::getOSMemoryPageSize();
+  size_t const interruptionPageSize{MemUtils::getOSMemoryPageSize()};
+#else
+  constexpr size_t interruptionPageSize{0U};
 #endif
   linMemPages_ = initialLinMemPages;
 
   // Explicitly destruct the allocator and construct a new one in its place with maximum total size the job memory can
   // have plus a 4GB guard region after that This is needed because Wasm memory accesses are the sum of a 32-bit address
   // and a 32-bit offset
-  virtualMemoryAllocator_ = VirtualMemoryAllocator(pagedBasedataSize_ + WasmConstants::maxLinearMemorySize + offsetGuardRegionSize);
+  virtualMemoryAllocator_ =
+      VirtualMemoryAllocator(interruptionPageSize + pagedBasedataSize_ + WasmConstants::maxLinearMemorySize + offsetGuardRegionSize);
 
 // Commit initial basedata memory
 #if !EAGER_ALLOCATION
@@ -98,11 +101,11 @@ void LinearMemoryAllocator::init(uint32_t const basedataSize, uint32_t const ini
   assert(pToNum(pAddI(virtualMemoryStart, pagedBasedataSize_)) % 8 == 0 && "Linear memory must be 8B aligned");
 
 #if PASSIVE_INTERRUPTION_REQUEST
-  checkSysCallReturn("Set interruption page read-only", MemUtils::setPermissionR(virtualMemoryStart, MemUtils::getOSMemoryPageSize()));
-  basedataStart_ = pAddI(virtualMemoryStart, MemUtils::getOSMemoryPageSize());
-#else
-  basedataStart_ = virtualMemoryStart;
+  // Initialize the interruption page read-only in one OS call, outside the allocator's RAM accounting.
+  // coverity[autosar_cpp14_a15_0_2_violation]
+  MemUtils::commitVirtualMemory(virtualMemoryStart, interruptionPageSize, MemUtils::CommitPermission::ReadOnly);
 #endif
+  basedataStart_ = pAddI(virtualMemoryStart, interruptionPageSize);
   assert(pToNum(basedataStart_) % 8 == 0 && "Module memory must be 8B aligned");
 }
 

@@ -92,7 +92,7 @@ public:
   ///
   /// @brief Get the Memory Usage
   ///
-  /// @return Memory usage in bytes
+  /// @return Memory usage in bytes, excluding the interruption page
   ///
   inline uint64_t getMemoryUsage() const VB_NOEXCEPT {
     return virtualMemoryAllocator_.getCommitedSize();

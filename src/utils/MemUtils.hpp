@@ -196,14 +196,24 @@ void *allocVirtualMemory(size_t const size);
 /// @param size Size of memory to be free
 ///
 void freeVirtualMemory(void *const ptr, size_t const size) VB_NOEXCEPT;
+
+///
+/// @brief Access permission for committing virtual memory
+///
+enum class CommitPermission : uint8_t {
+  ReadOnly, ///< Read-only access
+  ReadWrite ///< Read and write access
+};
+
 ///
 /// @brief commit virtual memory
 ///
 /// @param ptr Start address of memory to be committed
 /// @param size Size of memory to be committed
+/// @param permission Access permission for the newly committed pages
 /// @throws RuntimeError memory commit failed
 ///
-void commitVirtualMemory(void *const ptr, size_t const size);
+void commitVirtualMemory(void *const ptr, size_t const size, CommitPermission const permission);
 ///
 /// @brief uncommit virtual memory
 ///

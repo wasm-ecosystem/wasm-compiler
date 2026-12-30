@@ -76,18 +76,26 @@ VirtualMemoryAllocator &VirtualMemoryAllocator::operator=(VirtualMemoryAllocator
 
 size_t VirtualMemoryAllocator::resize(size_t const size) {
   assert(size % MemUtils::getOSMemoryPageSize() == 0 && "Size must be a multiple of OS page size");
+#if PASSIVE_INTERRUPTION_REQUEST
+  size_t const startOffset{MemUtils::getOSMemoryPageSize()};
+  if (startOffset > totalSize_) {
+    throw RuntimeError(ErrorCode::Could_not_extend_memory);
+  }
+#else
+  constexpr size_t startOffset{0U};
+#endif
 
-  if (size > totalSize_) {
+  if (size > (totalSize_ - startOffset)) {
     throw RuntimeError(ErrorCode::Could_not_extend_memory);
   }
 
   if (size > committedSize_) {
     size_t const extensionSize{size - committedSize_};
-    uint8_t *const commitAddress{pAddI(data_, committedSize_.load())};
-    MemUtils::commitVirtualMemory(commitAddress, extensionSize);
+    uint8_t *const commitAddress{pAddI(data_, startOffset + committedSize_.load())};
+    MemUtils::commitVirtualMemory(commitAddress, extensionSize, MemUtils::CommitPermission::ReadWrite);
   } else if (size < committedSize_) {
     size_t const reductionSize{committedSize_ - size};
-    uint8_t *const uncommitAddress{pAddI(data_, size)};
+    uint8_t *const uncommitAddress{pAddI(data_, startOffset + size)};
     MemUtils::uncommitVirtualMemory(uncommitAddress, reductionSize);
   } else {
     static_cast<void>(0);

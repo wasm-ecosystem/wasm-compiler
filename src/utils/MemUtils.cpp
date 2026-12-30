@@ -551,15 +551,26 @@ void freeVirtualMemory(void *const ptr, size_t const size) VB_NOEXCEPT {
 #endif
 }
 
-void commitVirtualMemory(void *const ptr, size_t const size) {
+void commitVirtualMemory(void *const ptr, size_t const size, CommitPermission const permission) {
   assert(roundUpToOSMemoryPageSize(size) == size && "size must be aligned");
+  int32_t nativePermission;
+  switch (permission) {
+  case CommitPermission::ReadOnly:
+    nativePermission = static_cast<int32_t>(MEMORY_PERMISSION::MEMORY_READ);
+    break;
+  case CommitPermission::ReadWrite:
+    nativePermission = static_cast<int32_t>(MEMORY_PERMISSION::MEMORY_READ_WRITE);
+    break;
+  default:
+    UNREACHABLE(, "Invalid commit permission");
+  }
 #ifdef VB_WIN32
-  const void *const addr = VirtualAlloc(ptr, size, MEM_COMMIT, PAGE_READWRITE);
+  const void *const addr = VirtualAlloc(ptr, size, MEM_COMMIT, static_cast<DWORD>(nativePermission));
   const int32_t error = (addr != nullptr) ? 0 : 1;
   checkSysCallReturn("commitVirtualMemory: VirtualAlloc", error);
 #else
-  int32_t const error{setPermissionRW(pCast<uint8_t *>(ptr), size)};
-  checkSysCallReturn("commitVirtualMemory: setPermissionRW", error);
+  int32_t const error{setPagePermission(pCast<uint8_t *>(ptr), size, nativePermission)};
+  checkSysCallReturn("commitVirtualMemory: mprotect", error);
 #endif
 }
 
